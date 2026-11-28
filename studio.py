@@ -474,7 +474,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                     elif state == "running":
                         for trace in (self.server.jobs_dir / job / "output").glob("brief-*/traces.json"):
                             try:
-                                steps = json.loads(trace.read_text(encoding="utf-8")).get("steps", [])
+                                record = json.loads(trace.read_text(encoding="utf-8"))
+                                if record.get("progress"):
+                                    data["progress"] = record["progress"]
+                                steps = record.get("steps", [])
                                 if steps:
                                     data["step"] = steps[-1]["name"]
                             except (ValueError, KeyError, TypeError, OSError):

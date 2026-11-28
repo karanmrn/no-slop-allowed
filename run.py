@@ -52,7 +52,11 @@ def main():
                                    duration_ms=round(1000 * (time.monotonic() - started))))
         checkpoint()
 
-    checkpoint()
+    def phase(message):
+        trace["progress"] = message
+        checkpoint()
+
+    phase("Finding references for your brief…")
     try:
         start = time.monotonic()
         if args.music_file:
@@ -94,6 +98,7 @@ def main():
         step("Choose reference and audience evidence", start, {"source": source},
              {"decision": decision, "reference_candidates": evidence.get("references", [])})
         start = time.monotonic()
+        phase("Planning the storyboard…")
         plan = None
         fal_connected = bool(os.environ.get("FAL_KEY", "").strip())
         if fal_connected and args.direction == "adaptive":
@@ -113,6 +118,7 @@ def main():
         beats = plan["beats"]
 
         def image(index, prompt, offset=0):
+            phase(f"Generating storyboard image {index + 1} of {len(beats)}…")
             suffix = "-alternate" if offset else ""
             path = folder / f"shot-{index + 1}{suffix}.jpg"
             shot_seed = (seed + index + offset) % (2**31)
@@ -142,11 +148,13 @@ def main():
         if args.footage:
             start = time.monotonic()
             edit = editor.EDITS.get(plan.get("edit_profile", plan["selected_concept"]), editor.DEFAULT_EDIT)
+            phase("Preparing your footage…")
             images, motion_clips, receipt = footage.prepare(args.footage, folder, edit_frames=edit.frames)
             source_audio = receipt["audio"]["path"]
             step("Cut creator footage", start, {"source": args.footage.name}, receipt)
         elif graphics_requested:
             start = time.monotonic()
+            phase("Rendering motion graphics…")
             images, motion_clips, receipt = graphics.create(plan, folder)
             step("Animate a product graphic", start, {"concept": plan["selected_concept"]}, receipt)
         else:
@@ -165,6 +173,7 @@ def main():
                  model=screening.MODEL, prompt=calls[-1]["arguments"]["prompt"], calls=calls)
             return verdict
 
+        phase("Checking the storyboard…")
         verdict = screen(images) if fal_connected and not args.footage else None
         retry = observation["retry_indices"]
         correction = "Change the camera distance and separate the subject from the background."
@@ -192,6 +201,7 @@ def main():
                  {"accepted_alternate": accepted, "inspection": comparison, "selected": images})
         start = time.monotonic()
         if not motion_clips and not args.still:
+            phase(f"Animating storyboard shots with Kling · 0 of {len(beats)} processed")
             with ThreadPoolExecutor(max_workers=3) as workers:
                 pending = {}
                 for index, (still, beat) in enumerate(zip(images, beats)):
@@ -201,7 +211,7 @@ def main():
                     started = time.monotonic()
                     future = workers.submit(motion.animate, still, prompt, clip)
                     pending[future] = (index, clip, prompt, started)
-                for future in as_completed(pending):
+                for completed, future in enumerate(as_completed(pending), start=1):
                     index, clip, prompt, started = pending[future]
                     try:
                         call = future.result()
@@ -212,6 +222,8 @@ def main():
                         motion_clips[index] = clip
                         step("Animate storyboard shot", started, {"shot": index + 1},
                              {"clip": str(clip)}, model=call["model"], prompt=prompt, calls=[call])
+                    phase(f"Animating storyboard shots with Kling · {completed} of {len(pending)} processed")
+        phase("Editing and exporting your video…")
         audio_file = args.music_file or (Path(source_audio) if source_audio else None)
         manifest = variants.publish(plan, images, folder, motion_clips=motion_clips,
                                     audio_file=audio_file, creator_footage=bool(args.footage), step=step)
@@ -221,6 +233,7 @@ def main():
         trace.update(status="failed", error=str(exc))
         print(f"Run failed: {exc}", file=sys.stderr)
     finally:
+        trace.pop("progress", None)
         trace["finished_at"] = now()
         checkpoint()
         print(trace_path)

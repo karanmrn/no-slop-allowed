@@ -107,7 +107,7 @@
         const job = await request(turn.job);
         if (job.state !== "running") return job;
         delay = 1000;
-        setTurnStatus(turn, job.step ? "Completed · " + job.step : "Generating your video…");
+        setTurnStatus(turn, job.progress || "Generating your video…");
       } catch (error) {
         if (error.status && error.status < 500) throw error;
         delay = Math.min(delay * 2, 10000);

@@ -641,11 +641,11 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
         delay = Math.min(delay * 2, 10000);
         continue;
       }
-      if (job.step && watching()) {
+      if ((job.progress || job.step) && watching()) {
         $("#decisions").hidden = false;
         $("#timeline").hidden = true;
-        $("#direction").textContent = job.step;
-        status.textContent = "Completed · " + job.step;
+        $("#direction").textContent = job.progress || "Generating your video…";
+        status.textContent = "";
       }
     } while (job.state === "running");
     if (job.state !== "ready")
