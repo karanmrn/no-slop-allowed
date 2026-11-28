@@ -20,18 +20,19 @@
             title="Play studio example"
             aria-label="Play studio example"
           >
-            ▶</button
+            Play sample</button
           ><button
             id="export-shortcut"
             type="button"
             title="Open export inspector"
             aria-label="Open export inspector"
           >
-            ⇧
+            Export
           </button>
         </div>
-        <h2>Cuts</h2>
+        <h2>Your cuts</h2>
         <div id="history"></div>
+        <button type="button" id="close-library">Close cuts</button>
         <span class="local">Local workspace</span>
       </aside>
       <main>
@@ -56,18 +57,6 @@
         </header>
         <div class="scroll-pane" id="screen">
           <div class="flow">
-            <section aria-label="Creative brief">
-              <h2>Brief</h2>
-              <p id="brief-copy"></p>
-            </section>
-            <section id="decisions">
-              <h2>Director</h2>
-              <p id="direction"></p>
-              <details id="timeline">
-                <summary>Run activity</summary>
-                <ol id="events"></ol>
-              </details>
-            </section>
             <section id="result">
               <h2 id="result-label">Finished cut</h2>
               <div id="opening-picker" hidden>
@@ -75,6 +64,7 @@
                 <p id="opening-status" role="status"></p>
               </div>
               <div class="artifact">
+                <div class="projection">
                 <video
                   id="film"
                   controls
@@ -84,10 +74,12 @@
                   src="/preview.mp4"
                   aria-label="Example film"
                 ></video>
+                </div>
                 <div class="shotlist">
+                  <h3 id="film-name"></h3>
                   <span id="format-summary">Portrait film</span>
                   <p id="opening-reason" hidden></p>
-                  <h3>Shot sequence</h3>
+                  <h3 class="sequence-heading">Shot sequence</h3>
                   <ol id="shots"></ol>
                   <div class="play-controls">
                     <button id="replay-opening" type="button" hidden>Replay opening</button>
@@ -103,6 +95,22 @@
                 </div>
               </div>
             </section>
+            <section aria-label="Creative brief">
+              <h2 id="brief-heading">Brief</h2>
+              <p id="brief-copy"></p>
+              <button id="sample-strip" type="button" hidden>
+                <img src="/sample-strip.jpg" alt="" width="726" height="270" />
+                <span>Play sample film <b>One continuous pour ↗</b></span>
+              </button>
+            </section>
+            <section id="decisions">
+              <h2>Director</h2>
+              <p id="direction"></p>
+              <details id="timeline">
+                <summary>Run activity</summary>
+                <ol id="events"></ol>
+              </details>
+            </section>
           </div>
         </div>
         <form id="brief-form">
@@ -113,7 +121,7 @@
               maxlength="4000"
               rows="2"
               required
-              placeholder="Describe your next cut…"
+              placeholder="What are you promoting, and who should watch?"
             ></textarea>
             <div class="dock-tools">
               <details class="options">
@@ -123,8 +131,9 @@
                   ><input
                     id="format"
                     maxlength="200"
-                    placeholder="e.g. motion graphics"
+                    list="format-ideas" placeholder="Choose or type a format"
                   />
+                  <datalist id="format-ideas"><option value="Motion graphics"></option><option value="Launch film"></option><option value="Human-led"></option></datalist>
                   <label for="music">Reference track</label
                   ><input
                     id="music"
@@ -157,6 +166,7 @@
           <p id="status" role="status"></p>
         </form>
       </main>
+      <button type="button" id="shade" aria-label="Dismiss panel" tabindex="-1" hidden></button>
       <aside id="inspector" aria-label="Cut inspector">
         <div class="inspector-head">
           <h2>Inspector</h2>
