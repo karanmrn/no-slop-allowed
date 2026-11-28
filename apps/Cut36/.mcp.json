@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "cut36-blender": {
+      "command": "node",
+      "args": ["mcp/blender.js"]
+    },
+    "cut36-studio": {
+      "command": "node",
+      "args": ["mcp/studio.js"]
+    }
+  }
+}

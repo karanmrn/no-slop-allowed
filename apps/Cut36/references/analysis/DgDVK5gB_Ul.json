@@ -1,0 +1,236 @@
+{
+  "id": "DgDVK5gB_Ul",
+  "analyzedAt": "2026-11-28T12:36:51.935Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 32022,
+  "llmMs": 25105,
+  "duration": 42.954,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    5.1,
+    7.133,
+    18.533,
+    21.733,
+    25.433,
+    31.7,
+    36.867
+  ],
+  "shotCount": 8,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 5.1,
+      "dur": 5.1
+    },
+    {
+      "i": 1,
+      "start": 5.1,
+      "end": 7.133,
+      "dur": 2.033
+    },
+    {
+      "i": 2,
+      "start": 7.133,
+      "end": 18.533,
+      "dur": 11.4
+    },
+    {
+      "i": 3,
+      "start": 18.533,
+      "end": 21.733,
+      "dur": 3.2
+    },
+    {
+      "i": 4,
+      "start": 21.733,
+      "end": 25.433,
+      "dur": 3.7
+    },
+    {
+      "i": 5,
+      "start": 25.433,
+      "end": 31.7,
+      "dur": 6.267
+    },
+    {
+      "i": 6,
+      "start": 31.7,
+      "end": 36.867,
+      "dur": 5.167
+    },
+    {
+      "i": 7,
+      "start": 36.867,
+      "end": 42.954,
+      "dur": 6.087
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 5.167,
+    "shortest": 2.033,
+    "longest": 11.4,
+    "cutsPer10s": 1.6
+  },
+  "category": "human_led",
+  "secondary": [
+    "split-screen-proof",
+    "word-captions",
+    "isometric-3d-demos",
+    "link-card-cta",
+    "talking-head-voiceover"
+  ],
+  "grammar": "Vertical 9:16 frame split into a dark upper evidence panel and a lower talking-head presenter, with the presenter holding a lav mic and speaking straight to camera. The upper half swaps between a GitHub repo screen capture and isometric 3D-style animated machines (rocket engine, domino chain, ripple tank, arcade cabinet, lever device) to prove what the tool produces. Pacing is uneven: quick 2s beats for the structure examples, with longer holds of 6–11s when the explanation needs more time. Bold white sans captions sit at the seam between the panels, a few words at a time, with a black-box title overlay in shot 1 and a '1M' views pill in shot 3. For the last two shots the presenter goes full-frame and a white link card (Skill / Guide URLs) drops in at the top. Payoff is the examples in the middle, and the CTA lands in the final 6s.",
+  "layout": "presenter lower half, animated evidence upper half, then full-frame presenter with link card",
+  "hook": {
+    "seconds": 5.1,
+    "device": "GitHub repo capture over presenter with a black-box title 'How to turn Claude into a professional animator' promising a concrete skill"
+  },
+  "payoff": {
+    "at": 39.9,
+    "device": "Full-frame presenter with link card showing the skill GitHub URL and guide URL as the CTA"
+  },
+  "captions": "Bold white sans-serif with a dark shadow, 1–4 words, centred on the seam between the upper panel and presenter; a black highlight box for the title and a white rounded link card at the end.",
+  "palette": [
+    "#1a1614",
+    "#c8663a",
+    "#e9eef5",
+    "#2a3a2f"
+  ],
+  "styleKit": "noir",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 5.1,
+      "dur": 5.1,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "GitHub repo screen capture above presenter; title box overlay and caption appear",
+      "text": "it's called / How to turn Claude into a professional animator"
+    },
+    {
+      "i": 1,
+      "start": 5.1,
+      "end": 7.133,
+      "dur": 2.033,
+      "kind": "split",
+      "engine": "blender",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Isometric rocket engine on a test stand with glowing exhaust above presenter",
+      "text": "structures"
+    },
+    {
+      "i": 2,
+      "start": 7.133,
+      "end": 18.533,
+      "dur": 11.4,
+      "kind": "split",
+      "engine": "blender",
+      "also": [
+        "ffmpeg",
+        "motion"
+      ],
+      "what": "Isometric dominoes toppling on a board, 1M views pill above presenter",
+      "text": "that illustrates it"
+    },
+    {
+      "i": 3,
+      "start": 18.533,
+      "end": 21.733,
+      "dur": 3.2,
+      "kind": "split",
+      "engine": "blender",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Isometric ripple tank with blue water and a rippling pattern",
+      "text": "this ripple tank"
+    },
+    {
+      "i": 4,
+      "start": 21.733,
+      "end": 25.433,
+      "dur": 3.7,
+      "kind": "split",
+      "engine": "blender",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Isometric arcade cabinet and machine parts slide across the upper panel",
+      "text": "and the best part"
+    },
+    {
+      "i": 5,
+      "start": 25.433,
+      "end": 31.7,
+      "dur": 6.267,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Full-frame presenter talking to camera with a caption",
+      "text": "their videos"
+    },
+    {
+      "i": 6,
+      "start": 31.7,
+      "end": 36.867,
+      "dur": 5.167,
+      "kind": "split",
+      "engine": "blender",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Isometric lever and piston mechanism on a white base above presenter",
+      "text": "in comparison"
+    },
+    {
+      "i": 7,
+      "start": 36.867,
+      "end": 42.954,
+      "dur": 6.087,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Full-frame presenter with a white link card at top listing Skill and Guide URLs",
+      "text": "Skill github.com/wheresryan22/anatomy / Guide milleemd.com/guides/anatomy-skill"
+    }
+  ],
+  "engineMix": {
+    "ffmpeg": 17.46,
+    "blender": 25.5
+  },
+  "software": {
+    "ffmpeg": "Reframe the presenter footage, build the split-screen stack, overlay the evidence clips, and burn in the captions.",
+    "motion": "Word captions, title box, views pill, and the link card CTA.",
+    "blender": "Isometric animated machines: rocket engine, dominoes, ripple tank, arcade cabinet, lever mechanism.",
+    "fal": ""
+  },
+  "transferable": [
+    "Stack a dark evidence panel above a talking head so every spoken noun has a matching visual.",
+    "Use a title box in the first shot to state the promise, then cut to proof examples.",
+    "Close on a full-frame presenter with a clean link card for the CTA."
+  ],
+  "whyItWorks": "The animated examples prove the claim visually while the presenter keeps it personal and easy to follow. A clear promise up front and a link at the end give viewers a reason to watch through and save it.",
+  "format": {
+    "name": "Proof-above presenter",
+    "mechanic": "Vertical frame splits into a dark upper evidence panel and a lower talking-head, with short captions at the seam and a full-frame presenter closing on a link card.",
+    "serves": [
+      "talking",
+      "launch"
+    ],
+    "needs": "talking footage"
+  }
+}

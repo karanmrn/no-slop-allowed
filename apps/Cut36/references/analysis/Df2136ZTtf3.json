@@ -1,0 +1,255 @@
+{
+  "id": "Df2136ZTtf3",
+  "analyzedAt": "2026-11-28T12:37:41.741Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 15457,
+  "llmMs": 12815,
+  "duration": 25.4,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    4,
+    7.467,
+    14.433,
+    16.5,
+    16.767,
+    18.9,
+    19.433,
+    23.967
+  ],
+  "shotCount": 9,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 4,
+      "dur": 4
+    },
+    {
+      "i": 1,
+      "start": 4,
+      "end": 7.467,
+      "dur": 3.467
+    },
+    {
+      "i": 2,
+      "start": 7.467,
+      "end": 14.433,
+      "dur": 6.966
+    },
+    {
+      "i": 3,
+      "start": 14.433,
+      "end": 16.5,
+      "dur": 2.067
+    },
+    {
+      "i": 4,
+      "start": 16.5,
+      "end": 16.767,
+      "dur": 0.267
+    },
+    {
+      "i": 5,
+      "start": 16.767,
+      "end": 18.9,
+      "dur": 2.133
+    },
+    {
+      "i": 6,
+      "start": 18.9,
+      "end": 19.433,
+      "dur": 0.533
+    },
+    {
+      "i": 7,
+      "start": 19.433,
+      "end": 23.967,
+      "dur": 4.534
+    },
+    {
+      "i": 8,
+      "start": 23.967,
+      "end": 25.4,
+      "dur": 1.433
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 2.133,
+    "shortest": 0.267,
+    "longest": 6.966,
+    "cutsPer10s": 3.1
+  },
+  "category": "human_led",
+  "secondary": [
+    "screen-capture-overlay",
+    "word-captions",
+    "timeline-as-evidence",
+    "presenter-talking-head",
+    "stacked-layout",
+    "meta-editing-demo"
+  ],
+  "grammar": "A vertical talking-head presenter holds a lav mic and addresses camera throughout. A video-editor timeline slides into the lower portion of the frame, so the viewer watches the edit being built while hearing it explained. Cutaways swap the whole frame for a stacked layout: vlog clip on top, timeline beneath it. Holds are long on the presenter (4s and 7s) and become rapid-fire on the timeline cuts (0.27s, 0.53s) as the instructions speed up. Captions are short word-group lines, centered low, white with the active word highlighted yellow. The payoff is the timeline cursor trimming and layering the clips, with the matching vlog footage above it.",
+  "layout": "presenter full-frame, editing timeline overlaid on the lower half; stacked clip over timeline for cutaways",
+  "hook": {
+    "seconds": 2,
+    "device": "Direct-to-camera presenter with an editing timeline already visible and a cursor mid-edit, so the viewer sees the process immediately."
+  },
+  "payoff": {
+    "at": 19.43,
+    "device": "Stacked frame with the finished vlog clip above and the layered timeline below, showing the edit result matching the instruction."
+  },
+  "captions": "Word-group captions, 2-4 words, centered in the lower third, white bold sans with the key word highlighted yellow, drop shadow, changing with speech.",
+  "palette": [
+    "#1E1E22",
+    "#0F6B63",
+    "#E8C9A0",
+    "#F2E84B"
+  ],
+  "styleKit": "dusk",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 4,
+      "dur": 4,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Presenter talks to camera; editor timeline with cursor fills the lower third.",
+      "text": "Moment Where You"
+    },
+    {
+      "i": 1,
+      "start": 4,
+      "end": 7.467,
+      "dur": 3.467,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Vlog clip of two friends on a street above a timeline on black.",
+      "text": ""
+    },
+    {
+      "i": 2,
+      "start": 7.467,
+      "end": 14.433,
+      "dur": 6.966,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Presenter gestures while holding the mic, caption highlights the active word.",
+      "text": "Is A Big"
+    },
+    {
+      "i": 3,
+      "start": 14.433,
+      "end": 16.5,
+      "dur": 2.067,
+      "kind": "screen-capture",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Timeline overlay rises over the presenter's torso; cursor drags audio clip.",
+      "text": "Audio Files"
+    },
+    {
+      "i": 4,
+      "start": 16.5,
+      "end": 16.767,
+      "dur": 0.267,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Very short return to the presenter gesturing with the mic.",
+      "text": "And Add A"
+    },
+    {
+      "i": 5,
+      "start": 16.767,
+      "end": 18.9,
+      "dur": 2.133,
+      "kind": "screen-capture",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Timeline overlay with cursor placing a clip, presenter's hand below.",
+      "text": "To The Middle"
+    },
+    {
+      "i": 6,
+      "start": 18.9,
+      "end": 19.433,
+      "dur": 0.533,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Quick presenter beat holding the mic, single-word caption.",
+      "text": "This"
+    },
+    {
+      "i": 7,
+      "start": 19.433,
+      "end": 23.967,
+      "dur": 4.534,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Noodle-lifting vlog clip on top, layered timeline below with cursor.",
+      "text": "The Plan Tonight"
+    },
+    {
+      "i": 8,
+      "start": 23.967,
+      "end": 25.4,
+      "dur": 1.433,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Presenter closes on camera with the mic, caption at lower third.",
+      "text": "Improved It Like"
+    }
+  ],
+  "engineMix": {
+    "ffmpeg": 25.4
+  },
+  "software": {
+    "ffmpeg": "Reframing the presenter to 9:16, stacking clips over the timeline, cutting between layouts, compositing screen recordings.",
+    "motion": "Word-highlight captions, timeline overlay animation, cursor and callout polish.",
+    "blender": "",
+    "fal": ""
+  },
+  "transferable": [
+    "Overlay a real editor timeline on the presenter so the process becomes the visual evidence for what is said.",
+    "Hold the talking head long, then cut rapidly to timeline shots as the instruction gets specific.",
+    "Highlight the active caption word in yellow to pace the viewer's eye through each phrase."
+  ],
+  "whyItWorks": "It shows the edit while explaining it, so viewers learn and verify in one pass without needing extra context. The rhythm shift between long holds and quick inserts keeps attention and rewards rewatching to catch the timeline details.",
+  "format": {
+    "name": "Timeline-reveal presenter",
+    "mechanic": "Presenter speaks to camera in long holds while a timeline slides into the lower frame; rapid cutaways stack the clip above the timeline so the edit is shown being built.",
+    "serves": [
+      "talking",
+      "launch"
+    ],
+    "needs": "talking footage"
+  }
+}

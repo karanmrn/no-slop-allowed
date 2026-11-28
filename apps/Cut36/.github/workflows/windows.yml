@@ -1,0 +1,58 @@
+name: Windows installer
+on:
+  push:
+    branches: [feat/film-desk, main]
+    paths: [".github/workflows/windows.yml", "windows/**"]
+  workflow_dispatch:
+    inputs:
+      harness_ref:
+        description: Full competition main commit to bundle
+        required: true
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve approved harness revision
+        id: revision
+        shell: pwsh
+        env:
+          INPUT_REVISION: ${{ inputs.harness_ref }}
+        run: |
+          $revision = "$env:INPUT_REVISION".Trim()
+          if (!$revision) { $revision = (Get-Content windows/harness-revision.txt -Raw).Trim() }
+          if ($revision -cnotmatch '^[a-f0-9]{40}$') { throw 'Expected a full Git commit' }
+          "sha=$revision" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          repository: karanmrn/no-slop-allowed
+          path: harness-source
+          fetch-depth: 0
+          ref: main
+      - name: Build the desktop app and installer
+        shell: pwsh
+        env:
+          HARNESS_REF: ${{ steps.revision.outputs.sha }}
+        run: |
+          git -C harness-source merge-base --is-ancestor $env:HARNESS_REF HEAD
+          if ($LASTEXITCODE) { throw 'Revision must be in the approved harness main branch' }
+          git -C harness-source checkout --detach $env:HARNESS_REF
+          if ($LASTEXITCODE) { throw 'Could not check out source' }
+          if (!(Test-Path "${env:ProgramFiles(x86)}/NSIS/makensis.exe")) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation failed' }
+          }
+          python windows/build.py harness-source --ref $env:HARNESS_REF
+      - name: Exercise a fresh per-user installation
+        shell: pwsh
+        run: ./windows/verify.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cut36-Windows-x64
+          path: |
+            windows/dist/Cut36-Windows-x64.exe
+            windows/dist/Windows-SHA256.txt
+          if-no-files-found: error

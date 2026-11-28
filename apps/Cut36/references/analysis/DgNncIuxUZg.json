@@ -1,0 +1,192 @@
+{
+  "id": "DgNncIuxUZg",
+  "analyzedAt": "2026-11-28T12:38:18.757Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 24789,
+  "llmMs": 22298,
+  "duration": 28.116,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    26
+  ],
+  "shotCount": 2,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 26,
+      "dur": 26
+    },
+    {
+      "i": 1,
+      "start": 26,
+      "end": 28.116,
+      "dur": 2.116
+    }
+  ],
+  "sampled": true,
+  "pacing": {
+    "median": 26,
+    "shortest": 2.116,
+    "longest": 26,
+    "cutsPer10s": 0.4
+  },
+  "category": "motion_graphics",
+  "secondary": [
+    "question-headings",
+    "numbered-chapters",
+    "hud-overlay",
+    "exploded-view",
+    "speed-ramp-readout",
+    "end-card-cta"
+  ],
+  "grammar": "A fully designed pixel-shaded 3D-style vertical frame with a persistent HUD on top: speed-ratio tag (8x SLOWER, x2 FASTER, REAL SPEED), a bar meter and a motor RPM counter. Below it sits a ribbon title that poses a question (TOO FAST TO SEE, WHAT SPINS IT?, WHY GEARS?, WHY THE NUMBERS?). Each question is numbered 1-3 and answered by a continuous camera move that cuts the drill open and explodes one internal part at a time: magnet and coil, sun-gear planetary set, then the clutch ring with its numbered collar. Pacing is a steady ~3.5s per beat with no hard cuts, so the changing slow-mo labels and RPM values carry the rhythm. The reassembled drill (ALL TOGETHER) leads to a force test (TOO TIGHT?). The payoff is the real-speed drive of screws, 256 turns a second at 15360 RPM, which pulls out to a Follow for more content end-card framed on the bolted panel.",
+  "layout": "top HUD and ribbon title, centred exploded 3D drill below",
+  "hook": {
+    "seconds": 1.8,
+    "device": "A drill driving a bolt in slow motion under the title 'TOO FAST TO SEE', with an 8x SLOWER tag and an RPM counter that promise a hidden mechanism."
+  },
+  "payoff": {
+    "at": 26.4,
+    "device": "Real-speed run at 15360 RPM, '256 TURNS A SECOND', then the camera reveals a FOLLOW FOR MORE end-card panel."
+  },
+  "captions": "Cream-and-gold ribbon title banners at top centre in a bold serif, with numbered red circle badges. Small pixel callout labels (COIL, MAGNET, SUN GEAR, BALLS, FORCE) point at parts. A persistent HUD with speed tag and RPM readout sits above them.",
+  "palette": [
+    "#F2B71F",
+    "#141B3A",
+    "#D9453B",
+    "#8A5A2B"
+  ],
+  "styleKit": "pixel",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 3.51450525,
+      "dur": 3.51450525,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Drill bit spins into a bolt on a golden rail, slowed 8x, with HUD.",
+      "text": "TOO FAST TO SEE"
+    },
+    {
+      "i": 1,
+      "start": 3.51450525,
+      "end": 7.0290105,
+      "dur": 3.51450525,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Drill housing cut away showing magnet rotor and coil, with callouts.",
+      "text": "WHAT SPINS IT?"
+    },
+    {
+      "i": 2,
+      "start": 7.0290105,
+      "end": 10.543515750000001,
+      "dur": 3.51450525,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Gearbox slides out of housing, sun gear exposed in planetary ring.",
+      "text": "WHY GEARS?"
+    },
+    {
+      "i": 3,
+      "start": 10.543515750000001,
+      "end": 14.058021,
+      "dur": 3.51450525,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Clutch assembly exploded with balls, spring and numbered collar ring.",
+      "text": "WHY THE NUMBERS?"
+    },
+    {
+      "i": 4,
+      "start": 14.058021,
+      "end": 17.57252625,
+      "dur": 3.51450525,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Clutch ring and chuck part drift apart at 32x slow motion.",
+      "text": ""
+    },
+    {
+      "i": 5,
+      "start": 17.57252625,
+      "end": 21.087031500000002,
+      "dur": 3.51450525,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Whole drill reassembled with 18V battery, cutaway of parts inside.",
+      "text": "ALL TOGETHER"
+    },
+    {
+      "i": 6,
+      "start": 21.087031500000002,
+      "end": 24.60153675,
+      "dur": 3.51450525,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Chuck grips a screw in a rail, with a force meter reading 3.",
+      "text": "TOO TIGHT?"
+    },
+    {
+      "i": 7,
+      "start": 24.60153675,
+      "end": 28.116042,
+      "dur": 3.51450525,
+      "kind": "end-card",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Real-speed drilling, then a follow-for-more panel with gear logo appears.",
+      "text": "256 TURNS A SECOND / FOLLOW FOR MORE CONTENT LIKE THIS"
+    }
+  ],
+  "engineMix": {
+    "blender": 28.08
+  },
+  "software": {
+    "ffmpeg": "Final vertical encode, light grain or pixel filter, and audio sync.",
+    "motion": "HUD, RPM counters, ribbon titles, numbered badges, callout labels and the follow end-card typography.",
+    "blender": "Stylised 3D drill with cutaway and exploded parts, camera pushes, and a bolted-rail environment with flat-shaded toon rendering.",
+    "fal": ""
+  },
+  "transferable": [
+    "Pose each section as a short ribbon-title question, number them, and let one exploded part answer each.",
+    "Keep a persistent HUD with speed-ratio tag and live counter so a continuous take still feels paced.",
+    "Reassemble the object, then run it at real speed with a punchline number before the CTA end-card."
+  ],
+  "whyItWorks": "The curiosity-gap questions and numbered chapters give a clear sequence, and the speed readouts make a familiar tool feel newly legible. The in-world end-card CTA and the stylised look reward rewatching for hidden detail.",
+  "format": {
+    "name": "Question-led exploded reveal",
+    "mechanic": "A persistent HUD frames a numbered question ribbon; each beat answers it with a continuous camera move that opens the object and exposes one internal part at a time, with no hard cuts.",
+    "serves": [
+      "motion"
+    ],
+    "needs": "nothing"
+  }
+}

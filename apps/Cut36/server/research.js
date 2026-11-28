@@ -1,0 +1,163 @@
+// Researcher — reads what is being promoted before anyone designs anything.
+// Given a brief with a URL, it visits the page like a phone would, captures it, and brings back
+// the real material: product images, site captures, the brand's own colours and words.
+// A promo that shows the actual product beats one that invents an approximation of it.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { ensureDir, run, slug } from './util.js';
+import { findBrowser } from '../engines/motion/index.js';
+import { probe } from '../engines/ffmpeg/core.js';
+import { timed } from './trace.js';
+
+/** "# Name\n\nURL: https://…\n\nDescription…" → { name, url, description } (tolerates plain text). */
+export function parseBrief(text) {
+  const t = String(text || '').trim();
+  const name = (t.match(/^#\s+(.+)$/m)?.[1] || '').trim();
+  const url = (t.match(/^\s*URL:\s*(\S+)/im)?.[1] || t.match(/https?:\/\/[^\s)]+/)?.[0] || '').trim();
+  const description = t.replace(/^#\s+.+$/m, '').replace(/^\s*URL:\s*\S+\s*$/im, '').trim();
+  return { name, url: /^https?:\/\//.test(url) ? url : '', description, isPromo: !!name || /^\s*URL:/im.test(t) };
+}
+
+const UA_MOBILE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+const UA_DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+const BLOCKED = /access denied|just a moment|attention required|are you a robot|captcha|forbidden|request blocked|unusual traffic|enable javascript/i;
+
+const hex = (rgb) => { const m = String(rgb).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/); if (!m || (m[4] !== undefined && Number(m[4]) < 0.5)) return null; return '#' + [m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join(''); };
+const sat = (h) => { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return { s: mx === 0 ? 0 : (mx - mn) / mx, l: (mx + mn) / 2 }; };
+
+async function toJpeg(src, dst, maxW = 1400) {
+  await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-frames:v', '1', '-vf', `scale='min(${maxW},iw)':-2`, '-q:v', '3', dst]);
+  return dst;
+}
+async function download(url, dst, referer) {
+  const r = await fetch(url, { headers: { 'user-agent': UA_DESKTOP, accept: 'image/avif,image/webp,image/*,*/*;q=0.8', ...(referer ? { referer } : {}) }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`${r.status}`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length < 4000) throw new Error('too small');
+  fs.writeFileSync(dst, buf);
+  return dst;
+}
+
+/**
+ * Visit the URL and collect assets into `dir`.
+ * → { ok, blocked, title, description, headlines[], palette: { bg, fg, accent } | null,
+ *     assets: [{ file, kind: 'image', role: 'product image' | 'site capture (phone)' | 'site capture (desktop)' | 'logo', width, height, note }] }
+ */
+export async function researchUrl(url, dir, { onLog } = {}) {
+  ensureDir(dir);
+  const out = { ok: false, blocked: false, url, title: '', description: '', headlines: [], palette: null, assets: [] };
+  const exe = findBrowser();
+  if (!exe || !url) return out;
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cut36-research-'));
+  let browser = null;
+  try {
+    browser = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: profile, args: ['--no-first-run', '--hide-scrollbars', '--mute-audio', '--password-store=basic', '--disable-extensions', '--disable-blink-features=AutomationControlled', '--disable-component-update'] });
+    const page = await browser.newPage();
+    await page.setUserAgent(UA_MOBILE);
+    await page.setViewport({ width: 430, height: 764, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    onLog?.(`opening ${url.replace(/^https?:\/\/(www\.)?/, '')}`);
+    await timed('browser.visit', { url, viewport: 'phone 430x764 @2x' }, async () => {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await new Promise((r) => setTimeout(r, 3200));
+      // best-effort: clear cookie walls so captures show the site, not a banner
+      await page.evaluate(() => { const re = /^(accept( all)?( cookies)?|agree|i agree|allow( all)?|ok|okay|got it|continue|yes,? i agree|accept & close)$/i; for (const b of document.querySelectorAll('button, [role=button], a')) { const t = (b.innerText || '').trim(); if (t.length < 28 && re.test(t)) { b.click(); break; } } }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 900));
+      return { title: await page.title() };
+    });
+    const info = await page.evaluate(() => {
+      const meta = (sel) => document.querySelector(sel)?.getAttribute('content') || '';
+      const txt = (e) => (e.innerText || '').replace(/\s+/g, ' ').trim();
+      const heads = [...document.querySelectorAll('h1, h2, h3')].map(txt).filter((t) => t.length > 3 && t.length < 90).slice(0, 10);
+      const abs = (u) => { try { return new URL(u, location.href).href; } catch { return ''; } };
+      const imgs = [...document.images].map((i) => ({ src: abs(i.currentSrc || i.src), w: i.naturalWidth, h: i.naturalHeight, alt: (i.alt || '').slice(0, 80), y: Math.round(i.getBoundingClientRect().top + scrollY) }))
+        .filter((i) => i.src.startsWith('http') && i.w >= 420 && i.h >= 300 && !/sprite|icon|logo|avatar|badge|flag/i.test(i.src));
+      // CSS background images often carry the hero
+      for (const e of document.querySelectorAll('section, div, header, main')) { const b = getComputedStyle(e).backgroundImage; const m = b && b.match(/url\(["']?(.*?)["']?\)/); const r = e.getBoundingClientRect(); if (m && r.width > 300 && r.height > 240 && r.top + scrollY < 2400) imgs.push({ src: abs(m[1]), w: Math.round(r.width * 2), h: Math.round(r.height * 2), alt: 'background', y: Math.round(r.top + scrollY) }); if (imgs.length > 40) break; }
+      const icons = [...document.querySelectorAll('link[rel~="apple-touch-icon"], link[rel~="icon"]')].map((l) => ({ href: abs(l.href), size: parseInt((l.sizes?.value || '0').split('x')[0]) || (l.rel.includes('apple') ? 180 : 0) })).sort((a, b) => b.size - a.size);
+      const colors = {};
+      const add = (c, w) => { if (c) colors[c] = (colors[c] || 0) + w; };
+      for (const e of [...document.querySelectorAll('button, a[class*="btn"], a[class*="button"], [class*="cta"], header, nav, h1, h2')].slice(0, 80)) { const cs = getComputedStyle(e); add(cs.backgroundColor, 3); add(cs.color, 1); }
+      const body = getComputedStyle(document.body);
+      return { title: document.title, description: meta('meta[name="description"]') || meta('meta[property="og:description"]'), ogImage: abs(meta('meta[property="og:image"]') || meta('meta[name="twitter:image"]')), theme: meta('meta[name="theme-color"]'),
+        heads, imgs, icons, colors, bodyBg: body.backgroundColor, bodyFg: body.color, textLen: (document.body.innerText || '').length };
+    });
+    out.title = info.title; out.description = info.description; out.headlines = [...new Set(info.heads)].slice(0, 8);
+    out.blocked = BLOCKED.test(info.title) || info.textLen < 160;
+    // ---- captures
+    if (!out.blocked) {
+      for (let i = 0; i < 3; i++) {
+        const f = path.join(dir, `site-phone-${i + 1}.png`);
+        await page.screenshot({ path: f, type: 'png' });
+        const jpg = await toJpeg(f, f.replace(/\.png$/, '.jpg'), 860); fs.rmSync(f, { force: true });
+        out.assets.push({ file: jpg, kind: 'image', role: 'site capture (phone)', note: i === 0 ? 'top of the page as seen on a phone' : `the page scrolled ${i} screen${i > 1 ? 's' : ''} down` });
+        await page.evaluate(() => window.scrollBy({ top: innerHeight * 0.92, behavior: 'instant' }));
+        await new Promise((r) => setTimeout(r, 900));
+      }
+      await page.setUserAgent(UA_DESKTOP);
+      await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 2600));
+      const f = path.join(dir, 'site-desktop.png');
+      await page.screenshot({ path: f, type: 'png' }).catch(() => {});
+      if (fs.existsSync(f)) { const jpg = await toJpeg(f, f.replace(/\.png$/, '.jpg'), 1440); fs.rmSync(f, { force: true }); out.assets.push({ file: jpg, kind: 'image', role: 'site capture (desktop)', note: 'the home page on a laptop' }); }
+    }
+    // ---- product imagery: og:image first, then the largest images nearest the top
+    const seen = new Set(); const picks = [];
+    if (info.ogImage) picks.push({ src: info.ogImage, alt: 'share image', og: true });
+    for (const i of info.imgs.sort((a, b) => (b.w * b.h) / (1 + b.y / 1500) - (a.w * a.h) / (1 + a.y / 1500))) { const key = i.src.split('?')[0]; if (seen.has(key)) continue; seen.add(key); picks.push(i); if (picks.length >= 7) break; }
+    let n = 0;
+    await timed('http.download_images', { count: picks.length, from: url }, async () => {
+      for (const p of picks) {
+        if (n >= 5) break;
+        try {
+          const raw = path.join(dir, `raw-${n}`);
+          await download(p.src, raw, url);
+          const jpg = await toJpeg(raw, path.join(dir, `product-${n + 1}.jpg`)); fs.rmSync(raw, { force: true });
+          const meta = await probe(jpg);
+          if (meta.width < 380 || meta.height < 260) { fs.rmSync(jpg, { force: true }); continue; }
+          out.assets.unshift({ file: jpg, kind: 'image', role: 'product image', note: p.og ? 'the page\'s share image' : (p.alt || 'image from the page'), source: p.src });
+          n++;
+        } catch { /* skip images that will not download */ }
+      }
+      return { downloaded: n };
+    });
+    // ---- logo
+    for (const ic of info.icons.slice(0, 2)) {
+      if (ic.size && ic.size < 96) continue;
+      try { const raw = path.join(dir, 'logo-raw'); await download(ic.href, raw, url); const png = path.join(dir, 'logo.png'); await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-frames:v', '1', png]); fs.rmSync(raw, { force: true }); const m = await probe(png); if (m.width >= 96) { out.assets.push({ file: png, kind: 'image', role: 'logo', note: 'site icon' }); break; } } catch {}
+    }
+    // ---- brand colours: the site's own background, text and most-used saturated colour
+    const bg = hex(info.bodyBg) || '#ffffff'; const fg = hex(info.bodyFg) || '#111111';
+    const ranked = Object.entries(info.colors).map(([c, w]) => ({ h: hex(c), w })).filter((c) => c.h).map((c) => ({ ...c, ...sat(c.h) })).filter((c) => c.s > 0.35 && c.l > 0.18 && c.l < 0.9).sort((a, b) => b.w * b.s - a.w * a.s);
+    const theme = /^#[0-9a-f]{6}$/i.test(info.theme) && sat(info.theme).s > 0.3 ? info.theme : null;
+    out.palette = { bg, fg, accent: ranked[0]?.h || theme || null };
+    out.ok = !out.blocked && out.assets.length > 0;
+    for (const a of out.assets) { const m = await probe(a.file).catch(() => null); if (m) { a.width = m.width; a.height = m.height; } }
+  } catch (e) { out.error = String(e.message || e).slice(0, 200); }
+  finally { try { await browser?.close(); } catch {} fs.rm(profile, { recursive: true, force: true }, () => {}); }
+  // blocked or empty: fall back to the share image from the raw HTML
+  if (!out.assets.some((a) => a.role === 'product image')) {
+    try {
+      const html = await (await fetch(url, { headers: { 'user-agent': UA_DESKTOP, accept: 'text/html' }, signal: AbortSignal.timeout(12000) })).text();
+      const og = html.match(/property=["']og:image["'][^>]*content=["']([^"']+)/i)?.[1] || html.match(/content=["']([^"']+)["'][^>]*property=["']og:image/i)?.[1];
+      out.title ||= html.match(/<title[^>]*>([^<]{2,120})/i)?.[1]?.trim() || '';
+      out.description ||= html.match(/name=["']description["'][^>]*content=["']([^"']+)/i)?.[1] || '';
+      if (og) { const raw = path.join(dir, 'og-raw'); await download(new URL(og, url).href, raw, url); const jpg = await toJpeg(raw, path.join(dir, 'product-og.jpg')); fs.rmSync(raw, { force: true }); const m = await probe(jpg); out.assets.unshift({ file: jpg, kind: 'image', role: 'product image', note: 'the page\'s share image', width: m.width, height: m.height }); out.ok = true; }
+    } catch {}
+  }
+  return out;
+}
+
+/** A labelled sheet of the collected assets so the director can look at what it has. */
+export async function assetSheet(assets, outFile) {
+  const imgs = assets.filter((a) => a.kind === 'image').slice(0, 10);
+  if (!imgs.length) return null;
+  const dir = outFile + '.cells'; fs.rmSync(dir, { recursive: true, force: true }); ensureDir(dir);
+  await Promise.all(imgs.map((a, i) => run('ffmpeg', ['-y', '-loglevel', 'error', '-i', a.path || a.file, '-frames:v', '1', '-vf', `scale=300:300:force_original_aspect_ratio=decrease,pad=300:300:(ow-iw)/2:(oh-ih)/2:color=0x202020,drawtext=text='${a.id}':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8:boxborderw=6`, '-q:v', '3', path.join(dir, String(i).padStart(2, '0') + '.jpg')])));
+  const cols = Math.min(5, imgs.length);
+  await run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(dir, '%02d.jpg'), '-vf', `tile=${cols}x${Math.ceil(imgs.length / cols)}:padding=6:margin=6:color=0x101010`, '-frames:v', '1', '-q:v', '3', outFile]);
+  fs.rmSync(dir, { recursive: true, force: true });
+  return outFile;
+}

@@ -1,0 +1,154 @@
+{
+  "id": "Dfa0T6WpmEh",
+  "analyzedAt": "2026-11-28T12:37:30.978Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 28222,
+  "llmMs": 19035,
+  "duration": 131.633,
+  "fps": 24,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    3.5,
+    4,
+    60
+  ],
+  "shotCount": 4,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 3.5,
+      "dur": 3.5
+    },
+    {
+      "i": 1,
+      "start": 3.5,
+      "end": 4,
+      "dur": 0.5
+    },
+    {
+      "i": 2,
+      "start": 4,
+      "end": 60,
+      "dur": 56
+    },
+    {
+      "i": 3,
+      "start": 60,
+      "end": 131.633,
+      "dur": 71.633
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 56,
+    "shortest": 0.5,
+    "longest": 71.633,
+    "cutsPer10s": 0.2
+  },
+  "category": "motion_graphics",
+  "secondary": [
+    "date-stamp-captions",
+    "long-hold-timeline",
+    "dark-3d-world",
+    "pixel-type",
+    "black-frame-beat",
+    "centred-text-overlay"
+  ],
+  "grammar": "Vertical frame filled by a dark, generative 3D-like world of purple voxel structures, spheres and red particle swarms. The opening is a wordless 3.5s hero image of a glowing V-shaped structure. A half-second pure black beat then resets the viewer. After that, the film moves to two very long holds (56s and 71s) in which the world keeps evolving. Information is a centred pixel-font stamp (YYYY.MM) with a 3-4 line caption beneath it, and the text swaps as the timeline advances. Pacing is slow and ambient with almost no cuts. The payoff is the accumulation of dated AI milestones, building from 2025 to a speculative 2029 in a single continuous visual world.",
+  "layout": "full-bleed dark 3D world, centred date and caption block over the middle",
+  "hook": {
+    "seconds": 3.5,
+    "device": "Wordless glowing V-shaped voxel structure on a starfield, followed by a hard black frame"
+  },
+  "payoff": {
+    "at": 95.8,
+    "device": "Speculative 2029 date stamp ('PhD defense can be delayed') completes the timeline of AI math milestones"
+  },
+  "captions": "Centred monospace pixel type in cream-white: a larger date line (YYYY.MM) above 3-4 short centred lines, over the busy scene with no background box.",
+  "palette": [
+    "#0A0A1A",
+    "#5B3FC4",
+    "#E8452E",
+    "#F2E8C9"
+  ],
+  "styleKit": "pixel",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 3.5,
+      "dur": 3.5,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "fal"
+      ],
+      "what": "Glowing V-shaped voxel structure rising from a planet horizon against stars",
+      "text": ""
+    },
+    {
+      "i": 1,
+      "start": 3.5,
+      "end": 4,
+      "dur": 0.5,
+      "kind": "text-card",
+      "engine": "ffmpeg",
+      "also": [],
+      "what": "Pure black frame acting as a reset beat",
+      "text": ""
+    },
+    {
+      "i": 2,
+      "start": 4,
+      "end": 60,
+      "dur": 56,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Purple sphere lattice cube with particle bursts; centred date and caption overlay",
+      "text": "2025.07 AI reaches gold medal level at the International Mathematical Olympiad"
+    },
+    {
+      "i": 3,
+      "start": 60,
+      "end": 131.633,
+      "dur": 71.633,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Red particle swarm and curved purple structures; date caption swaps to 2029",
+      "text": "2029.05 Universities rule if AI solves a PhD topic the defense can be delayed"
+    }
+  ],
+  "engineMix": {
+    "blender": 131.13,
+    "ffmpeg": 0.5
+  },
+  "software": {
+    "ffmpeg": "Black beat, assembling long holds, final export and grade",
+    "motion": "Pixel-font date stamps, captions and small HUD counters",
+    "blender": "Voxel and sphere lattices, particle swarms, slow camera drift and the evolving world",
+    "fal": "Optional starfield or planet texture plates"
+  },
+  "transferable": [
+    "Use a consistent date-stamp plus short caption block to turn an abstract scene into a legible timeline.",
+    "Open with a wordless hero image, then a black frame, to separate hook from content.",
+    "Let one evolving visual world carry very long holds instead of cutting, so text changes mark the progression."
+  ],
+  "whyItWorks": "The immersive, ambient world makes dense information feel cinematic, and the dated milestones give a clear forward arc to follow. The speculative future date at the end invites comments and rewatching.",
+  "format": {
+    "name": "Dated milestone timeline",
+    "mechanic": "A single continuous generative world holds long slow shots while a centred date stamp and short caption swap as the timeline advances, ending on a payoff.",
+    "serves": [
+      "motion",
+      "launch"
+    ],
+    "needs": "nothing"
+  }
+}

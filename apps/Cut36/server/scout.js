@@ -1,0 +1,246 @@
+// Scout — the discovery engine.
+// Retrieval comes first (does this edit's construction fit the brief?), then signal.
+// Signal is built from what platforms actually reward, in the order the team set:
+//   reposts + shares  >  comments  >  likes       (all per view when views are known)
+// plus the strongest format tell there is: a small account with outsized reach (views ÷ followers).
+// Unknown counts stay unknown: they are excluded and the coverage is shown, never guessed.
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA_DIR, ensureDir, run, round, clamp, hash, readJson, writeJson } from './util.js';
+import { ytdlpPath } from './connectors.js';
+import { loadLibrary, saveLiveReference, analyzeReference, CATEGORIES, EDIT_TYPE_MECHANICS } from './library.js';
+import { chatJson, MODELS } from './llm.js';
+
+export const SIGNAL_WEIGHTS = { spread: 4, outlier: 3.5, comments: 2, likes: 1 };
+
+const log10 = (v) => Math.log10(Math.max(1, v));
+/** Map a rate onto 0..1 between a "nothing special" floor and an "exceptional" ceiling, in log space. */
+const band = (v, lo, hi) => clamp((Math.log10(Math.max(v, 1e-9)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)), 0, 1);
+
+/**
+ * Score one reference's engagement. Returns { score 0..1, parts, coverage, notes[] }.
+ * Every part records whether it was observed, so the UI can show its working.
+ */
+export function signalScore(m = {}) {
+  const parts = {}; const notes = [];
+  const views = m.views > 0 ? m.views : null;
+  const spreadCount = (m.shares ?? null) === null && (m.reposts ?? null) === null ? null : (m.shares || 0) + (m.reposts || 0);
+  // 1) spread: reposts + shares
+  if (spreadCount !== null) {
+    parts.spread = views ? { value: band(spreadCount / views, 0.0005, 0.03), raw: round((spreadCount / views) * 100, 2), unit: '% of views shared', observed: true }
+      : { value: band(spreadCount, 50, 50000), raw: spreadCount, unit: 'shares + reposts', observed: true };
+  } else parts.spread = { observed: false };
+  // 2) outlier: reach relative to audience size
+  if (views && m.followers > 0) {
+    const x = views / m.followers;
+    parts.outlier = { value: band(x, 1, 100), raw: round(x, 1), unit: '× followers', observed: true };
+    if (x >= 10) notes.push(`${round(x, 0)}× more views than followers — the format carried it, not the audience`);
+  } else parts.outlier = { observed: false };
+  // 3) comments — discounted when they look like keyword replies to a "comment X" offer
+  if (m.comments != null) {
+    const perLike = m.likes > 0 ? m.comments / m.likes : null;
+    const bait = perLike !== null && perLike > 0.15;
+    let value = views ? band(m.comments / views, 0.0003, 0.01) : band(m.comments, 20, 5000);
+    if (bait) { value *= 0.2; notes.push(`${round(perLike, 2)} comments per like — reads as keyword replies to an offer, so comments are discounted`); }
+    if (m.commentSentiment != null) value *= clamp(0.6 + 0.4 * m.commentSentiment, 0.2, 1);
+    parts.comments = { value, raw: m.comments, unit: 'comments', observed: true, bait };
+  } else parts.comments = { observed: false };
+  // 4) likes
+  if (m.likes != null) parts.likes = views ? { value: band(m.likes / views, 0.01, 0.15), raw: round((m.likes / views) * 100, 1), unit: '% of views liked', observed: true } : { value: band(m.likes, 500, 300000), raw: m.likes, unit: 'likes', observed: true };
+  else parts.likes = { observed: false };
+
+  let num = 0, den = 0, seen = 0;
+  for (const [k, w] of Object.entries(SIGNAL_WEIGHTS)) { if (parts[k].observed) { num += w * parts[k].value; den += w; seen++; } }
+  const coverage = seen / Object.keys(SIGNAL_WEIGHTS).length;
+  const base = den ? num / den : 0;
+  // fewer observed signals → less confident, pulled toward the middle rather than rewarded
+  const score = round(base * (0.7 + 0.3 * coverage), 3);
+  const missing = Object.keys(SIGNAL_WEIGHTS).filter((k) => !parts[k].observed);
+  if (missing.includes('spread')) notes.push('shares and reposts were not observable for this post');
+  return { score, parts, coverage: round(coverage, 2), missing, notes };
+}
+
+// ---------- live discovery (yt-dlp) ----------
+const LIVE_FILES = path.join(DATA_DIR, 'library', 'files');
+
+function fromYtdlp(j) {
+  const platform = /tiktok/i.test(j.extractor_key || j.extractor || '') ? 'tiktok' : /instagram/i.test(j.extractor || '') ? 'instagram' : /twitter|^x$/i.test(j.extractor_key || j.extractor || '') ? 'x' : /youtube/i.test(j.extractor || '') ? 'youtube' : (j.extractor || 'web');
+  const up = j.upload_date ? `${j.upload_date.slice(0, 4)}-${j.upload_date.slice(4, 6)}-${j.upload_date.slice(6, 8)}` : null;
+  return {
+    id: `${platform}-${j.id}`, title: (j.title || j.description || j.id || '').slice(0, 90), creator: j.uploader_id?.replace(/^@/, '') || j.uploader || j.channel || 'unknown',
+    platform, source: j.webpage_url || j.original_url, pool: 'live', audio: j.track ? `${j.artist || ''}•${j.track}` : null, published: up,
+    description: (j.description || '').slice(0, 400), duration: j.duration || null, width: j.width || null, height: j.height || null,
+    metrics: { views: j.view_count ?? null, likes: j.like_count ?? null, comments: j.comment_count ?? null, shares: j.share_count ?? null, reposts: j.repost_count ?? null, followers: j.channel_follower_count ?? null, observed: new Date().toISOString().slice(0, 10) },
+  };
+}
+
+/** Search for live short-form candidates. Returns reference records with metrics (not yet downloaded). */
+export async function searchLive(queries, { perQuery = 10, maxSeconds = 75, onLog } = {}) {
+  const cacheFile = path.join(ensureDir(path.join(DATA_DIR, 'cache', 'search')), hash({ queries, perQuery, day: new Date().toISOString().slice(0, 10) }) + '.json');
+  const hit = readJson(cacheFile);
+  if (hit) return hit;
+  // Short-form only: bias the query toward Shorts and let the duration filter drop the rest.
+  const expanded = [...new Set(queries.slice(0, 2).flatMap((q) => [/#shorts/i.test(q) ? q : `${q} #shorts`, q]))].slice(0, 3);
+  const results = await Promise.all(expanded.map(async (q) => {
+    onLog?.(`searching “${q}”`);
+    const { stdout } = await run(ytdlpPath(), ['--no-warnings', '--ignore-errors', '--skip-download', '--dump-json', '--match-filter', `duration<=${maxSeconds} & duration>=5`, `ytsearch${perQuery}:${q}`], { allowFail: true, maxBuffer: 64 * 1024 * 1024 });
+    return stdout.split('\n').filter(Boolean).map((l) => { try { return { ...fromYtdlp(JSON.parse(l)), query: q }; } catch { return null; } }).filter(Boolean);
+  }));
+  const seen = new Set(); const out = [];
+  for (const r of results.flat()) if (!seen.has(r.id)) { seen.add(r.id); out.push(r); }
+  if (out.length) writeJson(cacheFile, out);
+  return out;
+}
+
+/** Fetch one post by URL (TikTok / Instagram / X / YouTube): metrics + file. */
+export async function fetchUrl(url) {
+  const { stdout } = await run(ytdlpPath(), ['--no-warnings', '--skip-download', '--dump-json', '--no-playlist', url]);
+  return fromYtdlp(JSON.parse(stdout.split('\n').filter(Boolean)[0]));
+}
+
+/** Download a live reference so the analyst can measure it. */
+export async function downloadReference(ref) {
+  ensureDir(LIVE_FILES);
+  const out = path.join(LIVE_FILES, ref.id + '.mp4');
+  if (!fs.existsSync(out)) {
+    await run(ytdlpPath(), ['--no-warnings', '--no-playlist', '-f', 'bv*[height<=1280][ext=mp4]+ba[ext=m4a]/b[height<=1280][ext=mp4]/b[ext=mp4]/b', '--merge-output-format', 'mp4', '-o', out, ref.source]);
+  }
+  const saved = { ...ref, file: out };
+  saveLiveReference(saved);
+  return saved;
+}
+
+/** Top comments for a post where the platform exposes them (YouTube does). Best effort. */
+export async function fetchComments(ref, { max = 25 } = {}) {
+  if (ref.platform !== 'youtube') return [];
+  try {
+    const { stdout } = await run(ytdlpPath(), ['--no-warnings', '--skip-download', '--write-comments', '--extractor-args', `youtube:max_comments=${max},all,all,0;comment_sort=top`, '--dump-single-json', ref.source], { maxBuffer: 64 * 1024 * 1024 });
+    return (JSON.parse(stdout).comments || []).slice(0, max).map((c) => ({ text: String(c.text || '').slice(0, 240), likes: c.like_count || 0 }));
+  } catch { return []; }
+}
+
+/** Audience analyst: classify what viewers reacted to, so a specific reaction can shape the shot map. */
+export async function readAudience(ref, comments) {
+  if (!comments?.length) return null;
+  const { data } = await chatJson({
+    model: MODELS.fast, maxTokens: 900, temperature: 0.2,
+    system: 'You read comments on a short video for an editor. Classify, do not summarise the topic. Sparse or generic comments should yield few or no findings.',
+    user: `Video: "${ref.title}" by @${ref.creator}.\nComments (with like counts):\n${comments.map((c, i) => `${i + 1}. [${c.likes}] ${c.text}`).join('\n')}\n\nReturn JSON: { "sentiment": number 0..1 (share of comments that are positive about the video itself), "keywordReplies": number 0..1 (share that are just a keyword/emoji/tag reply), "findings": [ { "about": "hook|pacing|caption|reveal|music|visual-style|ending", "reaction": "positive|negative|confused", "evidence": "quote ≤ 12 words", "editNote": "what an editor should do with this, ≤ 16 words" } ] (max 3, only specific reactions to the edit) }`,
+  });
+  return data;
+}
+
+// ---------- ranking ----------
+const FIT_SYSTEM = `You are the scout on a short-form video crew. Your one job here is FORMAT IDENTIFICATION: which reference is an example of the format this brief needs. Judge each reference's CONSTRUCTION (its named format and mechanic) against the construction the wanted edit type requires. Topic similarity does not matter; mechanics do. A brief about a toothbrush fits a "question-led cutaway" edit about a drill. A brief asking for wild looks on a clip fits a "treatment carousel", not a talking-head tutorial, even if the clip shows a person talking. Score 0.9+ only when the reference IS that format; 0.5-0.7 when it could be bent to fit; below 0.4 when the mechanic is different. Popularity is scored separately — ignore it here.`;
+
+/**
+ * rank({ brief, intake, candidates }) → sorted [{ ref, fit, why, signal, score }]
+ * Retrieval gates ranking: a poor construction fit cannot be rescued by big numbers.
+ */
+export async function rank({ brief, intake, candidates, hasFootage }) {
+  const lines = candidates.map((r) => {
+    const a = r.analysis; const f = a?.format;
+    return `- id: ${r.id} | "${r.title}" | ${r.duration ? Math.round(r.duration) + 's' : ''}\n  FORMAT: ${f?.name || '(unnamed)'} — ${f?.mechanic || a?.layout || r.essence || ''}${f?.serves?.length ? ` [carries: ${f.serves.join(', ')}; needs ${f.needs}]` : ''}\n  construction: ${a?.layout || ''} ${a?.grammar ? '— ' + a.grammar.slice(0, 300) : r.essence || r.description?.slice(0, 160) || ''}`;
+  }).join('\n');
+  let fits = {};
+  try {
+    const { data } = await chatJson({
+      model: MODELS.fast, system: FIT_SYSTEM, maxTokens: 1400, temperature: 0.2,
+      user: `Brief: ${brief || '(none — the creator gave footage only and wants something striking made from it)'}\nEdit type wanted: ${intake?.editType || 'any'}${intake?.editType ? ` — its construction: ${EDIT_TYPE_MECHANICS[intake.editType]}` : ''}.\nCategory: ${intake?.format ? CATEGORIES[intake.format]?.label : 'any'}. Creator supplied footage: ${hasFootage ? 'yes' : 'no'}.${intake?.song ? ` Named song: ${intake.song}.` : ''}\n\nReferences:\n${lines}\n\nReturn JSON array, one entry per reference: [{ "id": "...", "fit": 0..1, "why": "≤ 22 words: name the format and say which mechanic transfers (or why it does not)" }]`,
+    });
+    for (const f of Array.isArray(data) ? data : data.results || []) fits[f.id] = f;
+  } catch { /* fall back to category match below */ }
+  const out = candidates.map((r) => {
+    const signal = signalScore(r.metrics);
+    const cat = r.analysis?.category || r.category;
+    const catMatch = intake?.format ? (cat === intake.format ? 1 : (r.secondary || []).includes(intake.format) ? 0.6 : 0.25) : 0.6;
+    // format identification = the analyst's format card (does it carry this edit type?) blended with the scout's judgement
+    const serves = r.analysis?.format?.serves || [];
+    const card = intake?.editType ? (serves.includes(intake.editType) ? 1 : serves.length ? 0.2 : catMatch) : catMatch;
+    const judged = fits[r.id]?.fit;
+    let fit = clamp(judged == null ? card : judged * 0.6 + card * 0.4, 0, 1);
+    if (r.songMatch) fit = clamp(fit + 0.28, 0, 1);
+    const score = round(fit * 0.75 + signal.score * 0.25, 3);
+    if (r.songMatch) signal.notes.unshift('uses the track you named, so its cuts already sit on that sound');
+    return { ref: r, fit: round(fit, 2), format: r.analysis?.format?.name || null, why: fits[r.id]?.why || (cat === intake?.format ? 'Same format as the brief.' : 'Different format from the brief.'), signal, score };
+  });
+  // Retrieval gates ranking: only references that genuinely are the format compete on signal.
+  const best = Math.max(...out.map((o) => o.fit));
+  return out.sort((a, b) => (Number(b.fit >= best - 0.12) - Number(a.fit >= best - 0.12)) || b.score - a.score);
+}
+
+/** An upload that is just the sound (a still image over the track): useful as a soundtrack source, not as an edit to copy. */
+const SOUND_ONLY = /(edit audio|official audio|audio only|slowed|sped ?up|reverb|lyrics?|instrumental|8d audio|bass boosted|visuali[sz]er)/i;
+const URL_RE = /https?:\/\/(?:www\.|vm\.|m\.)?(?:tiktok\.com|instagram\.com|x\.com|twitter\.com|youtube\.com|youtu\.be)\/[^\s)]+/gi;
+export const urlsIn = (text) => [...new Set(String(text || '').match(URL_RE) || [])].slice(0, 3);
+
+/**
+ * Full scouting pass. Emits progress through onLog.
+ * → { ranked, pool, live, sound }   sound = a downloaded post carrying the named track (for the soundtrack + beat grid)
+ */
+/** Does a saved post carry the song the creator named? (title / audio label / description contain its words) */
+function matchesSong(r, song) {
+  if (!song) return false;
+  const words = String(song).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2);
+  if (!words.length) return false;
+  const hay = `${r.title} ${r.audio || ''} ${r.description || ''}`.toLowerCase();
+  const hits = words.filter((w) => hay.includes(w)).length;
+  return hits >= Math.min(2, words.length);
+}
+
+export async function scout({ brief, intake, hasFootage, liveEnabled, onLog }) {
+  let candidates = loadLibrary().filter((r) => fs.existsSync(r.file) && !r.soundOnly && !(r.pool === 'live' && SOUND_ONLY.test(r.title)));
+  // edits of the named track found on earlier runs are already in the library
+  for (const r of candidates) if (r.pool === 'live' && matchesSong(r, intake?.song)) r.songMatch = true;
+  let pool = 'curated library';
+  let liveFound = []; let sound = null; const pinned = [];
+  const useLive = async (r, tag) => {
+    onLog?.(`downloading @${r.creator} (${r.metrics.views != null ? r.metrics.views.toLocaleString() + ' views' : 'views unknown'})`);
+    const saved = await downloadReference(r);
+    saved.analysis = await analyzeReference(saved, { onLog, fast: true });
+    Object.assign(saved, tag);
+    return saved;
+  };
+  if (liveEnabled) {
+    // 1) links the creator pasted are pinned references: fetch their real numbers and study them first
+    for (const url of urlsIn(brief)) {
+      try { onLog?.(`reading ${url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 50)}`); pinned.push(await useLive(await fetchUrl(url), { pinned: true })); }
+      catch (e) { onLog?.(`could not read that link (${String(e.message).slice(0, 70)})`); }
+    }
+    // 2) live search
+    if (intake?.liveQueries?.length) {
+      try {
+        liveFound = await searchLive(intake.liveQueries, { onLog });
+        const edits = liveFound.filter((r) => !SOUND_ONLY.test(r.title));
+        const sounds = liveFound.filter((r) => SOUND_ONLY.test(r.title));
+        onLog?.(`found ${edits.length} live edits${sounds.length ? ` and ${sounds.length} uploads of the sound` : ''}`);
+        // A reference has to have proven itself: a post nobody watched tells us nothing about the format.
+        const proven = edits.filter((r) => (r.metrics.views || 0) >= 3000 || (r.metrics.likes || 0) >= 300);
+        const known = new Set(candidates.map((c) => c.id));
+        // keep the strongest two by signal before paying to download + analyse (both at once)
+        const top = (proven.length ? proven : edits).map((r) => ({ r, s: signalScore(r.metrics) })).sort((a, b) => b.s.score - a.s.score).filter((x) => !known.has(x.r.id)).slice(0, 2);
+        if (top[0]) onLog?.(`strongest: @${top[0].r.creator} — ${top[0].s.notes[0] || `signal ${top[0].s.score}`}`);
+        const got = [];
+        await Promise.all(top.map(async ({ r }) => {
+          try {
+            const saved = await useLive(r, { songMatch: !!intake.song });
+            // a "video" that never cuts is a still over the track: keep it for its sound only
+            if (saved.analysis.shotCount <= 2 && (saved.duration || 0) > 8) { saveLiveReference({ ...saved, soundOnly: true }); sound ||= saved; return; }
+            got.push(saved);
+          } catch (e) { onLog?.(`could not use ${r.id}: ${String(e.message).slice(0, 80)}`); }
+        }));
+        got.sort((a, b) => signalScore(b.metrics).score - signalScore(a.metrics).score);
+        if (intake.song) {
+          sound = got[0] || candidates.find((c) => c.songMatch) || sound;
+          if (!sound && sounds.length) { try { onLog?.('fetching the track'); sound = await downloadReference(sounds.sort((a, b) => (b.metrics.views || 0) - (a.metrics.views || 0))[0]); } catch {} }
+        }
+        if (got.length) { candidates = [...got, ...candidates]; pool = 'live search + curated library'; }
+      } catch (e) { onLog?.(`live search failed (${String(e.message).slice(0, 80)}) — using the curated library`); }
+    }
+    if (pinned.length) { candidates = [...pinned, ...candidates]; pool = 'your link + ' + pool; }
+  }
+  const ranked = await rank({ brief, intake, candidates, hasFootage });
+  // a pasted link is an explicit choice of reference: it goes first
+  if (pinned.length) ranked.sort((a, b) => Number(!!b.ref.pinned) - Number(!!a.ref.pinned));
+  return { ranked, pool, live: liveFound.length, sound };
+}

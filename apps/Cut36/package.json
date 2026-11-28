@@ -1,0 +1,60 @@
+{
+  "name": "cut36",
+  "version": "0.1.0",
+  "description": "Cut36 \u2014 reference-grounded short-form video harness. One director, a crew of render engines.",
+  "type": "module",
+  "private": true,
+  "main": "app/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "web": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "mcp:studio": "node mcp/studio.js",
+    "mcp:blender": "node mcp/blender.js",
+    "analyze": "node scripts/analyze-library.js",
+    "doctor": "node scripts/doctor.js",
+    "dist": "electron-builder --linux AppImage",
+    "check:scout": "node scripts/scout-check.js",
+    "e2e": "node scripts/e2e.js"
+  },
+  "dependencies": {
+    "@fal-ai/client": "^1.2.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/bebas-neue": "^5.3.0",
+    "@fontsource/dm-serif-display": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/press-start-2p": "^5.3.0",
+    "@fontsource/silkscreen": "^5.3.0",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "gsap": "^3.12.5",
+    "htm": "^3.1.1",
+    "preact": "^10.24.0",
+    "puppeteer-core": "^23.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11"
+  },
+  "build": {
+    "appId": "ai.cut36.app",
+    "productName": "Cut36",
+    "files": [
+      "app/**",
+      "server/**",
+      "engines/**",
+      "mcp/**",
+      "ui/**",
+      "references/*.json",
+      "library/**",
+      "package.json"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "AudioVideo"
+    }
+  }
+}

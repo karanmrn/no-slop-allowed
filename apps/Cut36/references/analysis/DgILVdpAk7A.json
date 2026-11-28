@@ -1,0 +1,527 @@
+{
+  "id": "DgILVdpAk7A",
+  "analyzedAt": "2026-11-28T12:36:47.724Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 27823,
+  "llmMs": 18384,
+  "duration": 30.322,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    0.567,
+    0.933,
+    1.333,
+    2.1,
+    2.567,
+    4.4,
+    6.4,
+    8.333,
+    9.867,
+    10.133,
+    11.867,
+    12.267,
+    14.067,
+    15.8,
+    16.1,
+    17.033,
+    19.833,
+    20.2,
+    20.5,
+    23.2,
+    25.433,
+    28.233,
+    28.967
+  ],
+  "shotCount": 24,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 0.567,
+      "dur": 0.567
+    },
+    {
+      "i": 1,
+      "start": 0.567,
+      "end": 0.933,
+      "dur": 0.366
+    },
+    {
+      "i": 2,
+      "start": 0.933,
+      "end": 1.333,
+      "dur": 0.4
+    },
+    {
+      "i": 3,
+      "start": 1.333,
+      "end": 2.1,
+      "dur": 0.767
+    },
+    {
+      "i": 4,
+      "start": 2.1,
+      "end": 2.567,
+      "dur": 0.467
+    },
+    {
+      "i": 5,
+      "start": 2.567,
+      "end": 4.4,
+      "dur": 1.833
+    },
+    {
+      "i": 6,
+      "start": 4.4,
+      "end": 6.4,
+      "dur": 2
+    },
+    {
+      "i": 7,
+      "start": 6.4,
+      "end": 8.333,
+      "dur": 1.933
+    },
+    {
+      "i": 8,
+      "start": 8.333,
+      "end": 9.867,
+      "dur": 1.534
+    },
+    {
+      "i": 9,
+      "start": 9.867,
+      "end": 10.133,
+      "dur": 0.266
+    },
+    {
+      "i": 10,
+      "start": 10.133,
+      "end": 11.867,
+      "dur": 1.734
+    },
+    {
+      "i": 11,
+      "start": 11.867,
+      "end": 12.267,
+      "dur": 0.4
+    },
+    {
+      "i": 12,
+      "start": 12.267,
+      "end": 14.067,
+      "dur": 1.8
+    },
+    {
+      "i": 13,
+      "start": 14.067,
+      "end": 15.8,
+      "dur": 1.733
+    },
+    {
+      "i": 14,
+      "start": 15.8,
+      "end": 16.1,
+      "dur": 0.3
+    },
+    {
+      "i": 15,
+      "start": 16.1,
+      "end": 17.033,
+      "dur": 0.933
+    },
+    {
+      "i": 16,
+      "start": 17.033,
+      "end": 19.833,
+      "dur": 2.8
+    },
+    {
+      "i": 17,
+      "start": 19.833,
+      "end": 20.2,
+      "dur": 0.367
+    },
+    {
+      "i": 18,
+      "start": 20.2,
+      "end": 20.5,
+      "dur": 0.3
+    },
+    {
+      "i": 19,
+      "start": 20.5,
+      "end": 23.2,
+      "dur": 2.7
+    },
+    {
+      "i": 20,
+      "start": 23.2,
+      "end": 25.433,
+      "dur": 2.233
+    },
+    {
+      "i": 21,
+      "start": 25.433,
+      "end": 28.233,
+      "dur": 2.8
+    },
+    {
+      "i": 22,
+      "start": 28.233,
+      "end": 28.967,
+      "dur": 0.734
+    },
+    {
+      "i": 23,
+      "start": 28.967,
+      "end": 30.322,
+      "dur": 1.355
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 1.355,
+    "shortest": 0.266,
+    "longest": 2.8,
+    "cutsPer10s": 7.6
+  },
+  "category": "motion_graphics",
+  "secondary": [
+    "centred-subject-lock",
+    "wireframe-reveal",
+    "glitch-cuts",
+    "palette-shift-red-to-blue",
+    "3d-render-montage",
+    "no-captions"
+  ],
+  "grammar": "A single deity figure stays centred in a 9:16 frame while the surrounding render escalates from a fire altar to a skeletal red guardian, a temple courtyard and finally a blue cyber-deity in a neon forest. Opening cuts are fast (0.3-0.8s), then settle into 1.5-2.8s holds as the world gets richer. Wireframe, mesh and black-and-white threshold frames interrupt the beauty renders like a viewport glitch, which exposes the 3D construction and works as a transition. A macro blur close-up (about 3s) and a white-out (about 20s) reset attention between phases. The colour shift from fire red and orange to electric blue, cyan and green marks the old-to-futuristic transformation. There is no text; the payoff is the final wide duel scene with a trident and lightning, held on a near-duplicate frame.",
+  "layout": "single centred figure, full-bleed vertical, symmetrical framing",
+  "hook": {
+    "seconds": 1.3,
+    "device": "Glowing fire altar with a floating skull cuts rapidly into a blazing skeletal deity, with fast wireframe flashes"
+  },
+  "payoff": {
+    "at": 28.2,
+    "device": "Wide neon-forest duel scene with lightning and glowing weapons, held as the final tableau"
+  },
+  "captions": "none",
+  "palette": [
+    "#d11a12",
+    "#ff9a1a",
+    "#1b4fd8",
+    "#27e04a"
+  ],
+  "styleKit": "wire",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 0.567,
+      "dur": 0.567,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "fal"
+      ],
+      "what": "Floating skull and ribcage above a blazing altar, orange embers",
+      "text": ""
+    },
+    {
+      "i": 1,
+      "start": 0.567,
+      "end": 0.933,
+      "dur": 0.366,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Red skeletal deity centred, flames below, particles swirling",
+      "text": ""
+    },
+    {
+      "i": 2,
+      "start": 0.933,
+      "end": 1.333,
+      "dur": 0.4,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Wireframe viewport view of the figure with a halo ring and green strands",
+      "text": ""
+    },
+    {
+      "i": 3,
+      "start": 1.333,
+      "end": 2.1,
+      "dur": 0.767,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Full-colour render of the deity with glowing chest and hair strands",
+      "text": ""
+    },
+    {
+      "i": 4,
+      "start": 2.1,
+      "end": 2.567,
+      "dur": 0.467,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Same pose, slight push-in, flames at feet",
+      "text": ""
+    },
+    {
+      "i": 5,
+      "start": 2.567,
+      "end": 4.4,
+      "dur": 1.833,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Extreme blurred macro of glowing white rib shapes, zoom blur",
+      "text": ""
+    },
+    {
+      "i": 6,
+      "start": 4.4,
+      "end": 6.4,
+      "dur": 2,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Deity walks a temple courtyard with bells and a bull in the foreground",
+      "text": ""
+    },
+    {
+      "i": 7,
+      "start": 6.4,
+      "end": 8.333,
+      "dur": 1.933,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Wireframe-gridded temple with deity, same composition as previous",
+      "text": ""
+    },
+    {
+      "i": 8,
+      "start": 8.333,
+      "end": 9.867,
+      "dur": 1.534,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Deity with trident under vines, bull silhouette foreground",
+      "text": ""
+    },
+    {
+      "i": 9,
+      "start": 9.867,
+      "end": 10.133,
+      "dur": 0.266,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Grey wireframe flash of the scene with green highlights",
+      "text": ""
+    },
+    {
+      "i": 10,
+      "start": 10.133,
+      "end": 11.867,
+      "dur": 1.734,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [],
+      "what": "Full-colour courtyard, red figure in action pose, glowing path",
+      "text": ""
+    },
+    {
+      "i": 11,
+      "start": 11.867,
+      "end": 12.267,
+      "dur": 0.4,
+      "kind": "generated",
+      "engine": "ffmpeg",
+      "also": [
+        "fal"
+      ],
+      "what": "Black-and-white threshold glitch with a blue figure and sword",
+      "text": ""
+    },
+    {
+      "i": 12,
+      "start": 12.267,
+      "end": 14.067,
+      "dur": 1.8,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Red blown-out burst with lightning streaks, zoom blur",
+      "text": ""
+    },
+    {
+      "i": 13,
+      "start": 14.067,
+      "end": 15.8,
+      "dur": 1.733,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [],
+      "what": "Masked cyber-deity with green eyes, neon rim light, red glow",
+      "text": ""
+    },
+    {
+      "i": 14,
+      "start": 15.8,
+      "end": 16.1,
+      "dur": 0.3,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Blue mesh face in low-angle close-up, red hair, black-and-white background",
+      "text": ""
+    },
+    {
+      "i": 15,
+      "start": 16.1,
+      "end": 17.033,
+      "dur": 0.933,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [],
+      "what": "Green-eyed skull deity with cobra, triangle chest, yellow-green sky",
+      "text": ""
+    },
+    {
+      "i": 16,
+      "start": 17.033,
+      "end": 19.833,
+      "dur": 2.8,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [],
+      "what": "Blue deity with trident and green fringe over a fiery base",
+      "text": ""
+    },
+    {
+      "i": 17,
+      "start": 19.833,
+      "end": 20.2,
+      "dur": 0.367,
+      "kind": "generated",
+      "engine": "ffmpeg",
+      "also": [
+        "fal"
+      ],
+      "what": "High-contrast white threshold flash with a faint standing figure",
+      "text": ""
+    },
+    {
+      "i": 18,
+      "start": 20.2,
+      "end": 20.5,
+      "dur": 0.3,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [],
+      "what": "Dark close-up with red eyes and glowing sparkles",
+      "text": ""
+    },
+    {
+      "i": 19,
+      "start": 20.5,
+      "end": 23.2,
+      "dur": 2.7,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Blurry neon forest with a distant figure holding a spear",
+      "text": ""
+    },
+    {
+      "i": 20,
+      "start": 23.2,
+      "end": 25.433,
+      "dur": 2.233,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Motion-blurred fighter lunging, fire and green hair streaks",
+      "text": ""
+    },
+    {
+      "i": 21,
+      "start": 25.433,
+      "end": 28.233,
+      "dur": 2.8,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [],
+      "what": "Blue deity close with halo of moons and red beams",
+      "text": ""
+    },
+    {
+      "i": 22,
+      "start": 28.233,
+      "end": 28.967,
+      "dur": 0.734,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [],
+      "what": "Wide duel between two glowing warriors, lightning and fire on a pond",
+      "text": ""
+    },
+    {
+      "i": 23,
+      "start": 28.967,
+      "end": 30.322,
+      "dur": 1.355,
+      "kind": "generated",
+      "engine": "fal",
+      "also": [],
+      "what": "Near-identical wide duel frame held as final tableau",
+      "text": ""
+    }
+  ],
+  "engineMix": {
+    "blender": 10.34,
+    "fal": 19.21,
+    "ffmpeg": 0.77
+  },
+  "software": {
+    "ffmpeg": "Threshold/white-out glitch frames, zoom blur, speed-ramped cuts, grade and final assembly",
+    "motion": "",
+    "blender": "Rigged skeletal deity, temple courtyard, wireframe viewport passes, camera pushes",
+    "fal": "Cyber-deity stills and neon-forest duel imagery, animated through image-to-video"
+  },
+  "transferable": [
+    "Keep one subject centred in every frame so wildly different renders read as one transformation.",
+    "Cut in wireframe or threshold glitch frames between beauty renders to expose construction and reset attention.",
+    "Open with 0.3-0.8s cuts, then lengthen holds to about 2-3s as the imagery gets richer."
+  ],
+  "whyItWorks": "The consistent centred figure gives the eye an anchor while colour and world change constantly, so the escalation feels like a story without any text. Dense, glitchy detail rewards rewatching.",
+  "format": {
+    "name": "Centred-lock palette escalation",
+    "mechanic": "One centred subject stays fixed in a vertical frame while the surrounding world swaps in escalating renders, with glitch wireframe cuts and blur or white-out resets marking each phase.",
+    "serves": [
+      "treatments",
+      "hype"
+    ],
+    "needs": "any footage"
+  }
+}

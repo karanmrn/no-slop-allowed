@@ -1,0 +1,379 @@
+{
+  "id": "DfsBbiwonsX",
+  "analyzedAt": "2026-11-28T12:37:53.968Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 22989,
+  "llmMs": 18141,
+  "duration": 43,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    4.667,
+    5.6,
+    6.467,
+    6.8,
+    7.2,
+    9.7,
+    11.9,
+    25.367,
+    26.4,
+    27.867,
+    29.3,
+    30.6,
+    36.233,
+    38.9
+  ],
+  "shotCount": 15,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 4.667,
+      "dur": 4.667
+    },
+    {
+      "i": 1,
+      "start": 4.667,
+      "end": 5.6,
+      "dur": 0.933
+    },
+    {
+      "i": 2,
+      "start": 5.6,
+      "end": 6.467,
+      "dur": 0.867
+    },
+    {
+      "i": 3,
+      "start": 6.467,
+      "end": 6.8,
+      "dur": 0.333
+    },
+    {
+      "i": 4,
+      "start": 6.8,
+      "end": 7.2,
+      "dur": 0.4
+    },
+    {
+      "i": 5,
+      "start": 7.2,
+      "end": 9.7,
+      "dur": 2.5
+    },
+    {
+      "i": 6,
+      "start": 9.7,
+      "end": 11.9,
+      "dur": 2.2
+    },
+    {
+      "i": 7,
+      "start": 11.9,
+      "end": 25.367,
+      "dur": 13.467
+    },
+    {
+      "i": 8,
+      "start": 25.367,
+      "end": 26.4,
+      "dur": 1.033
+    },
+    {
+      "i": 9,
+      "start": 26.4,
+      "end": 27.867,
+      "dur": 1.467
+    },
+    {
+      "i": 10,
+      "start": 27.867,
+      "end": 29.3,
+      "dur": 1.433
+    },
+    {
+      "i": 11,
+      "start": 29.3,
+      "end": 30.6,
+      "dur": 1.3
+    },
+    {
+      "i": 12,
+      "start": 30.6,
+      "end": 36.233,
+      "dur": 5.633
+    },
+    {
+      "i": 13,
+      "start": 36.233,
+      "end": 38.9,
+      "dur": 2.667
+    },
+    {
+      "i": 14,
+      "start": 38.9,
+      "end": 43,
+      "dur": 4.1
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 1.467,
+    "shortest": 0.333,
+    "longest": 13.467,
+    "cutsPer10s": 3.3
+  },
+  "category": "human_led",
+  "secondary": [
+    "talking-head",
+    "word-captions",
+    "chaotic-sticker-burst",
+    "screen-capture-proof",
+    "picture-in-picture-overlay",
+    "green-screen-composite",
+    "b-roll-cutaway",
+    "call-to-action-end"
+  ],
+  "grammar": "A founder talks to camera in a fixed, warm, desk-side medium shot, and that single set-up is the spine of the edit. Each beat of the pitch interrupts it with a different kind of evidence: a sticker-chaos overlay, a phone held up, a full-frame app screen, a chart card, B-roll of a creator, and a moon composite. Hook shots escalate fast: 4.7s of clean presenter with floating app cards, then four sub-second cuts (0.3-0.9s) that pile on neon type, stickers and a glitch/colour-invert hit. The pace then settles. Mid-section holds run 1-2.5s on presenter and B-roll, and one long 13.5s hold on a clean app UI mockup carries the product explanation. Captions switch from bold, messy, colourful stickers during the hook to small, plain white lower-centre word-by-word captions that sit over the chest. Payoff is the app demo around 12s and the effect-showcase moon composite near 37s. The video closes on a conversational comment call-to-action with no end card.",
+  "layout": "centered presenter in vertical frame, full-frame inserts cut in as evidence",
+  "hook": {
+    "seconds": 4.7,
+    "device": "Presenter says 'right now' with floating app cards beside him, then rapid neon sticker and type chaos illustrating a 'jumbled up mess'."
+  },
+  "payoff": {
+    "at": 11.9,
+    "device": "Full-screen clean app interface with a prompt 'What should we edit?', then an effect demo with a moon composite."
+  },
+  "captions": "Hook: oversized neon outlined type, stickers (WOW, OMG, GET, skull, flame), glitch scanlines. Body: small white sans word-by-word captions, lower-centre over the torso, with occasional pill labels like 'in ali abdaal style'.",
+  "palette": [
+    "#3B66A8",
+    "#E8B98A",
+    "#FF2BD6",
+    "#F5E83A"
+  ],
+  "styleKit": "pop",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 4.667,
+      "dur": 4.667,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Founder speaks to camera; app screenshot cards float at his left, large white title.",
+      "text": "right now"
+    },
+    {
+      "i": 1,
+      "start": 4.667,
+      "end": 5.6,
+      "dur": 0.933,
+      "kind": "presenter",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Tilted frame, giant magenta type and stickers appear over presenter with hand raised.",
+      "text": "JUMBLED this"
+    },
+    {
+      "i": 2,
+      "start": 5.6,
+      "end": 6.467,
+      "dur": 0.867,
+      "kind": "presenter",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "More stickers stack: WOW burst, OMG, 100, arrow; caption appears.",
+      "text": "this jumbled up mess"
+    },
+    {
+      "i": 3,
+      "start": 6.467,
+      "end": 6.8,
+      "dur": 0.333,
+      "kind": "presenter",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Even more clutter: skull, subscribe badge, eye icon, overlapping text.",
+      "text": "AI-CREATED looks"
+    },
+    {
+      "i": 4,
+      "start": 6.8,
+      "end": 7.2,
+      "dur": 0.4,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Glitch colour-invert with green face and scanlines on the sticker pile.",
+      "text": "this jumbled up mess"
+    },
+    {
+      "i": 5,
+      "start": 7.2,
+      "end": 9.7,
+      "dur": 2.5,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Clean calm cut: presenter holds up a phone, small caption.",
+      "text": "to set up."
+    },
+    {
+      "i": 6,
+      "start": 9.7,
+      "end": 11.9,
+      "dur": 2.2,
+      "kind": "screen-capture",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Close-up of a finger tapping an app icon on a phone home screen.",
+      "text": "kozy"
+    },
+    {
+      "i": 7,
+      "start": 11.9,
+      "end": 25.367,
+      "dur": 13.467,
+      "kind": "screen-capture",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Full-frame phone UI mockup with app prompt and input box; long hold.",
+      "text": "What should we edit, Tunde?"
+    },
+    {
+      "i": 8,
+      "start": 25.367,
+      "end": 26.4,
+      "dur": 1.033,
+      "kind": "split",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Presenter points up in the lower half, motion graphics chart card in upper half.",
+      "text": "Motion Graphics +240%"
+    },
+    {
+      "i": 9,
+      "start": 26.4,
+      "end": 27.867,
+      "dur": 1.467,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Presenter with both hands raised, tight crop, caption naming a slow zoom.",
+      "text": "slow zoom"
+    },
+    {
+      "i": 10,
+      "start": 27.867,
+      "end": 29.3,
+      "dur": 1.433,
+      "kind": "b-roll",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "B-roll of a woman filming on a tripod against neon strip lights.",
+      "text": "b-roll"
+    },
+    {
+      "i": 11,
+      "start": 29.3,
+      "end": 30.6,
+      "dur": 1.3,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Presenter returns with a styled name title and a lower-third pill label.",
+      "text": "HERE'S AN ALI ABDAAL / in ali abdaal style"
+    },
+    {
+      "i": 12,
+      "start": 30.6,
+      "end": 36.233,
+      "dur": 5.633,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Presenter gestures and explains, pointing, with small word captions.",
+      "text": "i can"
+    },
+    {
+      "i": 13,
+      "start": 36.233,
+      "end": 38.9,
+      "dur": 2.667,
+      "kind": "generated",
+      "engine": "ffmpeg",
+      "also": [
+        "fal",
+        "motion"
+      ],
+      "what": "Presenter is keyed over a moon surface with Earth rising behind him.",
+      "text": "it look"
+    },
+    {
+      "i": 14,
+      "start": 38.9,
+      "end": 43,
+      "dur": 4.1,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Back to the desk set-up; presenter delivers a call to comment.",
+      "text": "comment"
+    }
+  ],
+  "engineMix": {
+    "ffmpeg": 26.37,
+    "motion": 16.63
+  },
+  "software": {
+    "ffmpeg": "Cut and reframe presenter footage, tilt and crop, colour-invert and scanline glitch, key the presenter over a background, overlay picture-in-picture inserts.",
+    "motion": "Neon hook typography, stickers, word-by-word captions, lower-third pills, the app UI mockup, and the animated chart card.",
+    "blender": "",
+    "fal": "Moon and Earth backdrop for the composite, and optionally the B-roll creator clip."
+  },
+  "transferable": [
+    "Open with a clean human line, then burst into sub-second sticker chaos to dramatise the problem before showing the calm solution.",
+    "Hold one long, legible app screen (13s) while narrating, so the product is understood rather than just glimpsed.",
+    "Return to the same fixed presenter frame between every insert, so wildly different visuals still feel like one voice."
+  ],
+  "whyItWorks": "The chaos-to-clarity contrast makes the product feel like relief, and the constant return to one friendly face keeps trust while inserts supply variety. A comment call-to-action at the close turns viewers into demo requests.",
+  "format": {
+    "name": "Desk-anchored evidence cutaways",
+    "mechanic": "One fixed, warm presenter shot anchors the edit; each beat interrupts it with a different evidence insert, then the pace settles into longer holds before a comment call-to-action.",
+    "serves": [
+      "talking",
+      "launch"
+    ],
+    "needs": "talking footage"
+  }
+}

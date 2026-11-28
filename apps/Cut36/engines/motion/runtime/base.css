@@ -1,0 +1,60 @@
+/* Cut36 motion stage — base styles. Design canvas is always 1080 wide (1080x1920 for 9:16);
+   the renderer scales #root to the output size, so templates author in 1080-space pixels. */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 200 800; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: italic; font-display: block;
+  src: url("../../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "DM Serif Display"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Anton"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bebas Neue"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Press Start 2P"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Silkscreen"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Silkscreen"; font-weight: 700; font-style: normal; font-display: block;
+  src: url("../../../node_modules/@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2") format("woff2"); }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+#stage { position: absolute; left: 0; top: 0; overflow: hidden; }
+#root {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden;
+  width: 1080px; height: 1920px;
+  color: var(--fg); background: var(--bg);
+  font-family: var(--font-body); font-size: 44px; line-height: 1.15;
+  /* Platform UI safe zones for 9:16 feeds (IG/TikTok chrome covers top, bottom and right rail). */
+  --safe-top: 210px; --safe-bottom: 400px; --safe-x: 84px; --safe-right: 150px;
+}
+#root.alpha { background: transparent; }
+
+/* helpers templates may rely on */
+.abs { position: absolute; }
+.fill { position: absolute; inset: 0; }
+.center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; }
+.safe { position: absolute; left: var(--safe-x); right: var(--safe-x); top: var(--safe-top); bottom: var(--safe-bottom); }
+.display { font-family: var(--font-display); line-height: 0.92; letter-spacing: -0.02em; }
+.mono { font-family: var(--font-mono); }
+.accent { color: var(--accent); }
+.muted { color: var(--muted); }
+.nowrap { white-space: nowrap; }
+.word, .char, .line { display: inline-block; will-change: transform, opacity; }
+.line-mask { display: block; overflow: hidden; }
+.grain::after {
+  content: ""; position: absolute; inset: -50%; pointer-events: none; opacity: var(--grain, 0.07); mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>");
+}
+img, video, canvas, svg { display: block; }
