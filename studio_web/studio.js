@@ -14,17 +14,32 @@ async function request(url, options) {
   return data;
 }
 
+function submission() {
+  const data = { brief: brief.value, format: document.querySelector("#format").value,
+    music: document.querySelector("#music").value, animate: document.querySelector("#animate").checked,
+    sizes: {} };
+  const files = [];
+  for (const [id, limit] of [["audio", 12 * 1024 ** 2], ["footage", 32 * 1024 ** 2], ["evidence", 256 * 1024]]) {
+    const file = document.getElementById(id).files[0];
+    if (!file) continue;
+    if (!file.size || file.size > limit) throw new Error("Check file sizes in Creative controls.");
+    data.sizes[id] = file.size;
+    files.push(file);
+  }
+  const metadata = new Blob([JSON.stringify(data)]);
+  return { method: "POST", headers: {
+    "Content-Type": "application/vnd.cut36.job",
+    "X-Cut36-Metadata-Length": String(metadata.size)
+  }, body: new Blob([metadata, ...files]) };
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (button.disabled) return;
   button.disabled = true;
   status.textContent = "Submitting your brief…";
   try {
-    const { status: jobUrl } = await request("/api/jobs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ brief: brief.value })
-    });
+    const { status: jobUrl } = await request("/api/jobs", submission());
     status.textContent = "Rendering your film. Keep this tab open.";
     if (film.hidden) screenMessage.textContent = "Rendering…";
     let job;

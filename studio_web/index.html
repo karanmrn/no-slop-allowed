@@ -19,6 +19,20 @@
         <label for="brief">Creative brief</label>
         <textarea id="brief" name="brief" rows="6" maxlength="4000" required
           placeholder="Launch a pocket projector for film nights anywhere."></textarea>
+        <details class="options">
+          <summary>Creative controls</summary>
+          <label for="format">Reference format</label>
+          <input id="format" maxlength="200" placeholder="e.g. product macro">
+          <label for="music">Reference track</label>
+          <input id="music" maxlength="200" placeholder="Track to match in reference evidence">
+          <label for="audio">Your soundtrack · up to 12 MiB</label>
+          <input id="audio" type="file" accept="audio/*">
+          <label for="footage">Your footage · up to 32 MiB</label>
+          <input id="footage" type="file" accept="video/*">
+          <label for="evidence">Reference evidence · JSON up to 256 KiB</label>
+          <input id="evidence" type="file" accept=".json,application/json">
+          <label class="toggle"><input id="animate" type="checkbox" checked> Animate the hero shot</label>
+        </details>
         <button type="submit">Make the cut <span aria-hidden="true">↗</span></button>
         <p id="status" role="status" aria-live="polite"></p>
       </form>
