@@ -113,6 +113,7 @@ def plan(brief: str, seed: int) -> dict:
             choices.append((treatment, evidence))
 
     rng = random.Random(seed)
+    subject = ""
     if choices:
         # A weaker but well-grounded alternative can yield a fresh cut on a later run.
         selected, cues = rng.choices(choices, weights=[len(hits) ** 2 for _, hits in choices])[0]
@@ -122,6 +123,8 @@ def plan(brief: str, seed: int) -> dict:
     else:
         name, art, directions = rng.choice(GENERAL)
         shots = zip(_evidence_lines(description, title), directions)
+        # The supplied description grounds unfamiliar products; brand lettering is composited later.
+        subject = re.sub(re.escape(title), 'the product', description, flags=re.I)
         concepts = [item[0] for item in GENERAL]
         reason = f"Chose {name} to demonstrate {title} using the supplied product description."
 
@@ -130,10 +133,10 @@ def plan(brief: str, seed: int) -> dict:
         beats.append({
             'copy': copy,
             'image_prompt': (
-                f"Portrait 9:16 frame for a short film promoting {title}. "
-                f"Product brief: {description}. Treatment: {art} Shot: {direction} "
-                "Keep subjects and materials consistent across this sequence. "
-                "Keep the lower quarter visually quiet for a title added during editing. No captions or watermarks."
+                f"{direction} {art} {subject} "
+                "Vertical 9:16 cinematography, full-bleed single photographic frame. "
+                "Unlettered props, plain surfaces, natural shadows from edge to edge. "
+                "Keep the lower quarter simple and the frame edges clean."
             ),
         })
     return {'title': title, 'concepts': concepts, 'selected_concept': name,

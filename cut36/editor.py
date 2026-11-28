@@ -106,7 +106,7 @@ def inspect_video(path: Path, *, timestamps=None) -> dict:
                 s["codec_type"] == "audio" for s in data["streams"]), "samples": samples}
 
 
-def _overlay(copy, path, edit):
+def _overlay(copy, path, edit, credit=None):
     layer = Image.new("RGBA", (WIDTH, HEIGHT))
     draw = ImageDraw.Draw(layer)
     for y in range(HEIGHT // 2, HEIGHT):
@@ -139,6 +139,12 @@ def _overlay(copy, path, edit):
     for i, line in enumerate(lines):
         draw.text((x, top + i * (size + 9)), line, font=font, fill=edit.ink, anchor=anchor,
                   stroke_width=1, stroke_fill=(18, 20, 20, 160))
+    if credit and credit.casefold() != copy.casefold():
+        for size in range(30, 11, -2):
+            credit_font = font.font_variant(size=size)
+            if draw.textlength(credit, font=credit_font) <= WIDTH - 136:
+                break
+        draw.text((x, HEIGHT - 110), credit, font=credit_font, fill=edit.ink, anchor=anchor)
     layer.save(path)
 
 
@@ -158,7 +164,7 @@ def render(plan: dict, images: list[Path], destination: Path) -> dict:
                 cropped = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGB"),
                                        (1440, 2560), method=Image.Resampling.LANCZOS)
                 cropped.save(work / "scene.jpg", quality=95)
-            _overlay(beat["copy"], work / "caption.png", edit)
+            _overlay(beat["copy"], work / "caption.png", edit, plan.get("title") if i == 2 else None)
             motion = _motion(edit.movement[i], edit.frames[i])
             subprocess.run([
                 "ffmpeg", "-loglevel", "error", "-i", "scene.jpg", "-i", "caption.png",
