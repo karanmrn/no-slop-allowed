@@ -8,7 +8,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import adaptive, critic, director, editor, provider, signals, soundtrack
+from cut36 import adaptive, critic, director, editor, provider, screening, signals, soundtrack
 
 
 def now():
@@ -95,17 +95,38 @@ def main():
         start = time.monotonic()
         observation = critic.assess(images)
         step("Compare generated frames", start, {"frames": images}, observation)
-        for index in observation["retry_indices"]:
-            prompt = beats[index]["image_prompt"] + (
-                " Reshoot this beat from a different distance and camera angle. "
-                "Separate the subject from the background with directional light."
-            )
+        def screen(frames):
+            started = time.monotonic()
+            try:
+                verdict, call = screening.review(brief, beats, frames)
+            except RuntimeError as exc:
+                step("Visual screening unavailable", started, {"frames": frames}, {"reason": str(exc)})
+                return None
+            step("Screen the storyboard against the brief", started, {"frames": frames}, verdict,
+                 model=call["model"], prompt=call["arguments"]["prompt"], calls=[call])
+            return verdict
+
+        verdict = screen(images)
+        retry = observation["retry_indices"]
+        correction = "Change the camera distance and separate the subject from the background."
+        if verdict and min(verdict["scores"]) <= 2:
+            weakest = verdict["scores"].index(min(verdict["scores"]))
+            if not retry or retry == [weakest]:
+                retry = [weakest]
+                correction = verdict["correction"]
+        for index in retry:
+            prompt = beats[index]["image_prompt"] + " Reshoot direction: " + correction
             alternative = image(index, prompt, offset=1000)
             revised = images.copy()
             revised[index] = alternative
             start = time.monotonic()
             comparison = critic.assess(revised)
+            revised_verdict = screen(revised) if verdict else None
             accepted = not comparison["retry_indices"]
+            if verdict and revised_verdict:
+                accepted = accepted and revised_verdict["scores"][index] >= verdict["scores"][index]
+            elif verdict:
+                accepted = accepted and bool(observation["retry_indices"])
             if accepted:
                 images = revised
             step("Choose between edits", start, {"original_problem": observation["reason"]},
