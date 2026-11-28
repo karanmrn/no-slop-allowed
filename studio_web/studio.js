@@ -7,6 +7,8 @@ const film = $("#film");
 const caption = $("#caption");
 const xDraft = $("#x-draft");
 const nativeShare = $("#share");
+const chatPage = location.pathname === "/chat";
+const draftKey = chatPage ? "cut36.chat.draft" : "cut36.draft";
 let selected;
 let shareFile;
 let selection = 0;
@@ -16,6 +18,7 @@ let savingOpening = null;
 let deferredPlayback = null;
 
 function rememberWorkspace(id) {
+  if (chatPage) return;
   try {
     localStorage.setItem("cut36.last-workspace", id);
   } catch {
@@ -70,7 +73,7 @@ function setDrawer(id, trigger) {
     if (active && panel.id === id) {
       panel.setAttribute("role", "dialog");
       panel.setAttribute("aria-modal", "true");
-      (id === "library" ? $("#new") : $("#close")).focus();
+      (id === "library" ? panel.querySelector("#new:not(:disabled), #search-chats") : $("#close")).focus();
     } else {
       panel.removeAttribute("role");
       panel.removeAttribute("aria-modal");
@@ -172,7 +175,7 @@ function showResult(active) {
   $("#show-cuts").setAttribute("aria-expanded", "false");
 }
 function saveDraft() {
-  try { sessionStorage.setItem("cut36.draft", brief.value); } catch {}
+  try { sessionStorage.setItem(draftKey, brief.value); } catch {}
 }
 function resizeBrief() {
   brief.style.height = "auto";
@@ -475,7 +478,7 @@ nativeShare.addEventListener("click", async () => {
         "Your share destination could not accept the file. Download the MP4 to share it.";
   }
 });
-async function openSaved(item, autoplay, finishedJob) {
+async function openSaved(item, autoplay, finishedJob, onSelected) {
   const requestVersion = ++selection;
   const base = "/api/jobs/" + item.id;
   const [trace, job] = await Promise.all([
@@ -489,7 +492,7 @@ async function openSaved(item, autoplay, finishedJob) {
   const sourceBrief = trace.steps?.find(step => step.inputs?.brief)?.inputs.brief;
   const savedTitle = item.title || sourceBrief?.split("\n")[0]?.slice(0, 90) || "Document brief";
   const descriptions = data?.beats?.map((beat) => beat.copy).filter(Boolean);
-  await select(
+  const playback = select(
     {
       ...job,
       id: item.id,
@@ -506,8 +509,13 @@ async function openSaved(item, autoplay, finishedJob) {
     },
     autoplay,
   );
+  onSelected?.();
+  await playback;
 }
-async function library() {
+async function library(openItem = async item => {
+  await openSaved(item, false);
+  $("#screen").scrollTop = 0;
+}) {
   const items = await request("/api/library");
   const list = $("#history");
   list.replaceChildren();
@@ -525,8 +533,7 @@ async function library() {
     button.title = item.title + " · " + meta.textContent;
     button.addEventListener("click", async () => {
       try {
-        await openSaved(item, false);
-        $("#screen").scrollTop = 0;
+        await openItem(item);
       } catch (error) {
         status.textContent = error.message;
       }
@@ -536,14 +543,15 @@ async function library() {
   filterChats();
   return items;
 }
-function submission() {
-  const data = {
-    brief: brief.value,
+function creativeSettings() {
+  return {
     format: document.querySelector("#format").value,
     music: document.querySelector("#music").value,
     animate: document.querySelector("#animate").checked,
-    sizes: {},
   };
+}
+function submission(text = brief.value, settings = creativeSettings()) {
+  const data = { brief: text, ...settings, sizes: {} };
   const files = [];
   for (const [id, limit] of [
     ["audio", 12 * 1024 ** 2],
@@ -582,6 +590,7 @@ brief.addEventListener("keydown", event => {
   }
 });
 form.addEventListener("submit", event => {
+  if (chatPage) return;
   event.preventDefault();
   if (submit.disabled) return;
   if (!brief.value.trim() && !$("#documents").files.length) {
@@ -689,7 +698,7 @@ async function restoreWorkspace() {
   let pending;
   try { pending = JSON.parse(sessionStorage.getItem("cut36.pending")); } catch {}
   let restoredDraft = null;
-  try { restoredDraft = sessionStorage.getItem("cut36.draft"); } catch {}
+  try { restoredDraft = sessionStorage.getItem(draftKey); } catch {}
   if (restoredDraft !== null) { brief.value = restoredDraft; resizeBrief(); }
   const hasPending = typeof pending?.submittedBrief === "string" && /^\/api\/jobs\/[a-f0-9]{32}$/.test(pending.jobUrl);
   if (hasPending && previous === "rendering") {
@@ -701,7 +710,7 @@ async function restoreWorkspace() {
   else newCut();
   if (hasPending) await renderBrief(pending.submittedBrief, pending.jobUrl, true);
 }
-restoreWorkspace().catch((error) => {
+if (!chatPage) restoreWorkspace().catch((error) => {
   status.textContent = error.message;
 });
 

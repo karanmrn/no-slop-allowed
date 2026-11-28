@@ -256,6 +256,48 @@ def exercise(page, origin, folder):
     expect(page.locator("#result")).to_be_hidden()
 
 
+def exercise_desktop_chat(page, origin):
+    page.goto(origin + "/chat")
+    expect(page.locator("#desk")).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    layout = page.evaluate("""() => {
+      const left = s => document.querySelector(s).getBoundingClientRect().left;
+      const family = s => getComputedStyle(document.querySelector(s)).fontFamily;
+      return {
+        loaded: [...document.fonts].some(f => f.family === 'Inter' && f.status === 'loaded'),
+        title: left('#brief-heading'), dock: left('.dock'), header: left('.workspace-name'),
+        families: ['#brief', '#new', '#brief-heading', '#theme-choice'].map(family),
+      };
+    }""")
+    assert layout["loaded"] and len(set(layout["families"])) == 1, layout
+    assert abs(layout["title"] - layout["dock"]) <= 1 and abs(layout["header"] - layout["dock"]) <= 1, layout
+    first = "Make a vertical film for a pottery studio."
+    revision = "End with the cobalt glaze."
+    field = page.get_by_role("textbox", name="Creative brief", exact=True)
+    field.fill(first)
+    with page.expect_response(lambda r: r.url == origin + "/api/jobs" and r.request.method == "POST"):
+        field.press("Enter")
+    field.fill(revision)
+    field.press("Enter")
+    # The second message can be sent while the first film is rendering.
+    page.wait_for_function(
+        """() => {
+          const turns = JSON.parse(localStorage.getItem('cut36.chat') || '[]');
+          return turns.length === 2 && turns.every(turn => turn.done && turn.movie);
+        }""", timeout=RENDER_TIMEOUT_MS * 2)
+    turns = page.evaluate("JSON.parse(localStorage.getItem('cut36.chat'))")
+    trace = page.request.get(origin + turns[1]["job"] + "/trace").json()
+    assert any(first in step.get("inputs", {}).get("brief", "") and
+               revision in step.get("inputs", {}).get("brief", "") for step in trace["steps"])
+    page.reload()
+    expect(page.locator("video:visible")).to_have_count(2)
+    for turn in turns:
+        assert page.request.get(origin + turn["movie"]).ok
+    page.get_by_role("button", name="New chat", exact=True).click()
+    expect(page.get_by_text("What would you like to create?")).to_be_visible()
+    expect(page.locator("video:visible")).to_have_count(0)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="cut36-browser-") as temp, sync_playwright() as playwright:
         folder = Path(temp)
@@ -271,6 +313,8 @@ def main():
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     exercise(page, origin, folder)
+                    page.set_viewport_size({"width": 1280, "height": 800})
+                    exercise_desktop_chat(page, origin)
                     assert not errors, errors
             finally:
                 browser.close()

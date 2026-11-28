@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/studio.css" />
     <link rel="stylesheet" href="/conversation.css" />
     <script src="/studio.js" defer></script>
+    <script src="/chat.js" defer></script>
     <script src="/profile.js" defer></script>
     <script src="/connectors.js" defer></script>
   </head>
@@ -43,10 +44,24 @@
         </header>
         <div class="scroll-pane" id="screen">
           <div class="flow">
-            <section class="brief-message" aria-label="Creative brief">
+            <section id="workspace-brief" class="brief-message" aria-label="Creative brief">
               <h2 id="brief-heading">What would you like to create?</h2>
               <p id="brief-copy"></p>
             </section>
+            <section id="thread" hidden aria-label="Video conversation"></section>
+            <template id="chat-turn">
+              <article class="chat-turn">
+                <p class="user-message"><span class="sr-only">You said </span><span class="turn-text"></span></p>
+                <div class="archived-reply">
+                  <h2>Cut36</h2>
+                  <p class="turn-status" role="status"></p>
+                  <video class="archived-film" controls playsinline preload="metadata" hidden></video>
+                  <div class="result-actions" hidden>
+                    <a download="Cut36.mp4">Download video</a>
+                  </div>
+                </div>
+              </article>
+            </template>
             <section class="cut-reply" aria-labelledby="reply-heading">
               <h2 id="reply-heading">Cut36</h2>
               <div id="result" hidden>

@@ -71,10 +71,11 @@ RUN_TIMEOUT = 600
 ASSETS = {"/": ("index.html", "text/html"),
           "/settings.js": ("settings.js", "text/javascript"),
           "/connectors.js": ("connectors.js", "text/javascript"),
+          "/fonts/inter-latin-wght-normal.woff2": ("fonts/inter-latin-wght-normal.woff2", "font/woff2"),
+          "/fonts/inter-latin-ext-wght-normal.woff2": ("fonts/inter-latin-ext-wght-normal.woff2", "font/woff2"),
           "/conversation.css": ("conversation.css", "text/css"),
-          "/chat": ("chat.html", "text/html"),
+          "/chat": ("index.html", "text/html"),
           "/chat.js": ("chat.js", "text/javascript"),
-          "/chat.css": ("chat.css", "text/css"),
           "/studio.css": ("studio.css", "text/css"),
           "/profile.js": ("profile.js", "text/javascript"),
           "/studio.js": ("studio.js", "text/javascript"),
@@ -289,7 +290,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'self'; style-src 'self'; "
-                         "connect-src 'self'; media-src 'self'; img-src 'self'; frame-ancestors 'none'; "
+                         "connect-src 'self'; font-src 'self'; media-src 'self'; img-src 'self'; frame-ancestors 'none'; "
                          "base-uri 'none'; form-action 'self'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")

@@ -1,6 +1,6 @@
 .flow {
   display: grid;
-  gap: 28px;
+  gap: 32px;
 }
 
 .flow > section {
@@ -8,17 +8,10 @@
 }
 
 .composing .flow {
-  padding-block: 12px 18px;
-  text-align: center;
+  padding-block: 16px 24px;
+  text-align: left;
 }
 
-#brief-heading {
-  margin: 0;
-  font-size: clamp(28px, 4vw, 40px);
-  font-weight: 570;
-  line-height: 1.15;
-  letter-spacing: -.04em;
-}
 
 #desk:not(.composing) #brief-heading,
 .composing #brief-copy,
@@ -31,7 +24,8 @@
   display: grid;
 }
 
-#brief-copy {
+#brief-copy,
+.user-message {
   justify-self: end;
   width: fit-content;
   max-width: min(88%, 60ch);
@@ -40,9 +34,28 @@
   border-radius: 20px;
   background: var(--hover);
   color: var(--ink);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: var(--body);
+  line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#thread,
+.chat-turn {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.archived-reply h2 {
+  margin: 0 0 8px;
+  font-size: var(--body);
+  font-weight: 600;
+}
+
+.turn-status {
+  margin: 0 0 8px;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -55,18 +68,19 @@
 
 #reply-heading {
   margin-bottom: 8px;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--body);
+  font-weight: 600;
 }
 
 #film-name {
   margin-bottom: 12px;
-  font-size: 20px;
-  font-weight: 650;
+  font-size: var(--title);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-#film {
+#film,
+.archived-film {
   display: block;
   width: auto;
   height: clamp(220px, 47dvh, 440px);
@@ -83,7 +97,7 @@
 
 #result-label {
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: var(--label);
 }
 
 #opening-options {
@@ -117,11 +131,11 @@
 
 #opening-options small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--caption);
 }
 
 #opening-options strong {
-  font-size: 13px;
+  font-size: var(--label);
   font-weight: 600;
 }
 
@@ -129,7 +143,7 @@
 #opening-reason:not([hidden]) {
   margin-top: 8px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--label);
 }
 
 .result-actions {
@@ -150,7 +164,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--label);
   text-decoration: none;
 }
 
@@ -163,7 +177,7 @@
 #timeline summary {
   width: fit-content;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--label);
 }
 
 #storyboard summary:hover,
@@ -175,11 +189,11 @@
   display: block;
   margin-bottom: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--label);
 }
 
 .cut-reply .sequence-heading {
-  font-size: 14px;
+  font-size: var(--label);
 }
 
 #shots,
@@ -206,8 +220,8 @@
   max-width: 66ch;
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: var(--label);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -216,7 +230,8 @@
     gap: 20px;
   }
 
-  #film {
+  #film,
+  .archived-film {
     height: clamp(200px, 43dvh, 340px);
   }
 }
