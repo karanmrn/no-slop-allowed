@@ -18,9 +18,14 @@ class ScreeningRoomTest(unittest.TestCase):
         runner = root / "run.py"
         runner.write_text(
             "from pathlib import Path\n"
-            "import sys, time\n"
+            "import json, sys, time\n"
             "brief = Path(sys.argv[1]).read_text()\n"
             "assert sys.argv[2] == '--output'\n"
+            "if brief == 'with files':\n"
+            "    assert sys.argv[4:]==['--format=product macro','--music=demo track','--still',"
+            "'--music-file','soundtrack','--footage','footage','--signals','signals.json']\n"
+            "    assert Path('soundtrack').read_bytes()==b'music' and Path('footage').read_bytes()==b'clip'\n"
+            "    assert json.loads(Path('signals.json').read_bytes())=={'references':[]}\n"
             "time.sleep(0.25)\n"
             "if brief == 'fail': raise SystemExit(1)\n"
             "out = Path(sys.argv[3]) / 'brief-aabbccdd'\n"
@@ -88,3 +93,27 @@ class ScreeningRoomTest(unittest.TestCase):
         with self.request("/api/jobs", {"brief": "Recovered"}) as response:
             next_url = json.load(response)["status"]
         self.assertEqual(self.wait_for(next_url)["state"], "ready")
+
+    def upload(self, data, blobs, headers=None):
+        metadata = json.dumps(data).encode()
+        request_headers = {"Origin": self.origin, "Content-Type": "application/vnd.cut36.job",
+                           "X-Cut36-Metadata-Length": str(len(metadata)), **(headers or {})}
+        return urlopen(Request(self.origin + "/api/jobs", data=metadata + b"".join(blobs),
+                               headers=request_headers), timeout=4)
+
+    def test_creative_controls_forward_only_known_files_and_options(self):
+        payload = [b"music", b"clip", b'{"references":[]}']
+        sizes = dict(zip(("audio", "footage", "evidence"), map(len, payload)))
+        data = {"brief": "with files", "format": "product macro", "music": "demo track",
+                "animate": False, "sizes": sizes}
+        with self.assertRaises(HTTPError) as rejected:
+            self.upload(data, payload, {"Origin": "https://example.test"})
+        self.assertEqual(rejected.exception.code, 403)
+        with self.upload(data, payload) as response:
+            url = json.load(response)["status"]
+        self.assertEqual(self.wait_for(url)["state"], "ready")
+        for sizes, blobs in [({"../arbitrary": 1}, [b"x"]), ({"footage": 32 * 1024**2 + 1}, []),
+                             ({"evidence": 1}, [b"x"]), ({"audio": 3}, [b"xx"])]:
+            with self.subTest(sizes=sizes), self.assertRaises(HTTPError) as invalid:
+                self.upload({"brief": "invalid", "sizes": sizes}, blobs)
+            self.assertEqual(invalid.exception.code, 400)

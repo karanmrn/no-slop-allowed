@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import shutil
 import subprocess
 import sys
 import threading
@@ -14,6 +15,51 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 48_000
 MAX_BRIEF = 4_000
+UPLOADS = {"audio": ("--music-file", "soundtrack", 12 * 1024**2),
+           "footage": ("--footage", "footage", 32 * 1024**2),
+           "evidence": ("--signals", "signals.json", 256 * 1024)}
+UPLOAD_TYPE = "application/vnd.cut36.job"
+
+
+def parse_options(data):
+    flags = []
+    for key in ("format", "music"):
+        value = data.get(key, "")
+        if not isinstance(value, str) or len(value) > 200 or any(ord(ch) < 32 for ch in value):
+            raise ValueError("Format and track names must fit on one line of up to 200 characters.")
+        if value.strip():
+            flags.append(f"--{key}={value.strip()}")
+    animate = data.get("animate", True)
+    if not isinstance(animate, bool):
+        raise ValueError("Select a valid motion setting.")
+    if not animate:
+        flags.append("--still")
+    return flags
+
+
+def save_uploads(directory, sizes, source):
+    flags = []
+    for name, (flag, filename, _) in UPLOADS.items():
+        remaining = sizes.get(name, 0)
+        if not remaining:
+            continue
+        path = directory / filename
+        with path.open("xb") as out:
+            while remaining:
+                chunk = source.read(min(remaining, 64 * 1024))
+                if not chunk:
+                    raise ValueError("The upload was interrupted.")
+                remaining -= len(chunk)
+                out.write(chunk)
+        if name == "evidence":
+            try:
+                if not isinstance(json.loads(path.read_bytes()), dict):
+                    raise ValueError
+            except (ValueError, RecursionError):
+                raise ValueError("Choose an evidence JSON file containing an object.") from None
+        flags.extend([flag, filename])
+    return flags
+
 RUN_TIMEOUT = 600
 ASSETS = {"/": ("index.html", "text/html"),
           "/studio.css": ("studio.css", "text/css"),
@@ -33,27 +79,35 @@ class StudioServer(ThreadingHTTPServer):
         self.host = f"127.0.0.1:{self.server_port}"
         self.origin = f"http://{self.host}"
 
-    def submit(self, brief):
+    def submit(self, brief, flags, sizes, source):
+        job = uuid4().hex
         with self.lock:
             if self.active is not None:
                 return None
-            job = uuid4().hex
-            directory = self.jobs_dir / job
+            self.active = job
+        directory = self.jobs_dir / job
+        try:
             directory.mkdir(mode=0o700, parents=True)
             (directory / "brief.txt").write_text(brief, encoding="utf-8")
+            flags.extend(save_uploads(directory, sizes, source))
+        except (ValueError, OSError):
+            with self.lock:
+                self.active = None
+            shutil.rmtree(directory, ignore_errors=True)
+            raise
+        with self.lock:
             self.jobs[job] = ("running", None)
-            self.active = job
-            threading.Thread(target=self.render, args=(job, directory)).start()
-            return f"/api/jobs/{job}"
+        threading.Thread(target=self.render, args=(job, directory, flags)).start()
+        return f"/api/jobs/{job}"
 
-    def render(self, job, directory):
+    def render(self, job, directory, flags):
         state, artifact_dir = "failed", None
         try:
             output = directory / "output"
             output.mkdir()
             with subprocess.Popen(
-                [sys.executable, str(self.runner), str(directory / "brief.txt"), "--output", str(output)],
-                cwd=self.runner.parent,
+                [sys.executable, str(self.runner), "brief.txt", "--output", "output", *flags],
+                cwd=directory,
                 stdin=subprocess.DEVNULL,
                 start_new_session=True,
             ) as process:
@@ -122,7 +176,8 @@ class StudioHandler(BaseHTTPRequestHandler):
         if self.path != "/api/jobs":
             self.send_json(404, {"error": "Page unavailable."})
             return
-        if self.headers.get_content_type() != "application/json":
+        upload = self.headers.get_content_type() == UPLOAD_TYPE
+        if not upload and self.headers.get_content_type() != "application/json":
             self.send_json(415, {"error": "Expected a JSON brief."})
             return
         lengths = self.headers.get_all("Content-Length") or []
@@ -130,20 +185,41 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "Invalid request length."})
             return
         length = int(lengths[0])
-        if length > MAX_BODY:
-            self.send_json(413, {"error": "Brief is too long."})
+        limit = MAX_BODY + sum(entry[2] for entry in UPLOADS.values()) if upload else MAX_BODY
+        if length > limit:
+            self.send_json(413, {"error": "This submission exceeds the upload limit."})
             return
+        metadata_length = length
+        if upload:
+            headers = self.headers.get_all("X-Cut36-Metadata-Length") or []
+            if len(headers) != 1 or not re.fullmatch(r"[0-9]{1,5}", headers[0]):
+                self.send_json(400, {"error": "Invalid upload metadata."})
+                return
+            metadata_length = int(headers[0])
         try:
-            data = json.loads(self.rfile.read(length))
+            if not 0 < metadata_length <= min(MAX_BODY, length):
+                raise ValueError("Invalid metadata length.")
+            try:
+                data = json.loads(self.rfile.read(metadata_length))
+            except ValueError:
+                raise ValueError("Expected a JSON brief.") from None
             brief = data.get("brief") if isinstance(data, dict) else None
             if not isinstance(brief, str) or not 0 < len(brief.strip()) <= MAX_BRIEF:
-                raise ValueError
+                raise ValueError("Enter a brief of 1–4,000 characters.")
             brief.encode("utf-8")
-        except (ValueError, TimeoutError, RecursionError):
-            self.send_json(400, {"error": "Enter a brief of 1–4,000 characters."})
+            flags = parse_options(data)
+            sizes = data.get("sizes", {})
+            if not isinstance(sizes, dict) or set(sizes) - UPLOADS.keys():
+                raise ValueError("Unknown upload type.")
+            for name, size in sizes.items():
+                if type(size) is not int or not 0 < size <= UPLOADS[name][2]:
+                    raise ValueError("A file is empty or exceeds the upload limit.")
+            if sum(sizes.values()) + metadata_length != length:
+                raise ValueError("Upload sizes must match the request length.")
+            status_url = self.server.submit(brief.strip(), flags, sizes, self.rfile)
+        except (ValueError, TimeoutError, RecursionError) as exc:
+            self.send_json(400, {"error": str(exc) if type(exc) is ValueError else "Invalid submission."})
             return
-        try:
-            status_url = self.server.submit(brief.strip())
         except OSError as exc:
             print(f"Cut36 could not save a brief: {exc}", file=sys.stderr)
             self.send_json(500, {"error": "Could not save the brief. Check the terminal."})
