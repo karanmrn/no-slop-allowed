@@ -61,7 +61,10 @@ def save_uploads(directory, sizes, source):
     return flags
 
 RUN_TIMEOUT = 600
-ASSETS = {"/": ("index.html", "text/html"),
+ASSETS = {"/chat": ("chat.html", "text/html"),
+          "/chat.js": ("chat.js", "text/javascript"),
+          "/chat.css": ("chat.css", "text/css"),
+          "/": ("index.html", "text/html"),
           "/studio.css": ("studio.css", "text/css"),
           "/studio.js": ("studio.js", "text/javascript"),
           "/preview.mp4": ("preview.mp4", "video/mp4"),
