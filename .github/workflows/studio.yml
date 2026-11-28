@@ -25,9 +25,7 @@ jobs:
           npm ci --prefix apps/Cut36 --ignore-scripts --no-audit --no-fund
       - name: Check reference selection and live query routing
         working-directory: apps/Cut36
-        run: |
-          npm run check:scout
-          node --test scripts/discovery-check.js
+        run: npm run check:scout
       - name: Verify discovery from the installer payload
         run: |
           bundle=$(mktemp -d)

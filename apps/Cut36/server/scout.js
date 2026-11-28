@@ -256,7 +256,7 @@ export async function scout({ brief, intake, hasFootage, brand = false, allowCur
         // A reference has to have proven itself: a post nobody watched tells us nothing about the format.
         const floor = brandSearch ? 20000 : 3000;
         const proven = edits.filter((r) => (r.metrics.views || 0) >= floor || (r.metrics.likes || 0) >= floor / 10);
-        const known = new Set(candidates.map((c) => c.id));
+        const known = new Set(candidates.filter((r) => r.analysis).map((c) => c.id));
         // keep the strongest two by signal before paying to download + analyse (both at once)
         const top = (proven.length ? proven : edits).map((r) => ({ r, s: signalScore(r.metrics) })).sort((a, b) => b.s.score - a.s.score).filter((x) => !known.has(x.r.id)).slice(0, 2);
         if (top[0]) onLog?.(`strongest: @${top[0].r.creator} — ${top[0].s.notes[0] || `signal ${top[0].s.score}`}`);
@@ -275,7 +275,11 @@ export async function scout({ brief, intake, hasFootage, brand = false, allowCur
           const track = sounds.filter((r) => matchesSong(r, intake.song)).sort((a, b) => (b.metrics.views || 0) - (a.metrics.views || 0))[0];
           if (!sound && track) { try { onLog?.('fetching the track'); sound = await downloadReference(track); } catch {} }
         }
-        if (got.length) { candidates = [...got, ...candidates]; pool = 'live search + curated library'; }
+        if (got.length) {
+          const refreshed = new Set(got.map((r) => r.id));
+          candidates = [...got, ...candidates.filter((r) => !refreshed.has(r.id))];
+          pool = 'live search + curated library';
+        }
         if (brandSearch && liveFound.length) {
           const found = new Set(liveFound.map((r) => r.id));
           for (const r of candidates) if (found.has(r.id)) r.briefMatch = true;
