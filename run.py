@@ -116,12 +116,12 @@ def main():
         def screen(frames):
             started = time.monotonic()
             try:
-                verdict, call = screening.review(brief, beats, frames)
+                verdict, calls = screening.review(brief, beats, frames)
             except RuntimeError as exc:
                 step("Visual screening unavailable", started, {"frames": frames}, {"reason": str(exc)})
                 return None
             step("Screen the storyboard against the brief", started, {"frames": frames}, verdict,
-                 model=call["model"], prompt=call["arguments"]["prompt"], calls=[call])
+                 model=screening.MODEL, prompt=calls[-1]["arguments"]["prompt"], calls=calls)
             return verdict
 
         verdict = screen(images)
