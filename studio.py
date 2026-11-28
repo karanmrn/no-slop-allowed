@@ -23,6 +23,12 @@ UPLOAD_TYPE = "application/vnd.cut36.job"
 
 def parse_options(data):
     flags = []
+    treatment = data.get("treatment")
+    if treatment is not None:
+        from cut36.short_film import TREATMENTS
+        if not isinstance(treatment, str) or treatment not in TREATMENTS:
+            raise ValueError("Choose an available film treatment.")
+        flags.append("--treatment=" + treatment)
     for key in ("format", "music"):
         value = data.get(key, "")
         if not isinstance(value, str) or len(value) > 200 or any(ord(ch) < 32 for ch in value):
@@ -238,7 +244,7 @@ class StudioServer(ThreadingHTTPServer):
                 start_new_session=os.name != "nt",
             ) as process:
                 try:
-                    returncode = process.wait(timeout=RUN_TIMEOUT)
+                    returncode = process.wait(timeout=1100 if any(f.startswith("--treatment=") for f in flags) else RUN_TIMEOUT)
                 except subprocess.TimeoutExpired:
                     try:
                         if os.name == "nt":
@@ -366,6 +372,15 @@ class StudioHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local_host():
             self.send_json(403, {"error": "Open the local screening room."})
+            return
+        if self.path == "/api/hidden-briefs":
+            records = []
+            for path in sorted((ROOT / "briefs" / "hidden").glob("*.md")):
+                text = path.read_text(encoding="utf-8").strip()
+                styles = {"01": ["craft", "archive", "editorial"], "02": ["launch", "pov"], "03": ["portrait"]}
+                for style in styles.get(path.name[:2], []):
+                    records.append({"title": text.splitlines()[0].lstrip("# "), "brief": text, "treatment": style})
+            self.send_json(200, records)
             return
         if self.path == "/api/session":
             mode = "fal connected" if os.environ.get("FAL_KEY", "").strip() else "Local motion graphics"
