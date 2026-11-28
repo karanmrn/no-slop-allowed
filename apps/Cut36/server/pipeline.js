@@ -692,6 +692,8 @@ export class Run {
     if (!master) { pst.fail('The reference-to-video model would not generate this film.'); throw new Error('reference-to-video failed'); }
     const meta = await probeMedia(out);
     if (meta.fps >= 20 && meta.fps <= 60) this.dims.fps = Math.round(meta.fps);
+    // a 1080p master is finished at 1080p: the timeline follows the footage, not the other way round
+    if (meta.width >= 1080 && meta.height >= 1920 && this.dims.W < 1080 && process.env.CUT36_OUT !== '720') { this.dims.W = 1080; this.dims.H = 1920; }
     // the cut points are read off the film itself (a per-shot model treats the asked-for lengths loosely); the asked-for ones are the fallback
     const seen = (await detectCuts(out, { threshold: 0.28, minGap: 0.22 }).catch(() => [])).map((c) => Math.round(c * this.dims.fps) / this.dims.fps);
     const cuts = seen.length >= 3 || !knownCuts?.length ? seen : knownCuts.filter((c) => c < meta.duration - 0.3);
