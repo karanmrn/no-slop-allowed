@@ -259,3 +259,6 @@ footer {
     transform: none;
   }
 }
+
+.workspace-shot { margin: 0 0 38px; }
+.workspace-shot img { display: block; width: 100%; height: auto; border-radius: 4px; }
