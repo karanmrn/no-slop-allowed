@@ -9,14 +9,18 @@ Cut36 accepts a product brief and directs a short portrait film. The director pr
 [Download Cut36 for macOS or Windows](https://karanmrn.github.io/no-slop-allowed/). The Mac distribution includes a universal DMG and a Terminal installer. The Windows distribution is a per-user x64 EXE.
 
 ```sh
-curl -fsSL https://github.com/karanmrn/no-slop-allowed/releases/download/v0.3.0/install.sh | sh
+curl -fsSL https://github.com/karanmrn/no-slop-allowed/releases/latest/download/install.sh | sh
 ```
 
 This fork contains the [macOS app](apps/Cut36/desktop), [Windows packaging](apps/Cut36/windows), [download page](apps/Cut36/docs/index.html), [discovery and crew workflow](apps/Cut36/skills.md), [credited reference library](apps/Cut36/references/catalogue.md) and [Div's studio pipeline](apps/Cut36/server/pipeline.js). The packaged studio uses the Python judging harness at the repository root. Div's Node studio can also be run from `apps/Cut36` using its own package scripts. The [two-minute demo](DEMO.md) is the team's presentation plan.
 
+## Connect Claude or ChatGPT
+
+Start a film from chat, inspect both openings, and save the version to export from the desktop studio. [Install the Claude plugin or connect ChatGPT](docs/MCP.md).
+
 ## Open the screening room
 
-After installing the dependencies below, run `.venv/bin/python studio.py` and open the local address it prints. Type the product and objective, click **Make the cut**, then play or download the film. [Screening room details](STUDIO.md).
+After installing the dependencies below, run `.venv/bin/python studio.py` and open the local address it prints. Type the product and objective, click **Make the cut**, then compare the openings in the player. Selecting an opening saves it for playback, download and sharing. Creator footage keeps its original synchronized edit. [Screening room details](STUDIO.md).
 
 ## Run a brief
 

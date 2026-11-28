@@ -46,3 +46,16 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(discovery.discover("Show motor gears", self.plan, format="unknown format")["references"], [])
         self.assertEqual(discovery.discover("Show a product", self.plan, music="Shiv Tandav Stotram",
                                            format="human-led")["references"], [])
+
+    def test_discovers_multiple_eligible_references_before_direction(self):
+        evidence = discovery.discover("Explain the motor with wireframe strokes.", format="motion")
+        self.assertEqual({ref["creator"] for ref in evidence["references"]}, {"ryan_bro0ks", "engineeredwithin1"})
+        self.assertTrue(all(ref["observed"] and ref["brief_cues"] for ref in evidence["references"]))
+        self.assertEqual(signals.choose(evidence)["matching_reference_count"], 2)
+        self.assertIsNone(signals.choose(evidence)["reference"])
+
+    def test_format_only_keeps_candidates_with_different_full_labels(self):
+        evidence = discovery.discover("Introduce the product.", format="product launch")
+        decision = signals.choose(evidence)
+        self.assertEqual({ref["format"] for ref in evidence["references"]}, {"Launch / human-led", "Launch / trailer"})
+        self.assertEqual(decision["matching_reference_count"], 2)

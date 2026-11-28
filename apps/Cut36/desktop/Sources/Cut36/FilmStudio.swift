@@ -80,8 +80,27 @@ final class FilmService: ObservableObject {
         busy = true
         defer { busy = false }
         do {
+            let fm = FileManager.default
+            let support = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                     appropriateFor: nil, create: true)
+                .appendingPathComponent("Cut36", isDirectory: true)
+            try fm.createDirectory(at: support, withIntermediateDirectories: true)
+            let jobs = support.appendingPathComponent("Films", isDirectory: true)
+            // Keep the existing library when upgrading an installation with runtime-local jobs.
+            let managed = environment["CUT36_RUNTIME_DIR"].map { URL(fileURLWithPath: $0) }
+                ?? support.appendingPathComponent("competition")
+            let previous = managed.appendingPathComponent("current/outputs/.studio").resolvingSymlinksInPath()
+            if environment["CUT36_JOBS_DIR"] == nil, !fm.fileExists(atPath: jobs.path),
+               fm.fileExists(atPath: previous.path) {
+                try fm.createSymbolicLink(at: jobs, withDestinationURL: previous)
+            }
             let root = try await rootDirectory()
             var env = environment
+            if env["CUT36_JOBS_DIR"] == nil, Bundle.main.resourceURL.map({
+                fm.fileExists(atPath: $0.appendingPathComponent("competition/REVISION").path)
+            }) == true {
+                env["CUT36_JOBS_DIR"] = jobs.path
+            }
             env["PATH"] = root.appendingPathComponent(".venv/bin").path + ":" + (env["PATH"] ?? "")
             let child = Process()
             child.executableURL = root.appendingPathComponent(".venv/bin/python")
@@ -133,7 +152,12 @@ final class FilmService: ObservableObject {
                 if let text = try? String(contentsOf: portFile, encoding: .utf8), let port = UInt16(text),
                    port > 0, let url = URL(string: "http://127.0.0.1:\(port)") {
                     Self.address = url
-                    if await existingService() { connected = true; return }
+                    if await existingService() {
+                        try Data(String(port).utf8).write(to: support.appendingPathComponent("studio-port"),
+                                                         options: .atomic)
+                        connected = true
+                        return
+                    }
                 }
                 if !child.isRunning { break }
                 try await Task.sleep(nanoseconds: 200_000_000)

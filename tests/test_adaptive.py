@@ -22,11 +22,11 @@ class AdaptiveTests(unittest.TestCase):
             ],
         }
 
-    def invoke(self, data):
+    def invoke(self, data, decision=None):
         with patch.dict('os.environ', {'FAL_KEY': 'test-credential'}), patch.object(
             adaptive, 'queue_json', return_value=data
         ) as fetch:
-            plan, receipt = adaptive.choose(self.brief, 59)
+            plan, receipt = adaptive.choose(self.brief, 59, decision)
         endpoint, arguments = fetch.call_args.args
         self.assertEqual(endpoint, adaptive.ENDPOINT)
         self.assertEqual(receipt['arguments'], arguments)
@@ -67,3 +67,14 @@ class AdaptiveTests(unittest.TestCase):
             adaptive, 'queue_json', side_effect=RuntimeError('fal creative direction failed (HTTP 503).')
         ), self.assertRaisesRegex(RuntimeError, '503'):
             adaptive.choose(self.brief, 4)
+
+    def test_director_receives_evidence_separately_from_product_facts(self):
+        decision = {"opening": {"focus": "result"}, "reference": {"editing_note": "Show the green leaves first."}}
+        _, receipt = self.invoke({"output": json.dumps(self.sample())}, decision)
+        request = json.loads(receipt["arguments"]["prompt"])
+        self.assertEqual(request["brief"], self.brief)
+        self.assertEqual(request["editorial_evidence"]["opening_focus"], "result")
+        invented = self.sample()
+        invented["concepts"][0]["evidence"] = decision["reference"]["editing_note"]
+        with self.assertRaisesRegex(RuntimeError, "invalid plan"):
+            self.invoke({"output": json.dumps(invented)}, decision)

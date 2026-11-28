@@ -24,6 +24,18 @@ const example = {
 let selected;
 let shareFile;
 let selection = 0;
+let displayVersion = 0;
+let refreshVersion = 0;
+let savingOpening = null;
+let deferredPlayback = null;
+
+function rememberWorkspace(id) {
+  try {
+    localStorage.setItem("cut36.last-workspace", id);
+  } catch {
+    // The library remains accessible when storage is unavailable.
+  }
+}
 
 async function request(url, options) {
   const response = await fetch(url, options);
@@ -117,6 +129,7 @@ function showResult(active) {
 }
 function newCut() {
   ++selection;
+  rememberWorkspace("new");
   film.pause();
   selected = null;
   shareFile = null;
@@ -158,24 +171,195 @@ film.addEventListener("loadedmetadata", () => {
     ? Math.round(film.duration) + " s"
     : "—";
 });
-async function select(cut, autoplay = false) {
+function referenceLink(element, url) {
+  element.removeAttribute("href");
+  if (/^https?:\/\//i.test(url || "")) element.href = url;
+}
+
+function showEvidence(cut, opening) {
+  const evidence = $("#signal-evidence");
+  const decision = cut.record?.steps?.find(
+    (step) => step.name === "Choose reference and audience evidence",
+  )?.outputs?.decision;
+  const reference = decision?.reference;
+  const audience = decision?.audience;
+  evidence.hidden = opening?.id !== "signal" || !(reference || audience?.question || opening.source_url);
+  if (evidence.hidden) return;
+  const referenceUrl = reference?.source_url || (!audience && opening.source_url);
+  const link = $("#opening-source");
+  $("#signal-reference").hidden = !(reference || referenceUrl);
+  link.textContent = reference?.title || "Editing reference";
+  referenceLink(link, referenceUrl);
+  $("#reference-byline").textContent = [
+    reference?.creator,
+    reference?.observed && "Observed " + reference.observed,
+  ].filter(Boolean).join(" · ");
+  $("#reference-technique").textContent = reference?.editing_note || "";
+  const ratio = reference?.views_per_follower;
+  $("#reference-metric").textContent = Number.isFinite(ratio)
+    ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(ratio) + " views per follower"
+    : "";
+  $("#signal-audience").hidden = !audience?.question;
+  $("#audience-question").textContent = audience?.question || "";
+  const comment = $("#audience-source");
+  referenceLink(comment, audience?.source_url);
+  comment.hidden = !comment.hasAttribute("href");
+}
+
+function showOpenings(cut, opening) {
+  const options = $("#opening-options");
+  options.replaceChildren();
+  const hasChoice = cut.cuts?.length > 1;
+  $("#opening-picker").hidden = !hasChoice;
+  $("#result-label").textContent = hasChoice ? "Choose your opening" : "Finished cut";
+  $("#opening-reason").textContent = opening?.reason || "";
+  $("#opening-reason").hidden = !opening?.reason;
+  showEvidence(cut, opening);
+  $("#opening-status").textContent = "";
+  if (!hasChoice) return;
+
+  for (const variant of cut.cuts) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.cut = variant.id;
+    button.setAttribute("aria-pressed", String(variant.id === opening?.id));
+    const name = document.createElement("strong");
+    name.textContent = variant.title;
+    const preference = document.createElement("small");
+    preference.textContent = variant.id === cut.recommended ? "Director's pick" : "Alternate opening";
+    button.append(preference, name);
+    button.onclick = () => chooseOpening(cut, variant);
+    options.append(button);
+  }
+}
+async function chooseOpening(cut, variant) {
+  if (selected !== cut || cut.selected === variant.id) return;
+  if (savingOpening === cut) return;
+  savingOpening = cut;
+  ++refreshVersion;
+  const version = selection;
+  const options = $("#opening-options");
+  for (const button of options.children) button.disabled = true;
+  const download = $("#download");
+  const downloadUrl = download.href;
+  download.removeAttribute("href");
+  nativeShare.disabled = true;
+  $("#opening-status").textContent = "Saving opening…";
+  try {
+    const job = await request("/api/jobs/" + cut.id + "/selection", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: variant.id }),
+    });
+    if (version !== selection) return;
+    if (job.selected !== variant.id)
+      throw new Error("The studio returned a different opening. Reopen this cut to check the saved choice.");
+    const time = film.ended ? 0 : film.currentTime;
+    const playing = !film.paused && !film.ended;
+    select({ ...cut, ...job }, playing, time);
+    for (const button of options.children)
+      if (button.dataset.cut === variant.id) button.focus({ preventScroll: true });
+    $("#opening-status").textContent = variant.title + " selected for export.";
+  } catch (error) {
+    if (version !== selection) return;
+    $("#opening-status").textContent = error.message;
+    download.href = downloadUrl;
+    nativeShare.disabled = false;
+    for (const button of options.children) button.disabled = false;
+  } finally {
+    if (savingOpening === cut) savingOpening = null;
+  }
+}
+
+async function refreshOpening() {
+  const cut = selected;
+  if (document.hidden || !cut?.cuts?.length || savingOpening === cut || displayVersion !== selection) return;
+  const view = selection;
+  const refresh = ++refreshVersion;
+  try {
+    const job = await request("/api/jobs/" + cut.id);
+    if (view !== selection || refresh !== refreshVersion || job.state !== "ready" ||
+        !job.selected || job.selected === cut.selected || !job.cuts?.some(item => item.id === job.selected)) return;
+    select({ ...cut, ...job }, false, film.ended ? 0 : film.currentTime, true);
+  } catch {
+    // Keep the current film playable through temporary studio disconnects.
+  }
+}
+window.addEventListener("focus", refreshOpening);
+document.addEventListener("visibilitychange", refreshOpening);
+setInterval(refreshOpening, 4000);
+
+film.addEventListener("pause", () => {
+  if (film.paused && deferredPlayback?.version === selection)
+    deferredPlayback.load(film.ended ? 0 : film.currentTime, false);
+});
+$("#replay-opening").onclick = () => {
+  if (deferredPlayback?.version === selection) {
+    deferredPlayback.load(0, true);
+    return;
+  }
+  film.currentTime = 0;
+  film.play().catch((error) => { status.textContent = error.message; });
+};
+
+async function select(cut, autoplay = false, resumeTime = null, external = false) {
   const version = ++selection;
+  displayVersion = version;
+  deferredPlayback = null;
   selected = cut;
+  rememberWorkspace(cut.id);
+  const opening = cut.cuts?.find((variant) => variant.id === cut.selected);
+  const movie = opening?.movie || cut.movie;
+  nativeShare.disabled = false;
   shareFile = null;
   nativeShare.hidden = true;
   showResult(true);
-  $("#selected-name").textContent = cut.title;
+  $("#selected-name").textContent = opening?.title || cut.title;
   $("#duration").textContent = "—";
   $("#frame-size").textContent = "—";
   renderTrace(cut.record, cut.brief || cut.title);
-  film.pause();
-  film.poster = cut.id === "example" ? "/preview.jpg" : "";
-  film.src = cut.movie;
-  film.setAttribute("aria-label", cut.title);
+  showOpenings(cut, opening);
+  if (opening) {
+    const rows = (opening.shots || []).map((copy) => {
+      const li = document.createElement("li");
+      li.textContent = copy;
+      return li;
+    });
+    $("#shots").replaceChildren(...rows);
+    $(".shotlist h3").hidden = !rows.length;
+  }
+  $("#replay-opening").hidden = !(cut.cuts?.length > 1);
+  function loadMovie(time, play) {
+    deferredPlayback = null;
+    film.pause();
+    film.poster = cut.id === "example" ? "/preview.jpg" : "";
+    if (time !== null) {
+      film.addEventListener("loadedmetadata", () => {
+        if (version !== selection) return;
+        if (Number.isFinite(time) && Number.isFinite(film.duration))
+          film.currentTime = Math.min(time, film.duration);
+        if (play) film.play().catch(() => {});
+      }, { once: true });
+    }
+    film.src = movie;
+    film.setAttribute("aria-label", opening?.title || cut.title);
+    if (external) $("#opening-status").textContent = opening.title + " selected for export.";
+    if (time === null && play && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      film.play().catch(() => {});
+  }
+  if (external && !film.paused && !film.ended) {
+    if (new URL(movie, location.href).href !== film.src) {
+      deferredPlayback = { version, load: loadMovie };
+      $("#opening-status").textContent = "Playing " + film.getAttribute("aria-label") + ". " +
+        opening.title + " is selected for export. Pause to switch.";
+    }
+  } else {
+    loadMovie(resumeTime, autoplay);
+  }
   $("#cut-title").textContent = cut.title;
   $("#kind").textContent = cut.kind;
   $("#direction").textContent = cut.note;
-  $("#download").href = cut.download;
+  $("#download").href = opening?.movie || cut.download;
   $("#download").download = cut.filename;
   $("#trace").href = cut.trace;
   $("#share-status").textContent = "";
@@ -184,8 +368,6 @@ async function select(cut, autoplay = false) {
   document.querySelectorAll(".history-item").forEach((item) => {
     item.setAttribute("aria-current", String(item.dataset.id === cut.id));
   });
-  if (autoplay && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    film.play().catch(() => {});
   if (!navigator.canShare || !navigator.share) return;
   try {
     if (
@@ -194,7 +376,7 @@ async function select(cut, autoplay = false) {
       })
     )
       return;
-    const response = await fetch(cut.movie);
+    const response = await fetch(movie);
     if (!response.ok) return;
     const file = new File([await response.blob()], cut.filename, {
       type: "video/mp4",
@@ -227,10 +409,13 @@ $("#try").addEventListener("click", () => {
   brief.value = exampleBrief;
   brief.focus();
 });
-async function openSaved(item, autoplay) {
+async function openSaved(item, autoplay, finishedJob) {
   const requestVersion = ++selection;
   const base = "/api/jobs/" + item.id;
-  const trace = await request(base + "/trace");
+  const [trace, job] = await Promise.all([
+    request(base + "/trace"),
+    finishedJob || request(base),
+  ]);
   if (requestVersion !== selection) return;
   const data = trace.steps
     ?.map((step) => step.outputs)
@@ -238,6 +423,7 @@ async function openSaved(item, autoplay) {
   const descriptions = data?.beats?.map((beat) => beat.copy).filter(Boolean);
   await select(
     {
+      ...job,
       id: item.id,
       record: trace,
       brief: item.title,
@@ -282,6 +468,7 @@ async function library() {
     });
     list.append(button);
   }
+  return items;
 }
 function submission() {
   const data = {
@@ -317,7 +504,11 @@ function submission() {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (submit.disabled) return;
+  const submittedBrief = brief.value;
+  const version = ++selection;
+  const watching = () => version === selection && brief.value === submittedBrief;
   submit.disabled = true;
+  ++selection;
   status.textContent = "Sending brief…";
   showResult(false);
   film.pause();
@@ -326,12 +517,12 @@ form.addEventListener("submit", async (event) => {
   $("#cut-title").textContent = "New cut";
   try {
     const { status: jobUrl } = await request("/api/jobs", submission());
-    status.textContent = "Choosing a creative direction…";
+    if (watching()) status.textContent = "Choosing a creative direction…";
     let job;
     do {
       await new Promise((resolve) => setTimeout(resolve, 850));
       job = await request(jobUrl);
-      if (job.step) {
+      if (job.step && watching()) {
         $("#decisions").hidden = false;
         $("#timeline").hidden = true;
         $("#direction").textContent = job.step;
@@ -340,21 +531,29 @@ form.addEventListener("submit", async (event) => {
     } while (job.state === "running");
     if (job.state !== "ready")
       throw new Error(job.error || "The cut could not finish.");
+    if (!watching()) {
+      await library();
+      return;
+    }
+    const finishedId = jobUrl.split("/").pop();
     await openSaved(
-      { id: jobUrl.split("/").pop(), title: brief.value.slice(0, 90) },
+      { id: finishedId, title: submittedBrief.slice(0, 90) },
       true,
+      job,
     );
-    status.textContent = "Your film is ready to play and share.";
+    if (selected?.id === finishedId) status.textContent = "Your film is ready to play and share.";
     await library();
-    $("#screen").scrollIntoView({ block: "nearest" });
+    if (selected?.id === finishedId) $("#screen").scrollIntoView({ block: "nearest" });
   } catch (error) {
-    status.textContent = error.message;
+    if (watching()) status.textContent = error.message;
   } finally {
     submit.disabled = false;
   }
 });
 async function showExample(play = false) {
+  const version = ++selection;
   if (!example.record) example.record = await request("/preview.json");
+  if (selection !== version) return;
   example.note = example.record.steps[0].outputs.rationale;
   await select(example, play);
 }
@@ -362,10 +561,22 @@ $("#sample-shortcut").onclick = () =>
   showExample(true).catch((error) => {
     status.textContent = error.message;
   });
-showExample().catch((error) => {
-  status.textContent = error.message;
-});
-library().catch((error) => {
+async function restoreWorkspace() {
+  let previous;
+  try {
+    previous = localStorage.getItem("cut36.last-workspace");
+  } catch {
+    // Private browsing may disable local storage.
+  }
+  const version = selection;
+  const items = await library();
+  if (selection !== version) return;
+  const item = items.find((job) => job.id === previous);
+  if (item) await openSaved(item, false);
+  else if (previous === "new") newCut();
+  else await showExample();
+}
+restoreWorkspace().catch((error) => {
   status.textContent = error.message;
 });
 

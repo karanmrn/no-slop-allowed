@@ -188,7 +188,7 @@ final class PhoneCompanion: ObservableObject {
                     let (code, response) = try await smallResponse(request)
                     guard key == session else { return }
                     if code == 409 { reply(connection, 409); return }
-                    guard code == 202, let path = response["status"],
+                    guard code == 202, let path = response.status,
                           path.range(of: #"\A/api/jobs/[0-9a-f]{32}\z"#, options: .regularExpression) != nil
                     else { throw URLError(.badServerResponse) }
                     let id = UUID()
@@ -235,7 +235,7 @@ final class PhoneCompanion: ObservableObject {
                     Task {
                         do {
                             let (code, data) = try await smallResponse(URLRequest(url: URL(string: Self.origin + path)!))
-                            guard code == 200, let state = data["state"], ["running", "failed", "ready"].contains(state)
+                            guard code == 200, let state = data.state, ["running", "failed", "ready"].contains(state)
                             else { throw URLError(.badServerResponse) }
                             json(connection, 200, ["state": state, "mode": "creative", "note": state == "failed" ? "Check the creative studio terminal and fal setup on your Mac." : ""])
                         } catch { json(connection, 503, ["note": Self.setup]) }
@@ -259,16 +259,21 @@ final class PhoneCompanion: ObservableObject {
         } else { reply(connection, 404) }
     }
 
-    private func smallResponse(_ request: URLRequest) async throws -> (Int, [String: String]) {
+    private struct StudioReply: Decodable {
+        let status: String?
+        let state: String?
+    }
+
+    private func smallResponse(_ request: URLRequest) async throws -> (Int, StudioReply) {
         let (bytes, response) = try await relay.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         defer { bytes.task.cancel() }
         var data = Data()
         for try await byte in bytes {
-            guard data.count < 8192 else { throw URLError(.dataLengthExceedsMaximum) }
+            guard data.count < 64 * 1024 else { throw URLError(.dataLengthExceedsMaximum) }
             data.append(byte)
         }
-        return (http.statusCode, try JSONDecoder().decode([String: String].self, from: data))
+        return (http.statusCode, try JSONDecoder().decode(StudioReply.self, from: data))
     }
 
     private func streamMovie(_ connection: NWConnection, path: String, range: String?) async {

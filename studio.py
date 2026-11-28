@@ -68,7 +68,63 @@ ASSETS = {"/": ("index.html", "text/html"),
           "/preview.jpg": ("preview.jpg", "image/jpeg"),
           "/preview.json": ("preview.json", "application/json")}
 ARTIFACTS = {"film": "final.mp4", "download": "final.mp4", "trace": "traces.json"}
-JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(film|download|trace))?")
+JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(film|download|trace|cuts/(?:story|signal)))?")
+
+
+SELECTION_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})/selection")
+
+
+def cut_manifest(directory):
+    """Older single-film jobs have no manifest and keep their original routes."""
+    try:
+        path = directory / "cuts.json"
+        if path.is_symlink():
+            return None
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        cuts = manifest["cuts"]
+        ids = set()
+        for cut in cuts:
+            key = cut["id"]
+            if key not in ("story", "signal") or key in ids or cut["file"] != f"{key}.mp4":
+                return None
+            movie = directory / cut["file"]
+            if movie.is_symlink() or not movie.is_file() or not movie.stat().st_size:
+                return None
+            ids.add(key)
+        if manifest["selected"] in ids and manifest["recommended"] in ids:
+            return manifest
+    except (KeyError, TypeError, OSError, ValueError):
+        pass
+    return None
+
+
+def publish_movie(directory, key):
+    # Replace the legacy export atomically, including on filesystems without links.
+    source = directory / f"{key}.mp4"
+    final = directory / "final.mp4"
+    if final.exists() and source.samefile(final):
+        return
+    temp = directory / f".{uuid4().hex}.mp4"
+    try:
+        try:
+            os.link(source, temp)
+        except OSError:
+            shutil.copyfile(source, temp)
+        os.replace(temp, final)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def ready_job(job, manifest):
+    base = f"/api/jobs/{job}"
+    data = dict(state="ready", movie=f"{base}/film", download=f"{base}/download", trace=f"{base}/trace")
+    if manifest:
+        data.update(selected=manifest["selected"], recommended=manifest["recommended"],
+                    cuts=[dict(id=cut["id"], title=cut.get("title", cut["id"]),
+                               reason=cut.get("reason", ""), source_url=cut.get("source_url"),
+                               shots=cut.get("shots", []), movie=f"{base}/cuts/{cut['id']}")
+                          for cut in manifest["cuts"]])
+    return data
 
 
 class StudioServer(ThreadingHTTPServer):
@@ -83,6 +139,9 @@ class StudioServer(ThreadingHTTPServer):
                 continue
             candidate = self.completed_cut(directory / "output")
             if candidate:
+                manifest = cut_manifest(candidate)
+                if manifest:
+                    publish_movie(candidate, manifest["selected"])
                 self.jobs[directory.name] = ("ready", candidate)
         super().__init__(("127.0.0.1", port), StudioHandler)
         self.host = f"127.0.0.1:{self.server_port}"
@@ -101,6 +160,31 @@ class StudioServer(ThreadingHTTPServer):
         ):
             return candidates[0]
         return None
+
+    def select_cut(self, job, key):
+        with self.lock:
+            state, directory = self.jobs.get(job, (None, None))
+            if state != "ready":
+                raise ValueError("Open a completed cut first.")
+            manifest = cut_manifest(directory)
+            if not manifest or key not in [cut["id"] for cut in manifest["cuts"]]:
+                raise ValueError("This cut is unavailable.")
+            previous = manifest["selected"]
+            if previous != key:
+                manifest["selected"] = key
+                path = directory / "cuts.json"
+                temp = directory / f".{uuid4().hex}.json"
+                try:
+                    temp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+                    publish_movie(directory, key)
+                    try:
+                        os.replace(temp, path)
+                    except OSError:
+                        publish_movie(directory, previous)
+                        raise
+                finally:
+                    temp.unlink(missing_ok=True)
+            return ready_job(job, manifest)
 
     def history(self):
         with self.lock:
@@ -209,11 +293,12 @@ class StudioHandler(BaseHTTPRequestHandler):
         if not self.local_host() or self.headers.get_all("Origin") != [self.server.origin]:
             self.send_json(403, {"error": "Submit from the local screening room."})
             return
-        if self.path != "/api/jobs":
+        selection = SELECTION_ROUTE.fullmatch(self.path)
+        if self.path != "/api/jobs" and not selection:
             self.send_json(404, {"error": "Page unavailable."})
             return
         upload = self.headers.get_content_type() == UPLOAD_TYPE
-        if not upload and self.headers.get_content_type() != "application/json":
+        if (not upload or selection) and self.headers.get_content_type() != "application/json":
             self.send_json(415, {"error": "Expected a JSON brief."})
             return
         lengths = self.headers.get_all("Content-Length") or []
@@ -239,6 +324,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(metadata_length))
             except ValueError:
                 raise ValueError("Expected a JSON brief.") from None
+            if selection:
+                if not isinstance(data, dict):
+                    raise ValueError("Choose a cut.")
+                result = self.server.select_cut(selection.group(1), data.get("id"))
+                self.send_json(200, result)
+                return
             brief = data.get("brief") if isinstance(data, dict) else None
             if not isinstance(brief, str) or not 0 < len(brief.strip()) <= MAX_BRIEF:
                 raise ValueError("Enter a brief of 1–4,000 characters.")
@@ -274,7 +365,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/session":
             mode = "fal connected" if os.environ.get("FAL_KEY", "").strip() else "Local motion graphics"
-            self.send_json(200, {"mode": mode})
+            self.send_json(200, {"service": "cut36", "mode": mode})
             return
         if self.path == "/api/library":
             self.send_json(200, self.server.history())
@@ -293,8 +384,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if artifact is None:
                     data = {"state": state}
                     if state == "ready":
-                        base = f"/api/jobs/{job}"
-                        data.update(movie=f"{base}/film", download=f"{base}/download", trace=f"{base}/trace")
+                        data = ready_job(job, cut_manifest(directory))
                     if state == "failed":
                         data["error"] = "The cut could not finish. Check your fal connection and try again."
                         output = self.server.jobs_dir / job / "output"
@@ -318,7 +408,15 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if directory is not None:
                     extra = {"Content-Disposition": 'attachment; filename="Cut36.mp4"'} if artifact == "download" else {}
                     kind = "application/json" if artifact == "trace" else "video/mp4"
-                    self.send_file(directory / ARTIFACTS[artifact], kind, extra)
+                    filename = ARTIFACTS.get(artifact)
+                    if artifact.startswith("cuts/"):
+                        key = artifact.split("/")[1]
+                        manifest = cut_manifest(directory)
+                        if not manifest or key not in [cut["id"] for cut in manifest["cuts"]]:
+                            self.send_json(404, {"error": "Cut unavailable."})
+                            return
+                        filename = f"{key}.mp4"
+                    self.send_file(directory / filename, kind, extra)
                     return
         self.send_json(404, {"error": "Page unavailable."})
 
@@ -329,7 +427,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "File unavailable."})
             return
         with stream:
-            size = path.stat().st_size
+            size = os.fstat(stream.fileno()).st_size
             start, end, status = 0, size - 1, 200
             headers = dict(headers or {})
             if kind == "video/mp4":

@@ -1,6 +1,6 @@
 # Cut36 screening room
 
-Install Python 3.10 or newer, FFmpeg, and FFprobe. Set `FAL_KEY` in your terminal environment, then run this from the repository root.
+Install Python 3.10 or newer, FFmpeg, and FFprobe. The studio can render motion graphics locally. For generated imagery, set `FAL_KEY` in the launching environment. Start the studio from the repository root.
 
 ```sh
 python studio.py
@@ -8,6 +8,12 @@ python studio.py
 
 Open `http://127.0.0.1:8765` on the same machine. Enter a brief, choose **Make the cut**, and play the finished film in the browser. **Download MP4** saves the film, and **Decision trace** opens the runner’s JSON record separately.
 
+For generated visuals, the studio offers two openings from the same source shots. Choose an opening beside the player to save that version for playback and export. Your choice survives a restart. Uploaded creator footage keeps a single synchronized edit. If the alternate render fails, the finished story cut remains available.
+
 Open **Creative controls** to guide the cut. A reference format and track name guide discovery. Upload a recording to replace the score (12 MiB), a creator video to edit (32 MiB), or a reference evidence JSON file (256 KiB). Files are saved in the job directory on this computer. Hero animation starts enabled. Uncheck it to use still frames for generated shots.
 
+The evidence upload accepts Div’s `cut36.signal/v1` export or the existing [flat signal input](docs/signals.example.json). The studio uses the highest-ranked eligible discovery reference, respects a recording or format filter, and retains source links, observation dates, unavailable sources, and per-metric attribution in the decision trace. An unavailable discovery run leaves the story opening selected.
+
 The screening room runs one brief at a time and gives each cut up to ten minutes. The pipeline logs to the terminal. Job links work while the server is running, and the brief, MP4, and decision trace stay under `outputs/.studio/` after it stops. Run the HTTP and subprocess smoke tests with `python -m unittest discover -s tests -p test_studio.py`.
+
+When Div's Node studio is installed at `apps/Cut36`, the source runner calls its discovery engine automatically before directing each brief. To connect a desktop installation to that checkout, launch it with `CUT36_SCOUT_ROOT` set to the absolute path of the Node studio and Node on its PATH. Set `CUT36_SCOUT_LIVE=1` to request live retrieval through its configured connectors. The bundled catalogue supplies offline references when the engine is absent, unavailable or exceeds its 35-second budget. Uploading a signals file uses that evidence directly.

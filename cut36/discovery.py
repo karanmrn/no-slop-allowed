@@ -41,13 +41,9 @@ def _hits(cues: list[str], text: str) -> list[str]:
     return [cue for cue in cues if f" {_normalized(cue)} " in padded]
 
 
-def discover(brief: str, plan: dict, *, music: str = "", format: str = "") -> dict:
-    """Return zero or one signals-ready reference with snapshot provenance.
-
-    Explicit preferences constrain selection. Brief cues outweigh plan cues.
-    An ambiguous or unsupported choice yields no reference. Engagement counts
-    are historical observations and do not enter the matching score.
-    """
+def discover(brief: str, plan: dict | None = None, *, music: str = "", format: str = "") -> dict:
+    """Retrieve credited candidates before direction. Older callers may supply plan cues."""
+    plan = plan or {}
     preferences = {key: value.strip() for key, value in (("music", music), ("format", format)) if value.strip()}
     provenance = {"catalogue": CATALOGUE_URL, "method": "curated catalogue relevance", "match": "none"}
     evidence = {"references": [], "preferences": preferences, "provenance": provenance}
@@ -69,19 +65,22 @@ def discover(brief: str, plan: dict, *, music: str = "", format: str = "") -> di
         if any(score) or preferences:
             candidates.append((score, item, brief_hits, plan_hits))
 
-    best = max((candidate[0] for candidate in candidates), default=None)
-    matches = [candidate for candidate in candidates if candidate[0] == best]
-    if len(matches) != 1:
-        provenance["reason"] = "ambiguous match" if matches else "no eligible style matched"
+    if not candidates:
+        provenance["reason"] = "no eligible style matched"
         return evidence
 
-    _, item, brief_hits, plan_hits = matches[0]
-    reference = {key: value for key, value in item.items() if key not in {"match_cues", "source", "category"}}
-    reference.update(source_url=item["source"], format=item["category"], music=item["audio"])
-    evidence["references"] = [reference]
-    # signals.apply checks exact field values. Preserve the user's spelling in
-    # the trace and give that consumer the selected row's canonical labels.
-    provenance.update(match="selected", brief_cues=brief_hits, plan_cues=plan_hits,
-                      requested_preferences=preferences.copy())
-    evidence["preferences"] = {key: reference[key] for key in preferences}
+    # A brief cue gives us an editorial reason to include a reel. When the user
+    # only names a track or format, the preference itself is sufficient.
+    with_cues = [entry for entry in candidates if any(entry[0])]
+    eligible = sorted(with_cues or candidates, key=lambda entry: entry[0], reverse=True)
+    for _, item, brief_hits, plan_hits in eligible:
+        reference = {key: value for key, value in item.items() if key not in {"match_cues", "source", "category"}}
+        reference.update(source_url=item["source"], format=item["category"], music=item["audio"],
+                         brief_cues=brief_hits, plan_cues=plan_hits)
+        evidence["references"].append(reference)
+    provenance.update(match="candidates", requested_preferences=preferences.copy())
+    if len(eligible) == 1:
+        reference = evidence["references"][0]
+        provenance.update(match="selected", brief_cues=reference["brief_cues"], plan_cues=reference["plan_cues"])
+        evidence["preferences"] = {key: reference[key] for key in preferences}
     return evidence

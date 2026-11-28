@@ -1,0 +1,16 @@
+{
+  "name": "cut36-studio",
+  "owner": {
+    "name": "Cut36"
+  },
+  "plugins": [
+    {
+      "name": "cut36",
+      "source": "./plugins/cut36",
+      "description": "Create, compare and select films in your local Cut36 Studio."
+    }
+  ],
+  "metadata": {
+    "description": "Cut36 tools for creating and choosing films in the local studio."
+  }
+}

@@ -41,9 +41,18 @@ def main():
                     break
                 time.sleep(0.5)
             assert job["state"] == "ready", job
+            choices = {cut["id"]: cut for cut in job["cuts"]}
+            assert set(choices) == {"story", "signal"}, job
+            alternate = next(key for key in choices if key != job["selected"])
+            select = Request(status_url + "/selection", data=json.dumps({"id": alternate}).encode(),
+                             headers={"Origin": origin, "Content-Type": "application/json"})
+            with urlopen(select) as result:
+                assert json.load(result)["selected"] == alternate
+            with urlopen(origin + choices[alternate]["movie"]) as result:
+                expected = result.read()
             with urlopen(origin + job["download"]) as result:
                 film = result.read()
-            assert film[4:8] == b"ftyp" and len(film) > 2000
+            assert film == expected and film[4:8] == b"ftyp" and len(film) > 2000
             with urlopen(origin + job["trace"]) as result:
                 assert json.load(result)["status"] == "complete"
             print(f"Offline sample, submit, render, download ({len(film)} bytes) and trace passed.")
