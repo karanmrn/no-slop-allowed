@@ -9,10 +9,14 @@ Cut36 is a desktop studio for directing a short film from a brief. Each cut brin
 On macOS 14 or newer, download the universal DMG and drag Cut36 to Applications. The Mac build is ad-hoc signed and has not been notarized. The Terminal installer verifies the archive checksum and bundle signature before installing in `~/Applications`.
 
 ```sh
-curl -fsSL https://github.com/karanmrn/no-slop-allowed/releases/download/v0.3.0/install.sh | sh
+curl -fsSL https://github.com/karanmrn/no-slop-allowed/releases/latest/download/install.sh | sh
 ```
 
-On 64-bit Windows, download the per-user EXE installer. It includes the Python and FFmpeg runtime. The release is unsigned. [Installers and checksums](https://github.com/karanmrn/no-slop-allowed/releases/tag/v0.3.0)
+On 64-bit Windows, download the per-user EXE installer. It includes the Python and FFmpeg runtime. The release is unsigned. [Installers and checksums](https://github.com/karanmrn/no-slop-allowed/releases/latest)
+
+## Connect to your assistant
+
+Install the [Claude Desktop extension](https://github.com/karanmrn/no-slop-allowed/releases/latest/download/Cut36.mcpb), or follow the [Claude Code and ChatGPT connection guide](https://github.com/karanmrn/no-slop-allowed/blob/main/docs/MCP.md). The assistant can start a film, compare its openings, and save the cut you choose.
 
 ## Make and share a cut
 

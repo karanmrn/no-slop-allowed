@@ -10,3 +10,6 @@ cache/
 
 # third-party UI screenshots gathered during research stay local
 docs/research/screens/
+
+# discarded files are moved here, never deleted
+.trash/

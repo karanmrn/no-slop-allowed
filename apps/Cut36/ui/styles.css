@@ -355,3 +355,6 @@ button.chip-range { padding-right: 7px; margin-bottom: 6px; }
 .lib-play { display: block; width: 100%; border-radius: 10px; } .lib-card.playing .ref-poster { box-shadow: 0 0 0 2px var(--accent); }
 
 @media (max-width: 1240px) { .starters .chip:nth-child(n+4) { display: none; } }
+
+/* the named format of a reference: the first thing to read on a tile */
+.ref-format { display: block; font-style: normal; font-family: var(--font-mono); font-size: 9.5px; line-height: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-hover); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

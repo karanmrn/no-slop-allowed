@@ -1,0 +1,266 @@
+// Cinema — how a brand film is actually made.
+//
+// A film is not a row of slots filled with stock parts. The director writes a TREATMENT: one concept,
+// one look bible, and a handful of distinct SHOTS. Each shot is made for real:
+//   · "clip"  — generated video from a keyframe built on the actual product image (or a generated one)
+//   · "scene" — a bespoke motion-graphics scene the director authors in code for this product's mechanism
+// The reference edit supplies the rhythm and the visual language; the SEQUENCE cuts the shots into its slots.
+import fs from 'node:fs';
+import path from 'node:path';
+import { chat, chatJson, MODELS } from './llm.js';
+import { STYLE_KITS } from '../engines/motion/index.js';
+import { round, clamp } from './util.js';
+
+const TYPE_BRIEFS = {
+  launch: `A LAUNCH EDIT. No voiceover; a hard track drives it and the slots are already locked to its beat. 5 "clip" shots of the product made cinematic and physical — vary them hard: an extreme macro detail, the whole object as a hero, the object in a striking place, the object meeting a hand or a body, and one pure world/atmosphere shot. Words are rare, short, and go over picture. It must feel expensive and inevitable.`,
+  ugc: `A UGC VOICEOVER film. A creator's voiceover (given below) plays throughout; captions are burned in from it automatically, so use NO other words until the end card. 4–5 "clip" shots that look like someone's phone camera roll, not an advert: the real product in a hand, on a kitchen counter, on a desk, mid-use, in natural light, slightly imperfect framing. Match each shot to what is being said in its slots.`,
+  motion: `A MOTION-GRAPHICS film. No voiceover. Show how the thing works or why it matters with 3–4 authored "scene" shots (bespoke designed animation of this product's actual mechanism — its interface rebuilt simply and beautifully, its process, its before/after), optionally framed by 1–2 "clip" shots of the human moment it fixes. Every scene must demonstrate something specific to THIS product; a statement on a plain background is not a scene.`,
+};
+
+const TREATMENT_SYSTEM = `You are the creative director of Cut36. You write the TREATMENT for a short vertical (9:16) film that a small crew will execute exactly. Your references are among the best short-form edits there are; the film must stand next to them. Generic is failure: if a shot or a line could be pasted onto another brand, replace it.
+
+What you control:
+- ONE concept: a single visual idea a viewer could describe in a sentence after one watch.
+- ONE look bible: the visual world shared by every shot — light, lens, colour, texture, setting family. It is appended to every image prompt, so write it as a description, not as instructions.
+- SHOTS, each made for real:
+   "clip"  = a 4-second generated video. It starts from a keyframe. If you name an "asset" (a real product image), the real product is placed in your scene and preserved exactly — describe ONLY the setting, surface, hands, light around it. If "asset" is null the keyframe is generated from your "scene" description alone. "motion" says what happens: one camera move and one subject action, physically plausible, ≤ 18 words.
+   "scene" = a motion-graphics scene authored in code (HTML/CSS/GSAP on a 1080x1920 canvas) by a motion designer from your "brief". Use it for interfaces, mechanisms, processes, data and typography that must be exact. Write the brief as a precise storyboard: what is on screen at the start, what changes and in what order, what the viewer understands by the end. Give the exact "text" that appears.
+- The SEQUENCE: which shot plays in each timed slot of the reference edit. A clip can return in several slots (the editor uses a different moment and framing each time). A scene must occupy one consecutive run of slots (it plays continuously through them).
+
+Rules:
+1. Image and video models cannot spell. Never ask a clip for signage, labels, logos, interface text or any readable words. Words come only from "words" overlays, scenes and the end card.
+2. Every word on screen is true and specific: the product's name, a real feature from the brief, the brand's own words. No invented numbers, prices or slogans. No mood words about your own visuals.
+3. The first slot shows the product or its world at its most striking. Never open on an abstract shape or a word on a flat background.
+4. Ignore sales, discounts, banners and cookie notices on the brand's site. The brief decides what is promoted.
+5. Transfer the reference's visual language and structure (described below) — its framing habits, how it withholds and reveals, how it ends — not its subject.
+6. Real people in clips are anonymous and natural; never a celebrity, athlete or public figure by name or likeness.`;
+
+function treatmentShape(type, slotCount, hasAssets) {
+  return `{
+ "concept": "one sentence",
+ "look": "≤ 45 words: the shared visual world (light, lens, colour, texture, setting family)",
+ "styleKit": one of ${Object.keys(STYLE_KITS).map((k) => `"${k}"`).join(' | ')} (typography system for words and scenes),
+ "palette": null | { "bg": "#rrggbb", "fg": "#rrggbb", "accent": "#rrggbb" } (the brand's colours, strong contrast between bg and fg),
+ "music": "instrumental track for a generator, ≤ 20 words: specific genre, tempo, instruments",
+ "shots": [
+   { "id": "A", "kind": "clip", "role": "hook|detail|hero|world|use|human", "asset": ${hasAssets ? '"<image asset id>" | null' : 'null'}, "scene": "the keyframe: what is in frame, where, the light — no words or logos", "motion": "what happens in the 4 seconds" },
+   { "id": "B", "kind": "scene", "role": "mechanism|proof|statement", "assets": [ image asset ids to use inside, or [] ], "brief": "precise storyboard of the designed animation, 2-4 sentences", "text": [ "exact strings that appear, in order" ] }
+ ],
+ "sequence": [ exactly ${slotCount - 1} shot ids, one per slot for slots 1–${slotCount - 1} (the final slot ${slotCount} is always the end card) ],
+ "words": { "<slot number>": "≤ 3 words over that slot's clip" }   (at most ${type === 'ugc' ? 0 : 4} entries; never on a scene),
+ "endCard": { "wordmark": "the product name", "cta": "≤ 5 words", "handle": "the domain" },
+ "note": "one sentence to the creator about the film"
+}`;
+}
+
+/** The director's treatment for a promotion film. */
+export async function treatment({ brief, intake: it, research, assets, ref, slots, voice }) {
+  const images = assets.filter((a) => a.kind === 'image' && a.role !== 'logo');
+  const assetLines = images.length ? images.map((a) => `- ${a.id}: ${a.role}${a.width ? ` ${a.width}x${a.height}` : ''} — ${a.note || a.name}`).join('\n') : '(no usable product images: every keyframe is generated from your descriptions)';
+  let t = 0;
+  const slotLines = slots.map((s, i) => { const from = t; t += s.dur; const said = voice?.words?.length ? voice.words.filter((w) => w.start < t && w.end > from).map((w) => w.text).join(' ') : ''; return `slot ${i + 1}: ${from.toFixed(2)}–${t.toFixed(2)}s (${s.dur.toFixed(2)}s)${i === slots.length - 1 ? ' — END CARD' : ` — the reference shows: ${s.kind}${s.what ? `, ${s.what}` : ''}`}${said ? ` — voiceover: "${said}"` : ''}`; }).join('\n');
+  const a = ref.analysis || {};
+  const user = `WHAT IS BEING PROMOTED
+${brief.trim()}
+${research ? `\nThe brand in its own words: "${research.title || ''}" — ${(research.description || '').slice(0, 300)}${research.headlines?.length ? `\nHeadlines on its site: ${research.headlines.slice(0, 6).map((h) => `"${h}"`).join(' / ')}` : ''}${research.products?.length ? `\nReal product names: ${research.products.slice(0, 8).join(', ')}` : ''}${research.palette ? `\nColours read from its site: background ${research.palette.bg}, text ${research.palette.fg}${research.palette.accent ? `, accent ${research.palette.accent}` : ''}` : ''}` : ''}
+Angle: ${it.subject}. Tone: ${it.tone}. Objective: ${it.objective || 'make the viewer want it'}.
+
+THE FILM
+${TYPE_BRIEFS[it.editType]}
+${voice?.text ? `\nVOICEOVER (already recorded): "${voice.text}"` : ''}
+
+REAL IMAGE ASSETS
+${assetLines}
+
+THE REFERENCE EDIT — "${ref.title}"${a.format?.name ? ` (format: ${a.format.name})` : ''}
+Visual language: ${a.layout || ''}. ${a.grammar || ref.essence || ''}
+Hook: ${a.hook?.device || 'n/a'}. Payoff: ${a.payoff?.device || 'n/a'}.
+Worth copying: ${(a.transferable || []).join(' / ')}
+Why it travels: ${a.whyItWorks || ''}
+
+ITS TIMED SLOTS (fixed — the cut points are already on the beat)
+${slotLines}
+
+Return JSON exactly in this shape:
+${treatmentShape(it.editType, slots.length, images.length > 0)}`;
+  const { data, ms } = await chatJson({ label: 'director.treatment', model: MODELS.director, system: TREATMENT_SYSTEM, user, maxTokens: 3500, temperature: 0.85, effort: 'medium' });
+  return { treatment: data, ms };
+}
+
+// ------------------------------------------------------------------ authored motion-graphics scenes
+const SCENE_SYSTEM = `You are a senior motion designer who writes animation as code. You author ONE scene for a short vertical film as HTML + CSS + JavaScript (GSAP), rendered frame by frame on a fixed 1080 x 1920 canvas. Your work is judged against the best motion design on the internet: precise typography, deliberate easing, real depth, restraint. It must look designed by a person with taste, never like a template or a slide.
+
+THE STAGE
+- Your HTML is placed inside #root (1080x1920, overflow hidden, position relative). CSS variables are set on it: --bg --fg --accent --muted --panel (colours), --font-display --font-body --font-mono (font stacks), --display-weight, --radius.
+- Fonts available: "Inter", "Space Grotesk", "Bricolage Grotesque", "Instrument Serif" (+italic), "DM Serif Display", "Anton", "Bebas Neue", "JetBrains Mono", "Press Start 2P", "Silkscreen". Use the CSS variables unless the scene needs a specific face.
+- Platform chrome covers the top 210px and bottom 400px and 84px at each side: keep everything that must be read inside that safe area. Minimum text size 40px; body UI text inside mock interfaces may go to 30px.
+- Images: <img data-asset="ID"> — the src is filled in for you from the asset ids you were given. No other external resources, no <video>, no fetch.
+
+THE TIMELINE (deterministic — the renderer seeks, nothing plays in real time)
+- Your JavaScript is the BODY of a function with these in scope: root, tl, gsap, duration, W (1080), H (1920), h, onFrame, style.
+- Put ALL animation on \`tl\` — a paused GSAP timeline in SECONDS. tl.to / tl.from / tl.fromTo / tl.set with absolute positions. The scene lasts exactly \`duration\` seconds: write times as fractions of it (e.g. duration * 0.35) so it works at any length.
+- Never use setTimeout, setInterval, requestAnimationFrame, Date, Math.random (use h.rand()), CSS transitions or CSS keyframe animations that autoplay. For canvas or procedural drawing use onFrame((t) => { ... }) where t is seconds.
+- Plugins registered: SplitText (new SplitText(el, {type:'chars,words,lines'})), DrawSVGPlugin, MorphSVGPlugin, CustomEase, ScrambleTextPlugin, TextPlugin. Named eases: 'c36.out' (long confident settle), 'c36.inOut', 'c36.snap' (fast attack), 'c36.in'; plus GSAP's power2-4, expo, back.out(1.4), elastic.
+- Helpers: h.el(tag, {class, style, text, html, parent}), h.fit(el, maxWidth, maxHeight, {min,max}) to size text, h.clamp, h.lerp, h.prog(t,a,b).
+- The first frame (t=0) must already be composed — something meaningful visible, not an empty canvas. The scene should keep evolving until the end; hold the final state for the last 12% of the duration. Do not animate everything out at the end (the film cuts away).
+
+CRAFT
+- One idea. Build depth with scale, blur, shadow and perspective (CSS 3D transforms on a wrapper with perspective are welcome) rather than more elements.
+- Rebuild interfaces as clean, simplified, believable UI in the brand's palette: real copy from the brief, sensible hierarchy, 1px hairlines, soft shadows, rounded corners. Never lorem ipsum, never placeholder bars where words should be — write the actual words.
+- Motion has cause and order: things arrive from where they come from, stagger 0.04–0.09s, overshoot sparingly, and the important change gets the most time.
+- Colour: mostly --bg/--fg with --accent used for the single thing the viewer should look at.
+
+Reply with exactly three fenced code blocks and nothing else: \`\`\`html, then \`\`\`css, then \`\`\`js.`;
+
+const SCENE_EXAMPLE = `EXAMPLE of the expected quality and structure (a different product — do not copy its content):
+\`\`\`html
+<div class="wrap">
+  <div class="eyebrow">MEETING · 14:00</div>
+  <div class="card">
+    <div class="row head"><span class="dot"></span><span class="title">Q3 planning</span><span class="time">00:42</span></div>
+    <div class="raw"><p>pricing — revisit?</p><p>sam owns launch date</p><p>need legal on terms</p></div>
+    <div class="clean"><h4>Decisions</h4><ul><li>Revisit pricing before launch</li></ul><h4>Owners</h4><ul><li>Sam — launch date</li><li>Legal — terms review</li></ul></div>
+  </div>
+  <div class="line">Rough notes in.</div>
+</div>
+\`\`\`
+\`\`\`css
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 96px 160px;perspective:1600px;background:var(--bg);color:var(--fg);font-family:var(--font-body)}
+.eyebrow{font:500 30px/1 var(--font-mono);letter-spacing:.16em;color:var(--muted);margin-bottom:36px}
+.card{position:relative;background:var(--panel);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);border-radius:36px;padding:52px 56px 60px;box-shadow:0 60px 120px -40px rgba(0,0,0,.55);transform-origin:50% 60%}
+.row.head{display:flex;align-items:center;gap:20px;font-size:38px;font-weight:600;margin-bottom:40px}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--accent)} .time{margin-left:auto;font:500 30px var(--font-mono);color:var(--muted)}
+.raw p{font:400 46px/1.35 var(--font-mono);color:color-mix(in srgb,var(--fg) 72%,transparent);margin:0 0 10px}
+.clean{position:absolute;left:56px;right:56px;top:150px}
+.clean h4{font:600 30px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 18px}
+.clean ul{list-style:none;margin:0 0 40px;padding:0} .clean li{font-size:46px;line-height:1.3;padding-left:34px;position:relative}
+.clean li::before{content:"";position:absolute;left:0;top:.62em;width:14px;height:2px;background:var(--fg)}
+.line{font:var(--display-weight) 104px/1 var(--font-display);letter-spacing:-.02em;margin-top:72px}
+\`\`\`
+\`\`\`js
+const D = duration;
+const card = root.querySelector('.card'), raw = root.querySelectorAll('.raw p'), clean = root.querySelector('.clean'), items = root.querySelectorAll('.clean h4, .clean li'), line = root.querySelector('.line');
+const chars = [...raw].map((p) => new SplitText(p, { type: 'chars' }).chars);
+gsap.set(clean, { autoAlpha: 0 }); gsap.set(card, { rotateX: 9, rotateY: -7, y: 30 });
+tl.to(card, { rotateX: 0, rotateY: 0, y: 0, duration: D * 0.5, ease: 'c36.out' }, 0);
+chars.forEach((c, i) => tl.from(c, { autoAlpha: 0, duration: 0.01, stagger: (D * 0.11) / c.length }, D * 0.02 + i * D * 0.1));   // typed, line by line
+tl.to(raw, { autoAlpha: 0, y: -14, filter: 'blur(6px)', duration: D * 0.08, stagger: 0.04, ease: 'c36.in' }, D * 0.46);
+tl.set(clean, { autoAlpha: 1 }, D * 0.5);
+tl.from(items, { autoAlpha: 0, y: 26, duration: D * 0.1, stagger: 0.07, ease: 'c36.out' }, D * 0.5);                                  // the structured version arrives
+tl.to(line, { text: 'Clear notes out.', duration: 0.01 }, D * 0.5);
+tl.fromTo(line, { yPercent: 40, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: D * 0.1, ease: 'c36.out' }, D * 0.5);
+tl.to(card, { scale: 1.03, duration: D * 0.4, ease: 'none' }, D * 0.6);
+\`\`\``;
+
+function parseBlocks(text) {
+  const grab = (lang) => { const m = String(text).match(new RegExp('```' + lang + '\\s*\\n([\\s\\S]*?)```', 'i')); return m ? m[1].trim() : ''; };
+  return { html: grab('html'), css: grab('css'), js: grab('(?:js|javascript)') };
+}
+
+/** Author one bespoke scene. `fix` carries the previous attempt and what was wrong with it. */
+export async function authorScene({ shot, tr, brief, research, duration, assets, fix = null }) {
+  const imgs = (shot.assets || []).map((id) => assets.find((a) => a.id === id && a.kind === 'image')).filter(Boolean);
+  const user = `${SCENE_EXAMPLE}
+
+NOW AUTHOR THIS SCENE
+Film: ${tr.concept}
+Product: ${brief.trim().slice(0, 700)}
+${research?.headlines?.length ? `The brand's own words: ${research.headlines.slice(0, 5).map((x) => `"${x}"`).join(' / ')}\n` : ''}Scene (${shot.role}), exactly ${duration.toFixed(2)} seconds:
+${shot.brief}
+Exact text that appears, in order: ${(shot.text || []).map((x) => `"${x}"`).join(' · ') || '(none specified — use only true words from the product description)'}
+Look of the film: ${tr.look}
+${imgs.length ? `Image assets you may place with <img data-asset="ID">: ${imgs.map((a) => `${a.id} (${a.width}x${a.height}: ${a.note || a.role})`).join('; ')}` : 'No image assets: build everything from HTML/CSS/SVG.'}
+${fix ? `\nYOUR PREVIOUS ATTEMPT HAD PROBLEMS — fix them and return the full corrected scene:\n${fix.problems}\n\nPrevious attempt:\n\`\`\`html\n${fix.html}\n\`\`\`\n\`\`\`css\n${fix.css}\n\`\`\`\n\`\`\`js\n${fix.js}\n\`\`\`` : ''}`;
+  const { text, ms } = await chat({ label: fix ? `motion_designer.fix_scene_${shot.id}` : `motion_designer.author_scene_${shot.id}`, model: MODELS.director, system: SCENE_SYSTEM, user, maxTokens: 5000, temperature: fix ? 0.4 : 0.8, effort: 'medium' });
+  const code = parseBlocks(text);
+  if (!code.html || !code.js) throw new Error('the motion designer returned no usable scene code');
+  return { ...code, ms };
+}
+
+// ------------------------------------------------------------------ treatment → renderable shots
+const hexOk = (x) => /^#[0-9a-f]{6}$/i.test(x || '');
+const luma = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+export function styleFromTreatment(tr) {
+  const kit = STYLE_KITS[tr.styleKit] ? tr.styleKit : 'noir';
+  const p = tr.palette;
+  if (!p || !hexOk(p.bg) || !hexOk(p.fg) || Math.abs(luma(p.bg) - luma(p.fg)) < 0.5) return kit;
+  const dark = luma(p.bg) < 0.5;
+  const accent = hexOk(p.accent) && Math.abs(luma(p.accent) - luma(p.bg)) > 0.2 ? p.accent : STYLE_KITS[kit].palette.accent;
+  return { id: kit, palette: { bg: p.bg, fg: p.fg, accent, muted: dark ? '#9a9a9a' : '#6a6a6a', panel: dark ? '#161616' : '#ffffff' } };
+}
+
+const CLIP_SECONDS = 4;
+/**
+ * Cut the treatment's shots into the reference's slots.
+ * → { shots: internal layer stacks, scenes: [{ id, duration, shot }] to author, style, music, note }
+ */
+export function sequenceFilm({ tr, slots, assets, voice, type }) {
+  const byId = Object.fromEntries((tr.shots || []).map((s) => [s.id, s]));
+  const clipIds = (tr.shots || []).filter((s) => s.kind === 'clip').map((s) => s.id);
+  const n = slots.length;
+  let seq = (tr.sequence || []).slice(0, n - 1).map((id) => (byId[id] ? id : null));
+  // repair a short or invalid sequence by cycling the clips
+  for (let i = 0; i < n - 1; i++) if (!seq[i]) seq[i] = clipIds.length ? clipIds[i % clipIds.length] : (tr.shots[0]?.id || null);
+  // a scene must be one consecutive run: later re-entries fall back to a clip (or extend nothing)
+  const seenScene = new Set();
+  for (let i = 0; i < seq.length; i++) { const s = byId[seq[i]]; if (s?.kind !== 'scene') continue; if (seenScene.has(s.id) && seq[i - 1] !== s.id) seq[i] = clipIds[i % Math.max(1, clipIds.length)] || seq[i]; else seenScene.add(s.id); }
+  const uses = {}; const shots = []; const scenes = [];
+  const INS = [0.0, 0.55, 0.28, 0.75, 0.12, 0.42];       // different moments of the clip on each return
+  const CROPS = [null, [1.32, 1.24], [1.0, 1.1], [1.5, 1.38], [1.14, 1.0], [1.24, 1.34]]; // and a different framing
+  let t = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const slot = slots[i]; const spec = byId[seq[i]]; const start = t; t += slot.dur;
+    if (!spec) continue;
+    if (spec.kind === 'scene') {
+      // merge the consecutive run into one continuous authored scene
+      const prev = shots[shots.length - 1];
+      if (prev && prev.sceneId === spec.id) { prev.dur = round(prev.dur + slot.dur, 3); scenes.find((x) => x.id === spec.id).duration = prev.dur; continue; }
+      scenes.push({ id: spec.id, duration: slot.dur, shot: spec });
+      const layers = [{ engine: 'motion', role: 'base', scene: spec.id, custom: null, props: {}, alt: { template: 'line-reveal', props: { lines: (spec.text || [tr.concept]).slice(0, 3).map((x) => String(x).slice(0, 26)) } } }];
+      if (voice) layers.unshift({ engine: 'voice', role: 'voice', asset: voice.asset, in: start });
+      shots.push({ sceneId: spec.id, beat: spec.role || 'proof', label: `Scene ${spec.id}: ${String(spec.brief || '').split(/[.,;]/)[0].slice(0, 30)}`, why: String(spec.brief || '').slice(0, 140), dur: slot.dur, transition: 'cut', layers });
+      continue;
+    }
+    const k = (uses[spec.id] = (uses[spec.id] || 0) + 1) - 1;
+    const speed = slot.dur < 0.8 ? 1.7 : slot.dur > 2.6 ? 0.85 : 1.15;
+    const room = Math.max(0, CLIP_SECONDS - slot.dur * speed - 0.1);
+    const img = assets.find((a) => a.id === spec.asset && a.kind === 'image');
+    const base = { engine: 'fal', role: 'base', image: img ? img.id : null, prompt: `${String(spec.scene || '').slice(0, 420)}. ${tr.look}`, motion: `${String(spec.motion || 'slow cinematic push-in').slice(0, 180)}. Smooth, physically plausible, cinematic.`, in: round(room * INS[k % INS.length], 2), speed, zoom: CROPS[k % CROPS.length], focus: [0.5, 0.45], clipId: spec.id,
+      alt: { template: 'line-reveal', props: { lines: [String(tr.endCard?.wordmark || '').slice(0, 20) || '—'] } } };
+    const layers = [base];
+    if (voice) layers.unshift({ engine: 'voice', role: 'voice', asset: voice.asset, in: start });
+    const w = tr.words?.[String(i + 1)];
+    if (voice?.words?.length) {
+      const cw = voice.words.filter((x) => x.end > start && x.start < start + slot.dur).map((x) => ({ text: x.text, start: round(Math.max(0, x.start - start), 3), end: round(Math.min(slot.dur, x.end - start), 3) }));
+      if (cw.length) layers.push({ engine: 'motion', role: 'captions', template: 'captions', alpha: true, props: { words: cw, variant: 'pop', position: 'lower' } });
+    } else if (w && type !== 'ugc') layers.push({ engine: 'motion', role: 'overlay', template: 'kinetic-title', alpha: true, props: { lines: String(w).split(/\s+/).length > 2 ? [String(w).split(/\s+/).slice(0, 2).join(' '), String(w).split(/\s+/).slice(2, 4).join(' ')] : [String(w)], align: 'center', exit: slot.dur > 1.4 } });
+    shots.push({ beat: i === 0 ? 'hook' : spec.role || 'proof', label: `${spec.role || 'clip'} ${spec.id}${k ? ` · take ${k + 1}` : ''}`, why: String(spec.scene || '').slice(0, 140), dur: slot.dur, transition: 'cut', layers });
+  }
+  // end card
+  const logo = assets.find((a) => a.role === 'logo');
+  const ec = tr.endCard || {};
+  shots.push({ beat: 'end-card', label: 'End card', why: 'Name, one line, where to go.', dur: Math.max(1.6, slots[n - 1].dur), transition: 'flash', fadeOut: true,
+    layers: [{ engine: 'motion', role: 'base', template: 'end-card', props: { wordmark: String(ec.wordmark || '').slice(0, 28), cta: String(ec.cta || '').slice(0, 40), handle: String(ec.handle || '').slice(0, 40), ...(logo ? { logo: logo.path } : {}) } }] });
+  return { shots, scenes, styleKit: styleFromTreatment(tr), music: { prompt: tr.music || 'driving minimal electronic, confident', needed: true }, note: tr.note || tr.concept || '' };
+}
+
+/** Attach authored code to its shot. */
+export function attachScene(shots, id, code, assets, sceneShot) {
+  const s = shots.find((x) => x.sceneId === id); if (!s) return;
+  const layer = s.layers.find((l) => l.scene === id);
+  const images = Object.fromEntries((sceneShot.assets || []).map((aid) => [aid, assets.find((a) => a.id === aid)?.path]).filter(([, p]) => p));
+  // fill <img data-asset> before the designer's code runs
+  const prelude = `for (const im of root.querySelectorAll('img[data-asset]')) { const p = (props.images || {})[im.dataset.asset]; if (p) im.src = h.asset(p); }\n`;
+  layer.custom = { html: code.html, css: code.css, js: prelude + code.js };
+  layer.props = { images };
+}
+
+/** Review keyframes as a set before any video is generated. */
+export async function reviewKeyframes({ sheet, frames, tr, brief }) {
+  const { data, ms } = await chatJson({
+    label: 'critic.keyframes', model: MODELS.vision, images: [sheet], maxTokens: 900, temperature: 0.2,
+    system: 'You are the critic on a film crew, checking keyframes BEFORE they are turned into video (video is expensive; a weak keyframe makes a weak shot). The sheet shows each keyframe labelled with its shot id. Judge each: is the product intact and correct (no melted shapes, no garbled lettering added), is the frame striking and well composed for 9:16, does it belong to the same visual world as the others, would it look good moving? Be strict but only flag what a reshoot can fix.',
+    user: `Film concept: ${tr.concept}\nLook bible: ${tr.look}\nProduct: ${brief.trim().slice(0, 400)}\nKeyframes: ${frames.map((f) => `${f.id} — ${f.scene.slice(0, 120)}`).join('\n')}\n\nReturn JSON: { "verdict": "one sentence on the set", "frames": [ { "id": "<shot id>", "ok": true|false, "issue": "≤ 16 words if not ok", "reshoot": "a better scene description for this keyframe if not ok (same subject, fixes the issue), else null" } ] }`,
+  });
+  return { ...data, ms };
+}

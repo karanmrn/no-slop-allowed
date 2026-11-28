@@ -64,14 +64,35 @@ export async function researchUrl(url, dir, { onLog } = {}) {
       // best-effort: clear cookie walls so captures show the site, not a banner
       await page.evaluate(() => { const re = /^(accept( all)?( cookies)?|agree|i agree|allow( all)?|ok|okay|got it|continue|yes,? i agree|accept & close)$/i; for (const b of document.querySelectorAll('button, [role=button], a')) { const t = (b.innerText || '').trim(); if (t.length < 28 && re.test(t)) { b.click(); break; } } }).catch(() => {});
       await new Promise((r) => setTimeout(r, 900));
+      // whatever is still floating over the page (consent bars, newsletter and discount pop-ups, chat bubbles) is not the product
+      await page.evaluate(() => {
+        const junk = /cookie|consent|gdpr|privacy|newsletter|subscribe|sign ?up|popup|pop-up|modal|overlay|klaviyo|onetrust|intercom|drift|chat-widget|announcement/i;
+        const vw = innerWidth, vh = innerHeight;
+        for (const e of [...document.querySelectorAll('body *')]) {
+          const cs = getComputedStyle(e);
+          if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
+          const r = e.getBoundingClientRect();
+          const big = r.width * r.height > vw * vh * 0.12;
+          const named = junk.test(`${e.id} ${e.className} ${e.getAttribute('aria-label') || ''}`);
+          const dialog = e.matches('dialog, [role=dialog], [aria-modal=true]');
+          const nav = e.matches('header, nav') || e.closest('header, nav');
+          if ((named || dialog || (big && !nav && r.top > vh * 0.08)) && !e.matches('html, body, main')) e.remove();
+        }
+        for (const e of document.querySelectorAll('dialog[open], [aria-modal=true], [id*=onetrust], [class*=cookie-banner], [id*=cookie]')) e.remove();
+        document.documentElement.style.overflow = 'auto'; document.body.style.overflow = 'auto'; document.body.style.position = 'static';
+      }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 400));
       return { title: await page.title() };
     });
+    // walk down the page once so lazy-loaded imagery exists, then come back to the top
+    await page.evaluate(async () => { const h = Math.min(document.body.scrollHeight, innerHeight * 7); for (let y = 0; y < h; y += innerHeight * 0.9) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 260)); } scrollTo(0, 0); await new Promise((r) => setTimeout(r, 500)); }).catch(() => {});
     const info = await page.evaluate(() => {
       const meta = (sel) => document.querySelector(sel)?.getAttribute('content') || '';
       const txt = (e) => (e.innerText || '').replace(/\s+/g, ' ').trim();
       const heads = [...document.querySelectorAll('h1, h2, h3')].map(txt).filter((t) => t.length > 3 && t.length < 90).slice(0, 10);
       const abs = (u) => { try { return new URL(u, location.href).href; } catch { return ''; } };
-      const imgs = [...document.images].map((i) => ({ src: abs(i.currentSrc || i.src), w: i.naturalWidth, h: i.naturalHeight, alt: (i.alt || '').slice(0, 80), y: Math.round(i.getBoundingClientRect().top + scrollY) }))
+      const biggest = (i) => { const ss = (i.getAttribute('srcset') || i.getAttribute('data-srcset') || '').split(',').map((x) => x.trim().split(/\s+/)).filter((x) => x[0]).map(([u, d]) => ({ u, n: parseFloat(d) || 0 })).sort((a, b) => b.n - a.n); return ss[0]?.u || i.currentSrc || i.src || i.getAttribute('data-src') || ''; };
+      const imgs = [...document.images].map((i) => ({ src: abs(biggest(i)), w: Math.max(i.naturalWidth, 600 * (i.getAttribute('srcset') ? 1 : 0)), h: Math.max(i.naturalHeight, 400 * (i.getAttribute('srcset') ? 1 : 0)), alt: (i.alt || '').slice(0, 80), y: Math.round(i.getBoundingClientRect().top + scrollY) }))
         .filter((i) => i.src.startsWith('http') && i.w >= 420 && i.h >= 300 && !/sprite|icon|logo|avatar|badge|flag/i.test(i.src));
       // CSS background images often carry the hero
       for (const e of document.querySelectorAll('section, div, header, main')) { const b = getComputedStyle(e).backgroundImage; const m = b && b.match(/url\(["']?(.*?)["']?\)/); const r = e.getBoundingClientRect(); if (m && r.width > 300 && r.height > 240 && r.top + scrollY < 2400) imgs.push({ src: abs(m[1]), w: Math.round(r.width * 2), h: Math.round(r.height * 2), alt: 'background', y: Math.round(r.top + scrollY) }); if (imgs.length > 40) break; }
@@ -123,6 +144,16 @@ export async function researchUrl(url, dir, { onLog } = {}) {
       }
       return { downloaded: n };
     });
+    // ---- store product feed, where one exists: clean pack shots and the real product names
+    try {
+      const feed = await (await fetch(new URL('/products.json?limit=12', url).href, { headers: { 'user-agent': UA_DESKTOP, accept: 'application/json' }, signal: AbortSignal.timeout(9000) })).json();
+      const products = (feed.products || []).filter((p) => p.images?.length).slice(0, 4);
+      out.products = (feed.products || []).slice(0, 8).map((p) => p.title).filter(Boolean);
+      let k = 0;
+      for (const p of products) {
+        try { const raw = path.join(dir, `feed-raw-${k}`); await download(p.images[0].src, raw, url); const jpg = await toJpeg(raw, path.join(dir, `packshot-${k + 1}.jpg`)); fs.rmSync(raw, { force: true }); out.assets.unshift({ file: jpg, kind: 'image', role: 'product image', note: `pack shot: ${p.title}`, source: p.images[0].src }); k++; } catch {}
+      }
+    } catch { /* not a store, or no public feed */ }
     // ---- logo
     for (const ic of info.icons.slice(0, 2)) {
       if (ic.size && ic.size < 96) continue;

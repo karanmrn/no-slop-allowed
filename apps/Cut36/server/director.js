@@ -60,8 +60,9 @@ Choose exactly ONE of three film types for it:
 - "ugc": creator-style. A first-person voiceover over handheld-feeling product b-roll with word captions. Right when a human voice sells it: food and drink, apps people live in, everyday objects.
 - "launch": a launch edit. Hard cuts on the beat, speed, flashes, the real product made cinematic, a 3D title, an end card. Right for brands with attitude, objects of desire, sport and culture.
 - "motion": motion graphics. Designed type, diagrams, interface captures and 3D that show how the thing works or why it matters. Right for software, tools, anything with a mechanism or workflow.
-${recentTypes.length ? `Recent films from this system used: ${recentTypes.join(', ')}. Range matters — pick a different type unless this product clearly demands the same one.` : ''}
-${research ? `From the product's own site — title: "${research.title || ''}". Description: "${(research.description || '').slice(0, 300)}". Headlines seen: ${(research.headlines || []).slice(0, 6).map((h) => `"${h}"`).join(' / ') || '(none)'}. Brand colours read from the page: ${JSON.stringify(research.palette || {})}.${research.blocked ? ' (The site blocked automated visits, so captures may be missing.)' : ''}` : ''}` : '';
+Fit comes first: a drink, a food, a cosmetic or anything you hold and consume is almost always "ugc" or "launch"; a brand built on athletes, culture or desire is "launch"; software and tools are "motion" or "ugc". Do not choose "motion" for a consumer product just because its website is illustrated.
+${recentTypes.length ? `Recent films from this system used: ${recentTypes.join(', ')}. When two types fit equally well, take the one not used recently.` : ''}
+${research ? `From the product's own site — title: "${research.title || ''}". Description: "${(research.description || '').slice(0, 300)}". Headlines seen: ${(research.headlines || []).slice(0, 6).map((h) => `"${h}"`).join(' / ') || '(none)'}.${research.products?.length ? ` Products in its store: ${research.products.slice(0, 8).join(', ')}.` : ''} Brand colours read from the page: ${JSON.stringify(research.palette || {})}.${research.blocked ? ' (The site blocked automated visits, so captures may be missing.)' : ''}` : ''}` : '';
   const user = `Creator's brief: ${brief?.trim() ? `"${brief.trim().slice(0, 1500)}"` : '(empty — they gave no text)'}
 Assets:
 ${assetLines}
@@ -81,10 +82,10 @@ Return JSON:
  "song": null or "track — artist" if a specific song is named,
  "targetSeconds": integer 8-30 (shorter is better; 12-18 for most),
  "musicPrompt": "instrumental music for a generator, ≤ 18 words: a specific genre, tempo and instruments that fit — never generic 'upbeat corporate'",
- "liveQueries": [ 0-2 search queries to find live reference edits (e.g. "poster boy 2hollis edit"). Only when a song, trend or named format is mentioned; otherwise [] ],
+ "liveQueries": ${promo ? '[ exactly 2 search queries that would surface real short-form ads, commercials or launch edits worth copying for THIS kind of product — the brand name or product category plus words like "commercial", "ad", "launch video", "edit" (e.g. "nike commercial edit", "running shoe ad"). Vertical, under a minute. ]' : '[ 0-2 search queries to find live reference edits (e.g. "poster boy 2hollis edit"). Only when a song, trend or named format is mentioned; otherwise [] ]'},
  "specific": true if the brief already tells you the kind of edit; false if you are choosing for them,
  "burnedInCaptions": true if the frames already show captions/subtitles baked into the footage, else false,
- "assets": [ one entry per IMAGE asset shown: { "id": "a1", "shows": "≤ 10 words: what the image actually shows", "usable": true | false (false for cookie walls, error or login pages, blank, or irrelevant images), "best_for": "hero product shot" | "product in use" | "interface capture" | "logo" | "texture" | "skip" } ],
+ "assets": [ one entry per IMAGE asset shown: { "id": "a1", "shows": "≤ 10 words: what the image actually shows", "usable": true | false (false if a cookie/consent dialog, pop-up, sale banner or login wall covers a meaningful part of it, or it is an error page, blank, or irrelevant), "best_for": "hero product shot" | "product in use" | "interface capture" | "logo" | "texture" | "skip" } ],
  "form": ${promo ? 'null' : `{
    "title": "a short question, e.g. 'What should this become?'",
    "questions": [
@@ -221,6 +222,10 @@ Hard rules:
 13. A template can only show what its props describe. Do not label a wireframe sphere "door" — if the idea needs an object the template cannot make, change the idea or pick another engine.
 14. When real assets exist, the real thing must be on screen: at least a third of the shots show an actual product image or site capture (as footage, inside a blender phone/cards, in ui-window/evidence-panel, or via fal "image").
 
+17. The brief decides WHAT is promoted; the site only supplies imagery, colours and vocabulary. Ignore anything time-limited or incidental on the site: sales, discount codes, seasonal offers, banners, newsletter prompts, cookie notices, shipping thresholds. Never build a shot around them and never use a capture where they dominate.
+15. Every word on screen must be true and specific to this product: its name, a real feature named in the brief, or the brand's own headline words. Never write mood words about your own visuals (colours, "loud", "vibes"), never invent version numbers, prices, counts or slogans, and never use a phrase you could paste onto another brand.
+16. The first slot shows the product itself or a striking real image of it, with at most one or two words over it. Never open on an abstract shape, an empty colour field or a lone word on a flat background.
+
 How to use real image assets:
 - "footage" with an image asset shows it whole, floating over a blurred fill, with a slow push — honest and clean.
 - "fal" with "image": "<asset id>" and NO prompt animates the real product photo as it is (needs "motion").
@@ -230,7 +235,7 @@ How to use real image assets:
 
 const TYPE_GUIDES = {
   ugc: `FILM TYPE — UGC voiceover. The creator's voiceover (below) plays continuously; each shot is what they are showing while they say that line, so match shot content to the words spoken during that slot. It should feel like a phone camera roll, not an advert: the real product in a hand, on a counter, on a desk, mid-use. Make most shots with fal using "image" (a real product image) plus a scene prompt like "held in a hand by a sunny kitchen window, phone photo, shallow depth, natural light", and give two of them "motion" such as "slight handheld drift, the hand turns the can". When the voice mentions the app or site, show a real site capture inside the blender "phone" template. Set "captions": true on every shot except the last (the words are burned in from the voiceover). No slick 3D titles and no title overlays until the final shot, which is an end-card or logo-sting.`,
-  launch: `FILM TYPE — Launch edit. No voiceover: the track drives it and the slot edges are already on its beat. Open on a withheld detail or a hard one-word title, then hit fast: the real product made cinematic (fal with "image" and a bold scene prompt; two of them with "motion"), one or two world-building scenes ("keep": true holds the subject locked while the world escalates), a blender "text3d" for the name or a one-word claim on the biggest beat, kinetic-title words on the short flashes, "flash" transitions on the big hits, and an end-card. Every on-screen phrase ≤ 3 words. It should feel expensive, fast and inevitable.`,
+  launch: `FILM TYPE — Launch edit. No voiceover: the track drives it and the slot edges are already on its beat. Open on a withheld detail or a hard one-word title, then hit fast: the real product made cinematic (fal with "image" and a bold scene prompt; two of them with "motion"), one or two world-building scenes ("keep": true holds the subject locked while the world escalates), a blender "text3d" for the name or a one-word claim on the biggest beat, kinetic-title words on the short flashes, "flash" transitions on the big hits, and an end-card. Every on-screen phrase ≤ 3 words. Words go OVER imagery as an "overlay" (kinetic-title, line-reveal, treatment-label) on a footage/fal/blender base — a word alone on a flat background is a slide, not an edit, and is allowed only for the end-card. Vary the framing shot to shot: macro detail, the whole object, the object in a place, the object in a hand. It should feel expensive, fast and inevitable.`,
   motion: `FILM TYPE — Motion graphics. No voiceover. Explain or dramatise how the thing works or why it matters through designed shots: line-reveal and kinetic-title statements; question-card beats that the next shot answers; real interface or product stills ("footage" with an image asset, "ui-window" or "evidence-panel" with a real capture, blender "phone" with a real phone capture); "callout-labels" over a real product still naming real parts; blender "wireframe" or "text3d" for structure; an end-card. Use numbers only if they appear in the brief or the brand's own words. One idea per shot; let type, layout and timing carry it.`,
 };
 
@@ -266,7 +271,7 @@ export async function planShots({ brief, intake: it, ref, slots, pitchList, asse
   const user = `BRIEF: ${brief?.trim() || '(no text)'}
 Subject: ${it.subject}. Tone: ${it.tone}.${it.objective ? ` Objective: ${it.objective}.` : ''}
 ${TYPE_GUIDES[it.editType] || `Edit type: ${EDIT_TYPES[it.editType].label}.`}
-${voice?.text ? `\nVOICEOVER (spoken by a creator, already recorded): "${voice.text}"\n` : ''}${transcript ? `Creator's speech (the footage audio plays continuously under the film): "${transcript.slice(0, 900)}"\n` : ''}${research ? `\nTHE BRAND, IN ITS OWN WORDS: "${research.title || ''}" — ${(research.description || '').slice(0, 280)}${research.headlines?.length ? `\nHeadlines on the site: ${research.headlines.slice(0, 6).map((h) => `"${h}"`).join(' / ')}` : ''}${research.palette ? `\nColours read from the site: background ${research.palette.bg}, text ${research.palette.fg}${research.palette.accent ? `, accent ${research.palette.accent}` : ''} — use them for "palette" if they make a strong film; otherwise keep the kit.` : ''}\n` : ''}
+${voice?.text ? `\nVOICEOVER (spoken by a creator, already recorded): "${voice.text}"\n` : ''}${transcript ? `Creator's speech (the footage audio plays continuously under the film): "${transcript.slice(0, 900)}"\n` : ''}${research ? `\nTHE BRAND, IN ITS OWN WORDS: "${research.title || ''}" — ${(research.description || '').slice(0, 280)}${research.headlines?.length ? `\nHeadlines on the site: ${research.headlines.slice(0, 6).map((h) => `"${h}"`).join(' / ')}` : ''}${research.products?.length ? `\nReal product names from its store: ${research.products.slice(0, 8).join(', ')}` : ''}${research.palette ? `\nColours read from the site: background ${research.palette.bg}, text ${research.palette.fg}${research.palette.accent ? `, accent ${research.palette.accent}` : ''} — use them for "palette" if they make a strong film; otherwise keep the kit.` : ''}\n` : ''}
 ASSETS (use "asset:<id>" as a prop value to place an image in a template, e.g. "screenImage": "asset:a3"):
 ${assetLines}
 
@@ -470,13 +475,42 @@ export function materializePlan({ plan, slots, assets, words, cat, speechStart =
   return { styleKit: styleFrom(plan), shots, music: { prompt: plan.music?.prompt || 'understated electronic pulse', needed: plan.music?.needed !== false }, note: plan.note || '', pitch: plan.pitch, pitchReason: plan.pitchReason };
 }
 
+/**
+ * Edit-energy pass for launch films. The shot map says what is on screen; this makes it cut like an edit:
+ * landings on the strong beats, glitch hits on flashes, alternating camera moves, generated clips ramped to fit.
+ */
+export function energize(shots, { beats } = {}) {
+  const beatLen = beats?.bpm ? 60 / beats.bpm : 0.6;
+  let t = 0; let lastStrong = -9;
+  shots.forEach((s, i) => {
+    const start = t; t += s.dur;
+    const base = s.layers.find((l) => l.role === 'base');
+    const last = i === shots.length - 1;
+    // which cuts are "hits": the bar line when we know the beat, otherwise after any long hold
+    const onBar = beats?.beats?.length ? beats.beats.some((b, k) => k % 4 === 0 && Math.abs(b - start) < 0.09) : false;
+    const afterHold = i > 0 && shots[i - 1].dur >= 1.5;
+    if (i === 0) s.transition = 'cut';
+    else if (last) s.transition = 'flash';
+    else if (s.dur < 0.75) s.transition = 'glitch';
+    else if ((onBar || afterHold) && start - lastStrong > beatLen * 2) { s.transition = 'punch'; lastStrong = start; }
+    else if (s.transition === 'fade') s.transition = 'cut';
+    else if (s.transition === 'cut' && i % 3 === 2) s.transition = 'whip';
+    if (!base) return;
+    // camera: alternate a slow push with a settling pull so consecutive stills never move the same way
+    if ((base.engine === 'footage' || base.engine === 'fal') && !base.motion) base.zoom = s.dur < 0.9 ? [1.16, 1.06] : i % 2 ? [1.14, 1.0] : [1.0, 1.13];
+    // a 5-second generated clip squeezed into a short slot plays its move faster rather than showing its first frames
+    if (base.engine === 'fal' && base.motion) base.speed = s.dur < 1.3 ? 2.2 : s.dur < 2.2 ? 1.6 : 1.15;
+  });
+  return shots;
+}
+
 /** Which connectors a set of shots needs, with the shots and the director's reason for each. */
 export function connectorsNeeded(shots) {
   const need = {};
   const add = (id, shot, reason) => { (need[id] ||= { shots: [], reasons: new Set() }); if (!need[id].shots.includes(shot.id)) need[id].shots.push(shot.id); need[id].reasons.add(reason); };
   for (const s of shots) for (const l of s.layers) {
     if (l.engine === 'blender') add('blender', s, `${s.label}: ${l.template} in 3D`);
-    if (l.engine === 'motion') add('motion', s, l.role === 'captions' ? 'word-synced captions' : `${l.template.replace(/-/g, ' ')}`);
+    if (l.engine === 'motion') add('motion', s, l.role === 'captions' ? 'word-synced captions' : l.scene ? `authored scene ${l.scene}` : `${String(l.template || 'motion graphics').replace(/-/g, ' ')}`);
     if (l.engine === 'fal') add('fal', s, `${s.label}: ${l.image ? 'the real product ' + (l.prompt ? 'placed in a scene' : 'animated') : 'generated ' + (l.motion ? 'footage' : 'image')}`);
   }
   return Object.fromEntries(Object.entries(need).map(([k, v]) => [k, { shots: v.shots, reasons: [...v.reasons] }]));
@@ -489,6 +523,7 @@ export function applyFallbacks(shots, declined) {
       if (l.engine === 'blender' && declined.includes('blender')) return [{ engine: 'motion', role: l.role, template: l.alt.template, props: l.alt.props, rect: l.rect, fellBackFrom: 'blender' }];
       if (l.engine === 'fal' && declined.includes('fal')) return [{ engine: 'motion', role: l.role, template: l.alt.template, props: l.alt.props, rect: l.rect, fellBackFrom: 'fal' }];
       if (l.engine === 'motion' && declined.includes('motion')) return l.role === 'base' ? [{ engine: 'color', role: 'base', color: '#0b0b0b' }] : [];
+      if (l.engine === 'motion' && l.scene && !l.custom && l.alt) return [{ engine: 'motion', role: l.role, template: l.alt.template, props: l.alt.props }];
       return [l];
     });
     if (declined.includes('motion')) for (const l of s.layers) if (l.alt) delete l.alt;
@@ -497,7 +532,7 @@ export function applyFallbacks(shots, declined) {
 }
 
 // ---------------------------------------------------------------- revisions (creator-directed and critic-directed)
-const REVISE_SYSTEM = `You are the creative director of Cut36 revising an existing cut. The creator (or your critic) points at part of the film and says what should change. Change as little as possible: patch only the shots in range, keep durations unless asked, keep the style kit. If they ask for a "look", use a look id on footage. If they ask for better motion graphics, change the overlay/base template or its props with more intent, not more elements. If a 3D treatment would genuinely serve the request, use blender (with an alt).`;
+const REVISE_SYSTEM = `You are the creative director of Cut36 revising an existing cut. Words on screen must stay true to the product (its name, real features, the brand's own words) — never invent numbers or slogans. To change the words of a shot whose base is a motion template, use "baseProps". The creator (or your critic) points at part of the film and says what should change. Change as little as possible: patch only the shots in range, keep durations unless asked, keep the style kit. If they ask for a "look", use a look id on footage. If they ask for better motion graphics, change the overlay/base template or its props with more intent, not more elements. If a 3D treatment would genuinely serve the request, use blender (with an alt).`;
 
 export async function planRevision({ instruction, range, shots, assets, cat, brief, styleKit, source = 'creator' }) {
   const inRange = shots.filter((s) => !range || (s.start < range[1] - 0.02 && s.start + s.dur > range[0] + 0.02));
@@ -516,6 +551,7 @@ Return JSON: { "say": "one sentence to the creator: what you are changing and wh
   "look": optional look id or null (footage base), "zoom": optional "none|push|punch", "speed": optional number 0.4-2,
   "base": optional replacement base (same shapes as a plan: footage|motion|blender|fal),
   "panel": optional replacement panel or null to remove, "overlay": optional { "template", "props" } or null to remove,
+  "baseProps": optional object merged into the base layer's props (use this to change the words or settings of a motion/blender base), "basePrompt": optional new scene prompt for a fal base, "panelProps": optional object merged into the panel's props,
   "overlayProps": optional object merged into the existing overlay props, "captions": optional false to remove captions, "captionProps": optional object merged into caption props } ] }
 Only include fields you are changing. Only shots listed above.`;
   const { data, ms } = await chatJson({ label: source === 'critic' ? 'director.revise_from_critique' : 'director.revise', model: MODELS.director, system: REVISE_SYSTEM, user, maxTokens: 2500, temperature: 0.6 });
@@ -548,7 +584,10 @@ export function applyChanges(shots, changes, { assets, cat }) {
     if (c.base) { const nb = mk(c.base, 'base', s.label); if (nb) { if (nb.engine === 'footage') { nb.in = base?.in ?? 0; nb.audio = base?.audio ?? true; } s.layers = s.layers.map((l) => (l.role === 'base' ? nb : l)); } }
     if ('panel' in c) { s.layers = s.layers.filter((l) => l.role !== 'panel'); const np = mk(c.panel, 'panel', s.label); if (np) { np.rect ||= 'top'; if (np.engine === 'footage') { np.in = base?.in ?? 0; np.audio = false; } const at = s.layers.findIndex((l) => l.role === 'base'); s.layers.splice(at + 1, 0, np); } }
     if ('overlay' in c) { s.layers = s.layers.filter((l) => l.role !== 'overlay'); if (c.overlay && motionIds.has(c.overlay.template)) s.layers.push({ engine: 'motion', role: 'overlay', template: c.overlay.template, alpha: true, props: resolveProps(c.overlay.props, assets) }); }
-    if (c.overlayProps) { const o = s.layers.find((l) => l.role === 'overlay'); if (o) o.props = { ...o.props, ...resolveProps(c.overlayProps, assets) }; }
+    if (c.overlayProps) { const o = s.layers.find((l) => l.role === 'overlay'); if (o) o.props = { ...o.props, ...resolveProps(c.overlayProps, assets) }; else if (base?.props) base.props = { ...base.props, ...resolveProps(c.overlayProps, assets) }; }
+    if (c.baseProps && base?.props) base.props = { ...base.props, ...resolveProps(c.baseProps, assets) };
+    if (c.basePrompt && base?.engine === 'fal') base.prompt = String(c.basePrompt).slice(0, 600);
+    if (c.panelProps) { const pn = s.layers.find((l) => l.role === 'panel'); if (pn?.props) pn.props = { ...pn.props, ...resolveProps(c.panelProps, assets) }; }
     if (c.captions === false) s.layers = s.layers.filter((l) => l.role !== 'captions');
     if (c.captionProps) { const cap = s.layers.find((l) => l.role === 'captions'); if (cap) cap.props = { ...cap.props, ...c.captionProps }; }
     changed.push(s.id);

@@ -33,8 +33,12 @@ export function signalScore(m = {}) {
   // 2) outlier: reach relative to audience size
   if (views && m.followers > 0) {
     const x = views / m.followers;
-    parts.outlier = { value: band(x, 1, 100), raw: round(x, 1), unit: '× followers', observed: true };
-    if (x >= 10) notes.push(`${round(x, 0)}× more views than followers — the format carried it, not the audience`);
+    // reach far beyond the audience with almost nobody liking it is bought distribution, not a format that travelled
+    const likeRate = m.likes != null ? m.likes / views : null;
+    const paid = x >= 20 && likeRate !== null && likeRate < 0.004;
+    parts.outlier = { value: band(x, 1, 100) * (paid ? 0.35 : 1), raw: round(x, 1), unit: '× followers', observed: true, paid };
+    if (paid) notes.push(`${round(x, 0)}× more views than followers but only ${(likeRate * 100).toFixed(2)}% liked it — reads as paid reach, so the outlier is discounted`);
+    else if (x >= 10) notes.push(`${round(x, 0)}× more views than followers — the format carried it, not the audience`);
   } else parts.outlier = { observed: false };
   // 3) comments — discounted when they look like keyword replies to a "comment X" offer
   if (m.comments != null) {
@@ -75,12 +79,12 @@ function fromYtdlp(j) {
 }
 
 /** Search for live short-form candidates. Returns reference records with metrics (not yet downloaded). */
-export async function searchLive(queries, { perQuery = 10, maxSeconds = 75, onLog } = {}) {
-  const cacheFile = path.join(ensureDir(path.join(DATA_DIR, 'cache', 'search')), hash({ queries, perQuery, day: new Date().toISOString().slice(0, 10) }) + '.json');
+export async function searchLive(queries, { perQuery = 10, maxSeconds = 75, shorts = true, onLog } = {}) {
+  const cacheFile = path.join(ensureDir(path.join(DATA_DIR, 'cache', 'search')), hash({ queries, perQuery, maxSeconds, shorts, day: new Date().toISOString().slice(0, 10) }) + '.json');
   const hit = readJson(cacheFile);
   if (hit) return hit;
   // Short-form only: bias the query toward Shorts and let the duration filter drop the rest.
-  const expanded = [...new Set(queries.slice(0, 2).flatMap((q) => [/#shorts/i.test(q) ? q : `${q} #shorts`, q]))].slice(0, 3);
+  const expanded = shorts ? [...new Set(queries.slice(0, 2).flatMap((q) => [/#shorts/i.test(q) ? q : `${q} #shorts`, q]))].slice(0, 3) : queries.slice(0, 3);
   const results = await Promise.all(expanded.map(async (q) => {
     onLog?.(`searching “${q}”`);
     const { stdout } = await run(ytdlpPath(), ['--no-warnings', '--ignore-errors', '--skip-download', '--dump-json', '--match-filter', `duration<=${maxSeconds} & duration>=5`, `ytsearch${perQuery}:${q}`], { allowFail: true, maxBuffer: 64 * 1024 * 1024 });
@@ -174,9 +178,11 @@ export async function rank({ brief, intake, candidates, hasFootage }) {
     const blockedByFootage = !hasFootage && needsPerson && et !== 'ugc'; // a UGC film supplies the voice itself
     if (blockedByFootage) fit *= 0.45;
     if (r.songMatch) fit = clamp(fit + 0.28, 0, 1);
+    if (r.briefMatch) fit = clamp(fit + 0.14, 0, 1);
     if (recent.includes(r.id)) fit = clamp(fit - 0.07 * (recent.filter((x) => x === r.id).length), 0, 1); // keep successive films from reusing one format
     const score = round(fit * 0.75 + signal.score * 0.25, 3);
     if (r.songMatch) signal.notes.unshift('uses the track you named, so its cuts already sit on that sound');
+    if (r.briefMatch) signal.notes.unshift('a real ad or launch film for this kind of product, found live for this brief');
     if (blockedByFootage) signal.notes.unshift('built around a presenter on camera, which this brief does not supply');
     return { ref: r, fit: round(fit, 2), format: r.analysis?.format?.name || null, why: fits[r.id]?.why || (cat === intake?.format ? 'Same format as the brief.' : 'Different format from the brief.'), signal, score };
   });
@@ -226,12 +232,15 @@ export async function scout({ brief, intake, hasFootage, liveEnabled, onLog }) {
     // 2) live search
     if (intake?.liveQueries?.length) {
       try {
-        liveFound = await searchLive(intake.liveQueries, { onLog });
+        // a named song or creator footage → short-form edits; a brand brief → real ads and launch films of any orientation
+        const brand = !intake.song && !hasFootage;
+        liveFound = await searchLive(intake.liveQueries, { onLog, shorts: !brand, maxSeconds: brand ? 130 : 75 });
         const edits = liveFound.filter((r) => !SOUND_ONLY.test(r.title));
         const sounds = liveFound.filter((r) => SOUND_ONLY.test(r.title));
         onLog?.(`found ${edits.length} live edits${sounds.length ? ` and ${sounds.length} uploads of the sound` : ''}`);
         // A reference has to have proven itself: a post nobody watched tells us nothing about the format.
-        const proven = edits.filter((r) => (r.metrics.views || 0) >= 3000 || (r.metrics.likes || 0) >= 300);
+        const floor = intake.song ? 3000 : 20000; // a format reference for a brand film has to have travelled
+        const proven = edits.filter((r) => (r.metrics.views || 0) >= floor || (r.metrics.likes || 0) >= floor / 10);
         const known = new Set(candidates.map((c) => c.id));
         // keep the strongest two by signal before paying to download + analyse (both at once)
         const top = (proven.length ? proven : edits).map((r) => ({ r, s: signalScore(r.metrics) })).sort((a, b) => b.s.score - a.s.score).filter((x) => !known.has(x.r.id)).slice(0, 2);
@@ -239,7 +248,7 @@ export async function scout({ brief, intake, hasFootage, liveEnabled, onLog }) {
         const got = [];
         await Promise.all(top.map(async ({ r }) => {
           try {
-            const saved = await useLive(r, { songMatch: !!intake.song });
+            const saved = await useLive(r, { songMatch: !!intake.song, briefMatch: !intake.song });
             // a "video" that never cuts is a still over the track: keep it for its sound only
             if (saved.analysis.shotCount <= 2 && (saved.duration || 0) > 8) { saveLiveReference({ ...saved, soundOnly: true }); sound ||= saved; return; }
             got.push(saved);

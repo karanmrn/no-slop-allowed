@@ -72,7 +72,13 @@ export function createProject({ brief, uploads = [], autonomous }) {
 }
 export function saveProject(p) { p.updatedAt = new Date().toISOString(); writeJson(pfile(p.id), p); }
 export const loadProject = (id) => (/^p_[a-f0-9]+$/.test(id) ? readJson(pfile(id)) : null);
-export function deleteProject(id) { if (/^p_[a-f0-9]+$/.test(id)) fs.rmSync(projectDir(id), { recursive: true, force: true }); }
+/** "Delete" never destroys work: the project folder is moved to the trash folder and can be put back by hand. */
+export function deleteProject(id) {
+  if (!/^p_[a-f0-9]+$/.test(id) || !fs.existsSync(projectDir(id))) return null;
+  const dest = path.join(ensureDir(path.join(DATA_DIR, 'trash')), `${id}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+  fs.renameSync(projectDir(id), dest);
+  return dest;
+}
 
 export function publicProject(p) {
   return { ...p, assets: p.assets.map((a) => ({ id: a.id, name: a.name, kind: a.kind, duration: a.duration, width: a.width, height: a.height, thumb: mediaUrl(a.thumbFile), url: mediaUrl(a.path) })) };
