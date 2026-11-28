@@ -71,6 +71,7 @@ RUN_TIMEOUT = 600
 ASSETS = {"/": ("index.html", "text/html"),
           "/settings.js": ("settings.js", "text/javascript"),
           "/connectors.js": ("connectors.js", "text/javascript"),
+          "/conversation.css": ("conversation.css", "text/css"),
           "/studio.css": ("studio.css", "text/css"),
           "/profile.js": ("profile.js", "text/javascript"),
           "/studio.js": ("studio.js", "text/javascript"),

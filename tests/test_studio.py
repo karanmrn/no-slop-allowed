@@ -61,7 +61,7 @@ class ScreeningRoomTest(unittest.TestCase):
     def test_submits_a_brief_and_serves_the_cut_download_and_trace(self):
         with self.request("/") as page:
             html = page.read()
-            self.assertIn(b"What are we making?", html)
+            self.assertIn(b"What would you like to create?", html)
             self.assertNotIn(b"Play sample", html)
         with self.request("/api/jobs", {"brief": "Portable projector"}) as response:
             self.assertEqual(response.status, 202)

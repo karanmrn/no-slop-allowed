@@ -1,0 +1,222 @@
+.flow {
+  display: grid;
+  gap: 28px;
+}
+
+.flow > section {
+  min-width: 0;
+}
+
+.composing .flow {
+  padding-block: 12px 18px;
+  text-align: center;
+}
+
+#brief-heading {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 570;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+}
+
+#desk:not(.composing) #brief-heading,
+.composing #brief-copy,
+#brief-copy:empty,
+.cut-reply:has(#result[hidden] + #decisions[hidden]) {
+  display: none;
+}
+
+.brief-message {
+  display: grid;
+}
+
+#brief-copy {
+  justify-self: end;
+  width: fit-content;
+  max-width: min(88%, 60ch);
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: var(--hover);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cut-reply h2,
+.cut-reply h3,
+.cut-reply h4 {
+  margin: 0;
+  color: var(--ink);
+}
+
+#reply-heading {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+#film-name {
+  margin-bottom: 12px;
+  font-size: 20px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+#film {
+  display: block;
+  width: auto;
+  height: clamp(220px, 47dvh, 440px);
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  background: #161616;
+  border-radius: 16px;
+  object-fit: contain;
+}
+
+#opening-picker {
+  margin-top: 16px;
+}
+
+#result-label {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+#opening-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#opening-options button {
+  display: grid;
+  flex: 1 1 130px;
+  max-width: 230px;
+  gap: 3px;
+  align-content: start;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#opening-options button:is(:hover, [aria-pressed="true"]) {
+  background: var(--hover);
+}
+
+#opening-options button[aria-pressed="true"] {
+  border-color: var(--focus);
+}
+
+#opening-options small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#opening-options strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#opening-status:not(:empty),
+#opening-reason:not([hidden]) {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: 8px 0 0 -8px;
+}
+
+.result-actions button,
+.result-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.result-actions :is(button, a):hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+#storyboard summary,
+#timeline summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#storyboard summary:hover,
+#timeline summary:hover {
+  color: var(--ink);
+}
+
+#format-summary {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cut-reply .sequence-heading {
+  font-size: 14px;
+}
+
+#shots,
+#events {
+  padding-left: 20px;
+  margin: 4px 0 12px;
+}
+
+#shots li,
+#events li {
+  margin: 4px 0;
+}
+
+#shots li::marker,
+#events {
+  color: var(--muted);
+}
+
+#result:not([hidden]) + #decisions {
+  margin-top: 8px;
+}
+
+#direction {
+  max-width: 66ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 500px) {
+  .flow {
+    gap: 20px;
+  }
+
+  #film {
+    height: clamp(200px, 43dvh, 340px);
+  }
+}
