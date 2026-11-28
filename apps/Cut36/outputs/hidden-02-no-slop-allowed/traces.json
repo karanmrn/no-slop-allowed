@@ -7984,6 +7984,31 @@
       },
       "duration_ms": 6182,
       "started_at": "2026-11-28T15:39:35.084Z"
+    },
+    {
+      "type": "tool",
+      "name": "editor.correct_ending",
+      "at": "2026-11-28T15:59:01.588Z",
+      "inputs": {
+        "problem": "the page is hosted on Luma, so the brand kit had picked up Luma's logo for the end card"
+      },
+      "outputs": {
+        "fix": "the ending carries the event's own name, the hosts and the venue, and the full event address",
+        "tool": "scripts/rerender-shots.js (no generation)"
+      }
+    },
+    {
+      "type": "tool",
+      "name": "editor.rerender_1080p",
+      "at": "2026-11-28T15:59:01.588Z",
+      "inputs": {
+        "shots": "all nine windows of the canvas film",
+        "change": "statements broken into shorter lines so the type is larger"
+      },
+      "outputs": {
+        "file": "final.mp4",
+        "size": "1080x1920"
+      }
     }
   ]
 }

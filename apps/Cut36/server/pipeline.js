@@ -514,9 +514,21 @@ export class Run {
    * over the film's own last frame (launch), the real product cut out on the brand colour (pack shot),
    * the real interface in a frame (software), or the logo alone.
    */
+  /**
+   * The brand kit and where to send people. A page that is merely hosted on someone else's platform
+   * (an event on Luma, a profile on a social site, a store listing) carries the platform's logo, not the
+   * product's: there the name stands in for the logo and the address keeps its path.
+   */
+  ownBrand() {
+    const research = this.x.research || {}; const b = research.brand || null;
+    let host = '', pathName = ''; try { const u = new URL(research.url); host = u.hostname.replace(/^www\./, ''); pathName = u.pathname.replace(/\/$/, ''); } catch {}
+    const platform = /(^|\.)(luma\.com|lu\.ma|eventbrite\.[a-z.]+|meetup\.com|youtube\.com|youtu\.be|instagram\.com|tiktok\.com|x\.com|twitter\.com|linkedin\.com|facebook\.com|github\.com|linktr\.ee|notion\.site|medium\.com|substack\.com|producthunt\.com|apps\.apple\.com|play\.google\.com|amazon\.[a-z.]+|etsy\.com|kickstarter\.com|gumroad\.com|myshopify\.com|bandcamp\.com|spotify\.com|soundcloud\.com|devpost\.com)$/i.test(host);
+    return platform ? { brand: b ? { ...b, logo: null } : null, handle: host + (pathName.length > 1 ? pathName : ''), platform: true } : { brand: b, handle: host, platform: false };
+  }
+
   async endingProps({ wordmark, cta, handle, type, lastFrame = null }) {
-    const research = this.x.research || {}; const brand = research.brand || null;
-    let host = ''; try { host = new URL(research.url).hostname.replace(/^www\./, ''); } catch {}
+    const research = this.x.research || {}; const { brand, handle: host, platform } = this.ownBrand();
+    if (platform) handle = host;
     const props = { wordmark: String(wordmark || this.x.promo?.name || this.p.title).slice(0, 28), cta: String(cta || '').slice(0, 44), handle: String(handle || host).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 40) };
     const icon = this.p.assets.find((a) => a.role === 'logo'); if (icon) props.logo = icon.path;
     if (brand) props.brand = brand;
@@ -542,10 +554,9 @@ export class Run {
    * which real picture it shows; nothing is designed from scratch per film.
    */
   async canvasFilm(ph, mst, { voice = null, storySlots = null }) {
-    const it = this.x.intake; const script = this.x.script; const research = this.x.research || {}; const brand = research.brand || null;
+    const it = this.x.intake; const script = this.x.script; const research = this.x.research || {}; const { brand, handle } = this.ownBrand();
     if (!script?.beats?.length || !storySlots?.length) throw new Error('the motion playbook needs the script and its timing');
     const name = this.x.promo?.name || this.p.title;
-    let handle = ''; try { handle = new URL(research.url).hostname.replace(/^www\./, ''); } catch {}
     mst.update('Laying the film out on one canvas by the playbook');
     const pics = this.p.assets.filter((a) => a.kind === 'image' && a.path && fs.existsSync(a.path)).map((a) => ({ id: a.id, path: a.path, role: a.role, note: a.note, width: a.width, height: a.height }));
     // a physical product is cut out of its photograph, so type can sit behind it and the ending can stand it on the brand colour

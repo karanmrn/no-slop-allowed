@@ -1,0 +1,98 @@
+{
+  "brief": "briefs/03-minor-figures.md",
+  "note": "The unattended run generated the casting frame and the creator take, then stalled on a network call (speech-to-text) when the connection dropped. The film was finished from that take with scripts/rerender-shots.js: word-level transcription, dead air trimmed, captions, brand ending, assembly. No regeneration. The in-memory trace of the stalled run was lost; its console log is reproduced below.",
+  "steps": [
+    {
+      "type": "log",
+      "at": "15:40:06",
+      "line": "━━ 03-minor-figures ━━  fal balance $81.54 (floor $40)"
+    },
+    {
+      "type": "log",
+      "at": "15:40:06",
+      "line": "— intake"
+    },
+    {
+      "type": "log",
+      "at": "15:40:26",
+      "line": "researcher ✓ Opening minorfigures.com → 9 product images, 4 site captures, brand accent #0b5193. (20.6s)"
+    },
+    {
+      "type": "log",
+      "at": "15:40:49",
+      "line": "director ✓ Looking at what I have to work with → Cinematic pack shots of Barista Oat, Everyday Oat and Organic Oat cartons on white and black, with a line-drawn figure mascot and a mailer bag, plus two sale-banner captures I'll leave out. → UGC voiceover: Packaged drink with a strong character identity; pack shots carry a cinematic, object-of-desire launch better than handheld voiceover. (22.9s)"
+    },
+    {
+      "type": "log",
+      "at": "15:40:49",
+      "line": "director: I see strong pack shots and a line-drawn mascot that carry the brand, and I'm skipping the sale banners entirely. I'm going to cut a 15-second launch edit: hard cuts on the beat, the cartons revealed one by one, and an end card on the logo."
+    },
+    {
+      "type": "log",
+      "at": "15:40:49",
+      "line": "— scouting"
+    },
+    {
+      "type": "log",
+      "at": "15:42:54",
+      "line": "scout ✓ Ranked 36 references: format fit first, then spread, outlier reach, comments and likes → Pool: live search + curated library. Best format match: Presenter-to-specimen cascade — “Mala Studio — design a typeface” (fit 1, signal 0.597). (124.4s)"
+    },
+    {
+      "type": "log",
+      "at": "15:43:04",
+      "line": "director ✓ Looking at the top references frame by frame before committing → Willa’s Vlogs — showing the edit — One person talking straight to a phone camera, holding a small object in hand, with direct delivery, captions and cutaways. It's easy to adapt to a creator holding a Minor Figures can or carton. (Mala shows screen-recorded software UI. 1Password is a staged studio piece. Nike is a cinematic montage. None is a person holding a product on a phone.) (9.6s)"
+    },
+    {
+      "type": "log",
+      "at": "15:43:04",
+      "line": "reference → Willa’s Vlogs — showing the edit [Timeline-reveal presenter] — On looking at the frames I chose this over the scout's first pick: One person talking straight to a phone camera, holding a small object in hand, with direct delivery, captions and cutaways. It's easy to adapt to a creator holding a Minor Figures can or carton. Same format as the brief. Shares and reposts were not observable for this post."
+    },
+    {
+      "type": "log",
+      "at": "15:43:04",
+      "line": "analyst ✓ Measuring the edit of “Willa’s Vlogs — showing the edit” → Timeline-reveal presenter: 9 shots, median 2.133s, 3.1 cuts per 10s. Presenter full-frame, editing timeline overlaid on the lower half; stacked clip over timeline for cutaways."
+    },
+    {
+      "type": "log",
+      "at": "15:43:04",
+      "line": "— pitching"
+    },
+    {
+      "type": "log",
+      "at": "15:43:24",
+      "line": "writer ✓ Script draft 2: the reviewer's cold read scored it 7/10 — approved → 60 words in 7 beats, 2 drafts. Reviewer: 7/10 (hook 7, clarity 8, story 7). A cold reader understood: “A carton of Minor Figures Barista Oat, an oat milk from East London that is promoted as a coffee milk.” (20.4s)"
+    },
+    {
+      "type": "log",
+      "at": "15:43:24",
+      "line": "director: **Script** — A barista-grade oat milk that holds up in a home latte, shown by the cup, not claimed."
+    },
+    {
+      "type": "log",
+      "at": "15:43:26",
+      "line": "director ✓ Hearing two pitches for this edit → Lineup Build Reveal · The Edit Bay (1.9s)"
+    },
+    {
+      "type": "log",
+      "at": "15:43:26",
+      "line": "— planning"
+    },
+    {
+      "type": "log",
+      "at": "15:43:51",
+      "line": "artist ✓ Casting the creator with the real product → One casting frame: the creator, the room and the real product. (21.1s)"
+    },
+    {
+      "type": "tool",
+      "name": "editor.finish_from_take",
+      "at": "2026-11-28T15:59:01.588Z",
+      "inputs": {
+        "take": "layers/master.mp4 (bytedance/seedance-2.5/flash/reference-to-video, 26s, 720x1280)"
+      },
+      "outputs": {
+        "file": "final.mp4",
+        "seconds": 28.8
+      }
+    }
+  ]
+}
