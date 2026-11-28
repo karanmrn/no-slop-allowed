@@ -106,45 +106,70 @@ def inspect_video(path: Path, *, timestamps=None) -> dict:
                 s["codec_type"] == "audio" for s in data["streams"]), "samples": samples}
 
 
+def _title_font(face, size):
+    for name in FONTS[face]:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def _wrap_title(text, font, width):
+    """Balance neighbouring lines while retaining their words and reading order."""
+    lines = []
+    for word in text.split():
+        if font.getlength(word) > width:
+            return []
+        if lines and font.getlength(" ".join([*lines[-1], word])) <= width:
+            lines[-1].append(word)
+        else:
+            lines.append([word])
+    for i in reversed(range(1, len(lines))):
+        previous, current = lines[i-1], lines[i]
+        while len(previous) > 1:
+            left = font.getlength(" ".join(previous))
+            right = font.getlength(" ".join(current))
+            next_left = font.getlength(" ".join(previous[:-1]))
+            next_right = font.getlength(" ".join([previous[-1], *current]))
+            if next_right > width or abs(next_left - next_right) >= abs(left - right):
+                break
+            current.insert(0, previous.pop())
+    return [" ".join(words) for words in lines]
+
+
 def _overlay(copy, path, edit, credit=None):
     layer = Image.new("RGBA", (WIDTH, HEIGHT))
     draw = ImageDraw.Draw(layer)
-    for y in range(HEIGHT // 2, HEIGHT):
-        alpha = round(222 * ((y - HEIGHT / 2) / (HEIGHT / 2)) ** 0.7)
-        draw.line((0, y, WIDTH, y), fill=(10, 14, 19, alpha))
-    for size in range(60, 23, -2):
-        for name in FONTS[edit.face]:
-            try:
-                font = ImageFont.truetype(name, size)
-                break
-            except OSError:
-                continue
-        else:
-            font = ImageFont.load_default(size=size)
-        lines = []
-        for word in copy.split():
-            if lines and draw.textlength(lines[-1] + " " + word, font=font) <= 584:
-                lines[-1] += " " + word
-            else:
-                lines.append(word)
-        if lines and len(lines) <= 4 and all(draw.textlength(s, font=font) <= 584 for s in lines):
+    # Leave room for a vertical platform's action rail and lower caption controls.
+    left, right = 52, WIDTH - 104
+    baseline = HEIGHT - 240
+    for size in range(64, 23, -2):
+        font = _title_font(edit.face, size)
+        lines = _wrap_title(copy, font, right - left)
+        if 0 < len(lines) <= 4:
             break
     else:
         raise ValueError("Beat copy must fit in four portrait caption lines")
-    top = HEIGHT - 166 - len(lines) * (size + 9)
-    x, anchor = {"left": (68, "lt"), "center": (WIDTH // 2, "mt"),
-                 "right": (WIDTH - 68, "rt")}[edit.alignment]
-    rule_start = {"left": x, "center": x - 25, "right": x - 50}[edit.alignment]
-    draw.rectangle((rule_start, top - 24, rule_start + 50, top - 21), fill=edit.accent)
+    line_height = round(size * 1.12)
+    has_credit = credit and credit.casefold() != copy.casefold()
+    top = baseline - len(lines) * line_height - (52 if has_credit else 0)
+    scrim_from = max(0, top - 120)
+    for y in range(scrim_from, HEIGHT):
+        position = (y - scrim_from) / (HEIGHT - scrim_from)
+        alpha = round(225 * (1 - (1 - position) ** 2))
+        draw.line((0, y, WIDTH, y), fill=(10, 14, 19, alpha))
+    x, anchor = {"left": (left, "lt"), "center": ((left + right) // 2, "mt"),
+                 "right": (right, "rt")}[edit.alignment]
     for i, line in enumerate(lines):
-        draw.text((x, top + i * (size + 9)), line, font=font, fill=edit.ink, anchor=anchor,
+        draw.text((x, top + i * line_height), line, font=font, fill=edit.ink, anchor=anchor,
                   stroke_width=1, stroke_fill=(18, 20, 20, 160))
-    if credit and credit.casefold() != copy.casefold():
-        for size in range(30, 11, -2):
-            credit_font = font.font_variant(size=size)
-            if draw.textlength(credit, font=credit_font) <= WIDTH - 136:
+    if has_credit:
+        for credit_size in range(28, 11, -2):
+            credit_font = _title_font("sans", credit_size)
+            if credit_font.getlength(credit) <= right - left:
                 break
-        draw.text((x, HEIGHT - 110), credit, font=credit_font, fill=edit.ink, anchor=anchor)
+        draw.text((x, baseline - 30), credit, font=credit_font, fill=edit.accent, anchor=anchor)
     layer.save(path)
 
 
