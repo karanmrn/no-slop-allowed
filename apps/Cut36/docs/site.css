@@ -116,7 +116,6 @@ button {
   border: 1px solid var(--ink);
   border-radius: 5px;
   padding: 14px 18px;
-  font: 600 14px/1.2 inherit;
   font-family: inherit;
   font-size: 15px;
   font-weight: 650;

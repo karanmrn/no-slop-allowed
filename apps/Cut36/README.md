@@ -1,31 +1,25 @@
 # Cut36
 
-Cut36 is a creative video harness for the **No Slop Allowed** hackathon by 36 Labs and fal. Give one director a brief such as *“Launch my Dalston bakery like a club opening.”* The intended output is a short film, a reference you can play beside it, and a revised cut showing what the crew improved.
+Cut36 is a desktop studio for directing a short film from a brief. Each cut brings its brief, creative decisions, playable film and editable post caption into one workspace.
 
-**Available today.** Enter a brief and make an eight-second portrait motion-graphics study on your Mac. Inspect its curated reference, revise the brief, share an MP4, or send a new brief from a paired phone. The download includes ten credited reference films, their edit recipes and a local H.264 renderer. Live trend discovery, provider-generated footage and autonomous creative critique remain planned. [Vision and milestones](vision.md)
+[Download Cut36](https://karanmrn.github.io/no-slop-allowed/) · [Competition repository and judging command](https://github.com/karanmrn/no-slop-allowed) · [Starter films and traces](https://github.com/karanmrn/no-slop-allowed/tree/main/outputs)
 
-## Production harness roadmap
+## Install
 
-1. **Describe the idea.** The prompt is enough. Add a song to find examples using that recording, choose a format to find comparable edits, or supply both. A creator can also pin a reference or upload their footage.
-2. **Pick a reference.** The scout distinguishes human-led edits, motion graphics and launch films. It finds comparable examples by creative mechanics and music, then compares available engagement. The demo starts with a labelled curated library.
-3. **Plan the shots.** The lead hears independent pitches. Jev classifies audience comments so a specific reaction can inform the first draft. The lead maps the chosen pitch onto the reference's timing, framing, captions and reveal.
-4. **Render and revise.** The producer uses fal for missing visuals. The editor assembles footage, graphics and audio with FFmpeg. The critic watches the actual export, names a timecoded issue, and requests a targeted change. The creator can compare the reference, draft and revision.
+On macOS 14 or newer, download the universal DMG and drag Cut36 to Applications. The Mac build is ad-hoc signed and has not been notarized. The Terminal installer verifies the archive checksum and bundle signature before installing in `~/Applications`.
 
-## Install Cut36 on your Mac
+```sh
+curl -fsSL https://github.com/karanmrn/no-slop-allowed/releases/download/v0.3.0/install.sh | sh
+```
 
-On macOS 14 or newer, run this in Terminal. It downloads the universal Mac app, verifies the archive checksum and bundle signature, installs under `~/Applications`, and opens Cut36. The reference library is included. This is an ad-hoc signed preview build.
+On 64-bit Windows, download the per-user EXE installer. It includes the Python and FFmpeg runtime. The release is unsigned. [Installers and checksums](https://github.com/karanmrn/no-slop-allowed/releases/tag/v0.3.0)
 
-~~~sh
-curl -fsSL https://github.com/karanmrn/Cut36/releases/download/v0.2.1/install.sh | sh
-~~~
+## Make and share a cut
 
-For a manual install, download the ZIP and checksum from [GitHub Releases](https://github.com/karanmrn/Cut36/releases). The source checkout is optional.
-
-## Make and share a first cut
-
-1. Open **New brief**, type your idea, and click **Make first cut**. To inspect the suggested source first, choose **Preview reference**.
-2. Play the result in the screening room. Edit its post caption, then use **Share video** for the Mac share sheet or **Draft on X** for a captioned post draft. Drag the selected MP4 from Finder into the X draft to attach it.
-3. To generate on a phone, choose **Connect phone → Start phone access**. Scan the QR code on the same trusted Wi-Fi and keep Cut36 open on the Mac. The phone browser submits the brief, previews the rendered movie and downloads it. Choose **Stop access** on the Mac to end the session.
+1. Open a saved cut or start a new brief. The included film lets you try playback and sharing immediately.
+2. Use the composer for your brief. Creative controls accept a reference format, track, evidence, your own source footage or a soundtrack. Generated photographic imagery uses your fal key.
+3. Select the finished cut. Edit its caption and choose **Download MP4**, **Draft on X** or the available system sharing action. X opens with the caption filled in; attach the selected MP4 in the composer before posting.
+4. On a Mac, phone pairing lets a browser on the same trusted network submit a brief and retrieve its cut.
 
 ## Run from source
 

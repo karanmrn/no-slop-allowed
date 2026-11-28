@@ -24,7 +24,7 @@ if [ -n "${CUT36_INSTALL_ZIP:-}" ]; then
   cp "$CUT36_INSTALL_ZIP" "$stage/app.zip"
 else
   curl --fail --location --silent --show-error --retry 3 \
-  "https://github.com/karanmrn/Cut36/releases/download/$version/Cut36-macOS.zip" -o "$stage/app.zip"
+  "https://github.com/karanmrn/no-slop-allowed/releases/download/$version/Cut36-macOS.zip" -o "$stage/app.zip"
 fi
 actual=$(shasum -a 256 "$stage/app.zip" | cut -d ' ' -f 1)
 if [ "$actual" != "$digest" ]; then
