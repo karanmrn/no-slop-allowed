@@ -9,7 +9,7 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { ensureDir, run, slug } from './util.js';
 import { findBrowser } from '../engines/motion/index.js';
-import { probe } from '../engines/ffmpeg/core.js';
+import { probe, supportsDrawtext } from '../engines/ffmpeg/core.js';
 import { timed } from './trace.js';
 
 /** "# Name\n\nURL: https://…\n\nDescription…" → { name, url, description } (tolerates plain text). */
@@ -206,7 +206,11 @@ export async function assetSheet(assets, outFile) {
   const imgs = assets.filter((a) => a.kind === 'image').slice(0, 10);
   if (!imgs.length) return null;
   const dir = outFile + '.cells'; fs.rmSync(dir, { recursive: true, force: true }); ensureDir(dir);
-  await Promise.all(imgs.map((a, i) => run('ffmpeg', ['-y', '-loglevel', 'error', '-i', a.path || a.file, '-frames:v', '1', '-vf', `scale=300:300:force_original_aspect_ratio=decrease,pad=300:300:(ow-iw)/2:(oh-ih)/2:color=0x202020,drawtext=text='${a.id}':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8:boxborderw=6,format=yuvj420p`, '-pix_fmt', 'yuvj420p', '-q:v', '3', path.join(dir, String(i).padStart(2, '0') + '.jpg')])));
+  const showLabels = await supportsDrawtext();
+  await Promise.all(imgs.map((a, i) => {
+    const label = showLabels ? `,drawtext=text='${a.id}':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8:boxborderw=6` : '';
+    return run('ffmpeg', ['-y', '-loglevel', 'error', '-i', a.path || a.file, '-frames:v', '1', '-vf', `scale=300:300:force_original_aspect_ratio=decrease,pad=300:300:(ow-iw)/2:(oh-ih)/2:color=0x202020${label},format=yuvj420p`, '-pix_fmt', 'yuvj420p', '-q:v', '3', path.join(dir, String(i).padStart(2, '0') + '.jpg')]);
+  }));
   const cols = Math.min(5, imgs.length);
   await run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(dir, '%02d.jpg'), '-vf', `tile=${cols}x${Math.ceil(imgs.length / cols)}:padding=6:margin=6:color=0x101010`, '-frames:v', '1', '-q:v', '3', outFile]);
   fs.rmSync(dir, { recursive: true, force: true });

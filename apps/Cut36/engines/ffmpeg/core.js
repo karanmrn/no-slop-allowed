@@ -6,6 +6,13 @@ import { run, runBinary, ensureDir, round } from '../../server/util.js';
 export const FF = ['-y', '-hide_banner', '-loglevel', 'error'];
 export const ffmpeg = (args, opts) => run('ffmpeg', [...FF, ...args], opts);
 
+// Minimal FFmpeg builds can still produce contact sheets without text overlays.
+let drawtextSupport;
+export function supportsDrawtext() {
+  drawtextSupport ??= ffmpeg(['-filters']).then(({ stdout }) => /\bdrawtext\s+V->V/.test(stdout));
+  return drawtextSupport;
+}
+
 const probeCache = new Map();
 export async function probe(file) {
   const key = file + ':' + (fs.existsSync(file) ? fs.statSync(file).mtimeMs : 0);
@@ -58,8 +65,9 @@ export async function contactSheet(file, times, outFile, { cols = 4, cellW = 270
   ensureDir(path.dirname(outFile));
   const dir = outFile + '.cells';
   fs.rmSync(dir, { recursive: true, force: true }); ensureDir(dir);
+  const showLabels = label && await supportsDrawtext();
   await Promise.all(times.map((t, i) => {
-    const draw = label ? `,drawtext=text='${String(i + 1).padStart(2, '0')}  ${t.toFixed(2).replace('.', '\\.')}s':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6` : '';
+    const draw = showLabels ? `,drawtext=text='${String(i + 1).padStart(2, '0')}  ${t.toFixed(2).replace('.', '\\.')}s':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6` : '';
     return ffmpeg(['-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', `scale=${cellW}:-2${draw},format=yuvj420p`, '-pix_fmt', 'yuvj420p', '-q:v', '3', path.join(dir, String(i).padStart(3, '0') + '.jpg')]);
   }));
   const rows = Math.ceil(times.length / cols);
