@@ -132,6 +132,24 @@ final class FilmService: ObservableObject {
                 studio.serve_forever()
             """, portFile.path]
             child.currentDirectoryURL = root
+            if env["FAL_KEY"]?.isEmpty != false {
+                // The paired phone submits jobs to this same Mac-owned renderer.
+                let savedKey: String? = await Task.detached {
+                    let lookup = Process()
+                    lookup.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+                    lookup.arguments = ["find-generic-password", "-s", "ai.cut36.fal", "-a", "Cut36", "-w"]
+                    let output = Pipe()
+                    lookup.standardOutput = output
+                    lookup.standardError = FileHandle.nullDevice
+                    do { try lookup.run() } catch { return nil }
+                    let data = output.fileHandleForReading.readDataToEndOfFile()
+                    lookup.waitUntilExit()
+                    guard lookup.terminationStatus == 0 else { return nil }
+                    return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                }.value
+                env["FAL_KEY"] = savedKey
+            }
+            keySet = env["FAL_KEY"]?.isEmpty == false
             child.environment = env
             let input = Pipe()
             child.standardInput = input
