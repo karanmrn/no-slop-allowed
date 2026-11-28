@@ -1,13 +1,14 @@
-"""Generate one portrait frame with fal's synchronous FLUX.1 schnell endpoint."""
+"""Generate one portrait frame with fal's queued FLUX.1 schnell endpoint."""
 
 import hashlib
-import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
+
+from .fal_queue import queue_json
 
 
 MODEL = "fal-ai/flux/schnell"
@@ -32,7 +33,7 @@ def generate(prompt: str, destination: Path, seed: int) -> dict:
     key = os.environ.get("FAL_KEY", "").strip()
     if not key:
         raise RuntimeError("Set FAL_KEY in the process environment to generate frames.")
-    if not prompt.strip():
+    if not prompt.strip() or key in prompt:
         raise ValueError("A frame prompt is required.")
     destination = Path(destination)
     formats = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg"}
@@ -48,15 +49,8 @@ def generate(prompt: str, destination: Path, seed: int) -> dict:
         "num_images": 1,
         "output_format": output_format,
     }
-    request = Request(
-        f"https://fal.run/{MODEL}",
-        data=json.dumps(args).encode(),
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
-    request.add_unredirected_header("Authorization", f"Key {key}")
-    raw = _fetch(request, 1_000_000, 120, "fal inference")
+    result = queue_json(MODEL, args)
     try:
-        result = json.loads(raw)
         image_url = result["images"][0]["url"]
         if not isinstance(image_url, str) or urlsplit(image_url).scheme != "https":
             raise ValueError
@@ -79,7 +73,7 @@ def generate(prompt: str, destination: Path, seed: int) -> dict:
             temporary.unlink(missing_ok=True)
     return {
         "model": MODEL,
-        "tool": "fal.run",
+        "tool": "queue.fal.run",
         "arguments": args,
         "result": {
             "filename": destination.name,

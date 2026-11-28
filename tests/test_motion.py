@@ -17,17 +17,14 @@ class HeroMotionTests(unittest.TestCase):
             image.write_bytes(b"\xff\xd8\xffsource fixture")
             subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=96x128:d=0.25",
                             "-c:v", "libx264", str(sample)], check=True)
-            def transfer(url, path, deadline, limit, payload=None, key=None):
-                if payload:
-                    data = json.loads(payload.read_text())
-                    self.assertTrue(data["image_url"].startswith("data:image/jpeg;base64,"))
-                    self.assertEqual(url, "https://fal.run/" + motion.MODEL)
-                    self.assertEqual(key, "mock-key")
-                    path.write_text(json.dumps({"video": {"url": "https://fal.media/movie?signature=secret"}}))
-                else:
-                    self.assertIsNone(key)
-                    path.write_bytes(sample.read_bytes())
-            with patch.dict(os.environ, FAL_KEY="mock-key"), patch.object(motion, "_transfer", transfer):
+            def infer(endpoint, data, **options):
+                self.assertTrue(data["image_url"].startswith("data:image/jpeg;base64,"))
+                self.assertEqual(endpoint, motion.MODEL)
+                return {"video": {"url": "https://fal.media/movie?signature=secret"}}
+
+            def transfer(url, path, deadline, limit):
+                path.write_bytes(sample.read_bytes())
+            with patch.dict(os.environ, FAL_KEY="mock-key"), patch.object(motion, "_transfer", transfer), patch.object(motion, "queue_json", infer):
                 receipt = motion.animate(image, "A gentle tilt", destination)
                 serialized = json.dumps(receipt)
                 for private in ("data:", "mock-key", "signature", "secret"):

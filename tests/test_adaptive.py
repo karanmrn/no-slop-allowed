@@ -24,11 +24,12 @@ class AdaptiveTests(unittest.TestCase):
 
     def invoke(self, data):
         with patch.dict('os.environ', {'FAL_KEY': 'test-credential'}), patch.object(
-            adaptive, '_fetch', return_value=json.dumps(data).encode()
+            adaptive, 'queue_json', return_value=data
         ) as fetch:
             plan, receipt = adaptive.choose(self.brief, 59)
-        request = fetch.call_args.args[0]
-        self.assertEqual(receipt['arguments'], json.loads(request.data))
+        endpoint, arguments = fetch.call_args.args
+        self.assertEqual(endpoint, adaptive.ENDPOINT)
+        self.assertEqual(receipt['arguments'], arguments)
         self.assertNotIn('test-credential', json.dumps(receipt))
         return plan, receipt
 
@@ -63,6 +64,6 @@ class AdaptiveTests(unittest.TestCase):
 
     def test_transport_failure(self):
         with patch.dict('os.environ', {'FAL_KEY': 'test-credential'}), patch.object(
-            adaptive, '_fetch', side_effect=RuntimeError('fal creative direction failed (HTTP 503).')
+            adaptive, 'queue_json', side_effect=RuntimeError('fal creative direction failed (HTTP 503).')
         ), self.assertRaisesRegex(RuntimeError, '503'):
             adaptive.choose(self.brief, 4)
