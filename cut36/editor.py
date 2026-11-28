@@ -148,28 +148,41 @@ def _overlay(copy, path, edit, credit=None):
     layer.save(path)
 
 
-def render(plan: dict, images: list[Path], destination: Path) -> dict:
-    """Encode three concept-directed beats and atomically publish the verified MP4."""
+def render(plan: dict, images: list[Path], destination: Path, *,
+           motion_clips: dict[int, Path] | None = None) -> dict:
+    """Encode three beats. Optional zero-based shot indices substitute generated clips."""
     concept = plan.get("selected_concept")
     profile = plan.get("edit_profile", concept)
     edit = EDITS.get(profile, DEFAULT_EDIT)
     beats = plan["beats"]
     if len(beats) != 3 or len(images) != 3:
         raise ValueError("Expected exactly three beats and three images")
+    motion_clips = {} if motion_clips is None else motion_clips
+    if any(type(index) is not int or index not in range(len(beats)) for index in motion_clips):
+        raise ValueError("Motion clip indices must be integers from 0 to 2")
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         work = Path(tmp)
         for i, (beat, source) in enumerate(zip(beats, images)):
-            with Image.open(source) as image:
-                cropped = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGB"),
-                                       (1440, 2560), method=Image.Resampling.LANCZOS)
-                cropped.save(work / "scene.jpg", quality=95)
+            if i in motion_clips:
+                clip = Path(motion_clips[i]).resolve(strict=True)
+                inputs = ["-stream_loop", "-1", "-i", str(clip)]
+                framing = (f"fps={FPS},scale=w='max(2,round(ih*dar/2)*2)':h=ih,setsar=1,"
+                           f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
+                           f"crop={WIDTH}:{HEIGHT},setsar=1")
+            else:
+                with Image.open(source) as image:
+                    cropped = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGB"),
+                                           (1440, 2560), method=Image.Resampling.LANCZOS)
+                    cropped.save(work / "scene.jpg", quality=95)
+                inputs = ["-i", "scene.jpg"]
+                framing = _motion(edit.movement[i], edit.frames[i])
             _overlay(beat["copy"], work / "caption.png", edit, plan.get("title") if i == 2 else None)
-            motion = _motion(edit.movement[i], edit.frames[i])
             subprocess.run([
-                "ffmpeg", "-loglevel", "error", "-i", "scene.jpg", "-i", "caption.png",
-                "-filter_complex", f"[0:v]{motion}[bg];[bg][1:v]overlay,format=yuv420p",
+                "ffmpeg", "-nostdin", "-loglevel", "error", *inputs, "-i", "caption.png",
+                "-filter_complex", f"[0:v:0]{framing}[bg];[bg][1:v]overlay,format=yuv420p[out]",
+                "-map", "[out]", "-frames:v", str(edit.frames[i]), "-an",
                 "-c:v", "libx264", "-preset", "veryfast", f"{i}.mp4"
             ], cwd=work, check=True)
         (work / "clips.txt").write_text("".join(f"file '{i}.mp4'\n" for i in range(3)))
@@ -184,7 +197,11 @@ def render(plan: dict, images: list[Path], destination: Path) -> dict:
         report = inspect_video(output, timestamps=midpoints)
         report["edit"] = {"selected_concept": concept, "treatment": edit.name,
                           "scene_seconds": [frames / FPS for frames in edit.frames],
-                          "movement": list(edit.movement), "alignment": edit.alignment,
+                          "movement": ["source motion" if i in motion_clips else name
+                                       for i, name in enumerate(edit.movement)],
+                          "motion_clips": [{"shot": i + 1, "filename": Path(motion_clips[i]).name}
+                                           for i in sorted(motion_clips)],
+                          "alignment": edit.alignment,
                           "typeface": edit.face, "accent": edit.accent,
                           "sound": edit.score, "tempo_bpm": edit.tempo}
         output.replace(destination)
