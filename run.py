@@ -8,7 +8,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import critic, director, editor, provider, signals
+from cut36 import critic, director, editor, provider, signals, soundtrack
 
 
 def now():
@@ -20,6 +20,7 @@ def main():
     parser.add_argument("brief", type=Path)
     parser.add_argument("--output", type=Path, default=Path("outputs"))
     parser.add_argument("--signals", type=Path, help="Optional reference and audience evidence JSON")
+    parser.add_argument("--music-file", type=Path, help="Replace the score with a local audio file")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
     brief = args.brief.read_text().strip()
@@ -47,6 +48,8 @@ def main():
     checkpoint()
     try:
         start = time.monotonic()
+        if args.music_file:
+            soundtrack.validate(args.music_file)
         plan = director.plan(brief, seed)
         step("Choose creative direction", start, {"brief": brief, "seed": seed}, plan)
         if args.signals:
@@ -98,6 +101,10 @@ def main():
         details = editor.render(plan, images, movie)
         step("Edit selected sequence", start, {"images": list(map(str, images))}, details)
         start = time.monotonic()
+        if args.music_file:
+            receipt = soundtrack.replace(movie, args.music_file)
+            step("Apply supplied soundtrack", start, {"source": args.music_file.name}, receipt)
+            start = time.monotonic()
         inspection = editor.inspect_video(movie)
         step("Inspect finished export", start, {"video": str(movie)}, inspection)
         trace.update(output_video=str(movie), status="complete")
