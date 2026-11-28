@@ -1,5 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
+!include "x64.nsh"
+!include "WinVer.nsh"
 
 Name "Cut36"
 OutFile "dist/Cut36-Windows-x64.exe"
@@ -25,12 +27,24 @@ VIAddVersionKey "LegalCopyright" "Cut36"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+Function .onInit
+  ${IfNot} ${RunningX64}
+    MessageBox MB_ICONSTOP "Cut36 requires a 64-bit version of Windows."
+    Abort
+  ${EndIf}
+  ${IfNot} ${AtLeastWin10}
+    MessageBox MB_ICONSTOP "Cut36 requires Windows 10 or newer."
+    Abort
+  ${EndIf}
+FunctionEnd
+
 Section "Studio"
   SetOutPath "$INSTDIR"
   File /r "stage\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\Cut36"
   CreateShortcut "$SMPROGRAMS\Cut36\Cut36.lnk" "$INSTDIR\Cut36.exe"
+  CreateShortcut "$SMPROGRAMS\Cut36\Cut36 settings.lnk" "$INSTDIR\Cut36.exe" "--settings"
   WriteRegStr HKCU "Software\Cut36\Install" "Path" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Cut36" "DisplayName" "Cut36"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Cut36" "DisplayVersion" "0.3.0"
@@ -39,6 +53,7 @@ SectionEnd
 
 Section "Uninstall"
   Delete "$SMPROGRAMS\Cut36\Cut36.lnk"
+  Delete "$SMPROGRAMS\Cut36\Cut36 settings.lnk"
   RMDir "$SMPROGRAMS\Cut36"
   DeleteRegKey HKCU "Software\Cut36\Install"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Cut36"

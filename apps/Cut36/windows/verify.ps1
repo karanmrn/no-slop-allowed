@@ -12,5 +12,5 @@ $env:PATH = "$target/media;$env:PATH"
 if ($LASTEXITCODE) { throw 'Bundled Python import failed' }
 & "$target/media/ffmpeg.exe" -version | Select-Object -First 2
 & "$target/media/ffprobe.exe" -version | Select-Object -First 2
-& "$target/runtime/python.exe" "$PSScriptRoot/smoke.py" "$env:RUNNER_TEMP"
+& "$target/runtime/python.exe" "$PSScriptRoot/smoke.py" "$target"
 if ($LASTEXITCODE) { throw 'Bundled render smoke check failed' }

@@ -69,7 +69,7 @@ def main():
     compiler = (str(Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe")
                 if os.name == "nt" else "mcs")
     subprocess.run([compiler, "-nologo", "-target:winexe", "-platform:x64", "-optimize+",
-                    "-win32icon:" + str(HERE / "Cut36.ico"), "-reference:System.Drawing.dll", "-reference:System.Windows.Forms.dll",
+                    "-win32icon:" + str(HERE / "Cut36.ico"), "-reference:System.Drawing.dll", "-reference:System.Security.dll", "-reference:System.Windows.Forms.dll",
                     "-out:" + str(stage / "Cut36.exe"), str(HERE / "Launcher.cs")], check=True)
     nsis = shutil.which("makensis")
     if not nsis and os.name == "nt":

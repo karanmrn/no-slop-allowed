@@ -1,6 +1,8 @@
 """Run the bundled studio on a stable loopback origin, with per-user films."""
 import os
 from pathlib import Path
+import sys
+import threading
 
 from studio import StudioServer
 
@@ -22,6 +24,18 @@ except OSError:
     if not port:
         raise
     server = StudioServer(root / "studio" / "run.py", jobs, port=0)
+
+
+def receive_key():
+    for line in sys.stdin:
+        key = line.strip()
+        if key:
+            os.environ["FAL_KEY"] = key
+        else:
+            os.environ.pop("FAL_KEY", None)
+
+
+threading.Thread(target=receive_key, daemon=True).start()
 with server:
     port_file.write_text(str(server.server_port), encoding="ascii")
     print(server.origin, flush=True)

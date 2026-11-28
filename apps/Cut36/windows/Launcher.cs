@@ -3,6 +3,9 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -13,12 +16,18 @@ internal sealed class Launcher : Form
     private readonly TextBox key = new TextBox();
     private readonly Label status = new Label();
     private readonly Button start = new Button();
+    private static readonly string KeyPath = Path.Combine(Data, "fal-key.dpapi");
+    private readonly NotifyIcon tray = new NotifyIcon();
+    private readonly EventWaitHandle settingsEvent;
+    private readonly RegisteredWaitHandle settingsWait;
+    private bool settingsRequested;
     private Process server;
     private Process browser;
 
-    private Launcher()
+    private Launcher(bool showSettings)
     {
-        Text = "Cut36";
+        Text = "Cut36 · Settings";
+        settingsRequested = showSettings;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         ClientSize = new Size(506, 320);
         MinimumSize = MaximumSize = Size;
@@ -30,7 +39,7 @@ internal sealed class Launcher : Form
         Font = new Font("Segoe UI", 10);
         Label heading = LabelAt("Cut36", 24, 20, 420, 48);
         heading.Font = new Font("Segoe UI", 29, FontStyle.Bold);
-        LabelAt("Turn a product brief into a finished film.", 27, 79, 450, 28);
+        LabelAt("Connect your account to generate films.", 27, 79, 450, 28);
         LabelAt("fal API key", 28, 127, 450, 23);
         key.SetBounds(28, 153, 450, 27);
         key.UseSystemPasswordChar = true;
@@ -38,20 +47,57 @@ internal sealed class Launcher : Form
         Controls.Add(key);
         status.SetBounds(28, 187, 450, 48);
         status.ForeColor = Color.FromArgb(192, 196, 186);
-        status.Text = String.IsNullOrEmpty(Environment.GetEnvironmentVariable("FAL_KEY"))
-            ? "Enter your key to generate. You can also explore the studio first."
-            : "Your environment key is ready. Enter a different key only to override it.";
+        status.Text = "Your key is encrypted for this Windows account.";
         Controls.Add(status);
-        start.Text = "Open studio";
+        start.Text = "Save API key";
         start.FlatStyle = FlatStyle.Flat;
         start.FlatAppearance.BorderSize = 0;
         start.BackColor = Color.FromArgb(217, 244, 128);
         start.ForeColor = Color.FromArgb(23, 28, 21);
         start.SetBounds(28, 244, 163, 43);
-        start.Click += async delegate { await LaunchStudio(); };
+        start.Click += delegate { SaveKey(); };
         Controls.Add(start);
+        var forget = new Button();
+        forget.Text = "Forget saved key";
+        forget.FlatStyle = FlatStyle.Flat;
+        forget.SetBounds(207, 244, 148, 43);
+        forget.Click += delegate {
+            try {
+                File.Delete(KeyPath);
+                if (server != null && !server.HasExited) { server.StandardInput.WriteLine(""); server.StandardInput.Flush(); }
+                key.Clear();
+                status.Text = "The saved key has been removed from this PC.";
+            } catch (IOException e) { status.Text = e.Message; }
+        };
+        Controls.Add(forget);
         AcceptButton = start;
-        FormClosing += delegate { StopServer(); };
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("API key settings", null, delegate { ShowSettings(); });
+        menu.Items.Add("Open films folder", null, delegate {
+            var folder = Path.Combine(Data, "Films");
+            Directory.CreateDirectory(folder);
+            Process.Start("explorer.exe", "\"" + folder + "\"");
+        });
+        menu.Items.Add("Quit Cut36", null, delegate { ExitStudio(); });
+        tray.Icon = Icon;
+        tray.Text = "Cut36 studio";
+        tray.ContextMenuStrip = menu;
+        tray.DoubleClick += delegate { ShowSettings(); };
+        tray.Visible = true;
+        settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Cut36-Film-Studio-Settings");
+        settingsWait = ThreadPool.RegisterWaitForSingleObject(settingsEvent,
+            delegate { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(ShowSettings)); }, null, -1, false);
+        WindowState = FormWindowState.Minimized;
+        ShowInTaskbar = false;
+        Shown += async delegate {
+            Hide();
+            await LaunchStudio();
+        };
+        FormClosing += delegate(object sender, FormClosingEventArgs e) {
+            if (tray.Visible && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); }
+            else { StopServer(); }
+        };
+        FormClosed += delegate { settingsWait.Unregister(null); settingsEvent.Dispose(); tray.Dispose(); };
     }
 
     private Label LabelAt(string text, int x, int y, int width, int height)
@@ -63,6 +109,46 @@ internal sealed class Launcher : Form
         return label;
     }
 
+    private static string StoredKey()
+    {
+        if (!File.Exists(KeyPath)) return Environment.GetEnvironmentVariable("FAL_KEY");
+        try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(KeyPath), null, DataProtectionScope.CurrentUser)); }
+        catch (CryptographicException) { return Environment.GetEnvironmentVariable("FAL_KEY"); }
+        catch (IOException) { return Environment.GetEnvironmentVariable("FAL_KEY"); }
+    }
+
+    private void ShowSettings()
+    {
+        Show();
+        ShowInTaskbar = true;
+        WindowState = FormWindowState.Normal;
+        Activate();
+        key.Focus();
+    }
+
+    private void SaveKey()
+    {
+        string value = key.Text.Trim();
+        if (value.Length == 0) { status.Text = "Enter your fal API key."; return; }
+        try
+        {
+            Directory.CreateDirectory(Data);
+            byte[] protectedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(value), null, DataProtectionScope.CurrentUser);
+            File.WriteAllBytes(KeyPath, protectedBytes);
+            if (server != null && !server.HasExited) { server.StandardInput.WriteLine(value); server.StandardInput.Flush(); }
+            key.Clear();
+            status.Text = "Saved. Your next studio render will use this key.";
+            Hide();
+        }
+        catch (Exception e) { status.Text = "Could not save your key. " + e.Message; }
+    }
+
+    private void ExitStudio()
+    {
+        tray.Visible = false;
+        Close();
+    }
+
     private static Process StartServer(string secret)
     {
         var info = new ProcessStartInfo(Path.Combine(Root, "runtime", "python.exe"), "-u \"" + Path.Combine(Root, "host.py") + "\"");
@@ -70,6 +156,7 @@ internal sealed class Launcher : Form
         info.UseShellExecute = false;
         info.CreateNoWindow = true;
         info.RedirectStandardOutput = true;
+        info.RedirectStandardInput = true;
         info.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
         if (!String.IsNullOrWhiteSpace(secret)) info.EnvironmentVariables["FAL_KEY"] = secret.Trim();
         return Process.Start(info);
@@ -96,11 +183,9 @@ internal sealed class Launcher : Form
 
     private async Task LaunchStudio()
     {
-        start.Enabled = false;
-        status.Text = "Opening your local studio...";
         try
         {
-            server = StartServer(key.Text);
+            server = StartServer(StoredKey());
             key.Clear();
             Uri uri = await Ready(server);
             DrainOutput(server.StandardOutput);
@@ -113,22 +198,23 @@ internal sealed class Launcher : Form
                 info.UseShellExecute = false;
                 info.EnvironmentVariables.Remove("FAL_KEY");
                 browser = Process.Start(info);
-                status.Text = "Studio is running. Closing Cut36 ends this session.";
-                WindowState = FormWindowState.Minimized;
+                if (settingsRequested) ShowSettings();
+                else if (String.IsNullOrEmpty(StoredKey()))
+                    tray.ShowBalloonTip(4500, "Cut36", "Play the sample now. Add your fal key from Cut36 settings in Start.", ToolTipIcon.Info);
                 await Task.Run(() => browser.WaitForExit());
-                if (!IsDisposed) Close();
+                if (!IsDisposed) ExitStudio();
             }
             else
             {
                 Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-                status.Text = "Studio is open in your default browser. Keep this window open while making films.";
+                if (settingsRequested) ShowSettings();
             }
         }
         catch (Exception e)
         {
             StopServer();
             status.Text = e.Message;
-            start.Enabled = true;
+            ShowSettings();
         }
     }
 
@@ -176,10 +262,13 @@ internal sealed class Launcher : Form
         {
             if (!first)
             {
-                MessageBox.Show("Cut36 is already open. Select its studio window from the taskbar.", "Cut36");
+                try {
+                    using (var open = EventWaitHandle.OpenExisting(@"Local\Cut36-Film-Studio-Settings")) { open.Set(); }
+                } catch (WaitHandleCannotBeOpenedException) { }
+
                 return 0;
             }
-            Application.Run(new Launcher());
+            Application.Run(new Launcher(args.Length != 0 && args[0] == "--settings"));
         }
         return 0;
     }
