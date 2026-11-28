@@ -11,3 +11,5 @@ dist/
 build/
 *.log
 *.tmp
+
+outputs/.studio/
