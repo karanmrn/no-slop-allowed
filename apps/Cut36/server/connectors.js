@@ -68,7 +68,9 @@ export function saveSettings(patch) {
 export async function connectorStates() {
   const det = await detectConnectors();
   const s = loadSettings();
-  return CONNECTOR_DEFS.map((d) => ({ ...d, name: det[d.id].name || d.name, installed: det[d.id].installed, version: det[d.id].version, hint: det[d.id].hint || null, enabled: !!det[d.id].installed && (d.core ? true : !!s.connectors[d.id]) }));
+  // Unattended runs (the brief runner) may use every installed tool: nobody is there to ask.
+  const all = process.env.CUT36_UNATTENDED === '1';
+  return CONNECTOR_DEFS.map((d) => ({ ...d, name: det[d.id].name || d.name, installed: det[d.id].installed, version: det[d.id].version, hint: det[d.id].hint || null, enabled: !!det[d.id].installed && (d.core || all ? true : !!s.connectors[d.id]) }));
 }
 export async function isEnabled(id) { return (await connectorStates()).find((c) => c.id === id)?.enabled || false; }
 export function setConnector(id, enabled) { return saveSettings({ connectors: { [id]: !!enabled } }); }

@@ -60,6 +60,16 @@ export async function composeShot(shot, ctx) {
   let cur = 'b0', n = 0, audioLabel = null;
 
   for (const layer of shot.layers || []) {
+    // sound-only layer (a voiceover): contributes the shot's audio, no picture
+    if (layer.type === 'audio') {
+      const am = await probe(layer.src).catch(() => null);
+      if (!audioLabel && am?.hasAudio && (layer.in || 0) < am.duration - 0.05) {
+        const ai = add(['-ss', (layer.in || 0).toFixed(3), '-t', (D + 0.25).toFixed(3), '-i', layer.src]);
+        fc.push(`[${ai}:a]aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,apad,atrim=duration=${D.toFixed(3)},volume=${layer.volume ?? 1}[aout]`);
+        audioLabel = 'aout';
+      }
+      continue;
+    }
     const r = toPx(layer.rect, W, H);
     const full = r.x === 0 && r.y === 0 && r.w === W && r.h === H;
     let label = `l${n}`; let chain = ''; let idx = -1;
@@ -91,7 +101,17 @@ export async function composeShot(shot, ctx) {
       if (!isImage && speed !== 1) parts.push(`setpts=PTS/${speed}`);
       parts.push(`fps=${fps}`);
       const [fx, fy] = layer.focus || [0.5, 0.4];
-      if (layer.fit === 'contain') parts.push(`scale=${r.w}:${r.h}:force_original_aspect_ratio=decrease:flags=lanczos`, `pad=${r.w}:${r.h}:(ow-iw)/2:(oh-ih)/2:color=black`);
+      let blurHead = null;
+      if (layer.fit === 'blur') {
+        // whole image visible, floating over a blurred, darkened copy of itself that fills the frame
+        const inset = layer.inset ?? 0.9;
+        fc.push(`[${idx}:v]fps=${fps},split[bs${n}][fs${n}]`);
+        fc.push(`[bs${n}]scale=${r.w}:${r.h}:force_original_aspect_ratio=increase:flags=bilinear,crop=${r.w}:${r.h},gblur=sigma=34,eq=brightness=-0.16:saturation=1.15[bb${n}]`);
+        fc.push(`[fs${n}]scale=${even(r.w * inset)}:${even(r.h * inset)}:force_original_aspect_ratio=decrease:flags=lanczos[ff${n}]`);
+        fc.push(`[bb${n}][ff${n}]overlay=(W-w)/2:(H-h)/2[bl${n}]`);
+        blurHead = `[bl${n}]`;
+        parts.length = 0;
+      } else if (layer.fit === 'contain') parts.push(`scale=${r.w}:${r.h}:force_original_aspect_ratio=decrease:flags=lanczos`, `pad=${r.w}:${r.h}:(ow-iw)/2:(oh-ih)/2:color=black`);
       else parts.push(`scale=${r.w}:${r.h}:force_original_aspect_ratio=increase:flags=lanczos`, `crop=${r.w}:${r.h}:(iw-ow)*${fx}:(ih-oh)*${fy}`);
       const zoom = layer.zoom || (isImage ? [1.0, 1.09] : null);
       if (zoom && (zoom[0] !== 1 || zoom[1] !== 1)) {
@@ -101,7 +121,7 @@ export async function composeShot(shot, ctx) {
         parts.push(`scale=w='trunc(${r.w}*${ze}/2)*2':h='trunc(${r.h}*${ze}/2)*2':eval=frame:flags=bilinear`, `crop=${r.w}:${r.h}:(iw-ow)*${fx}:(ih-oh)*${fy}`);
       }
       parts.push('setsar=1');
-      let head = `[${idx}:v]${parts.join(',')}`;
+      let head = `${blurHead || `[${idx}:v]`}${parts.join(',')}`;
       if (layer.look && L?.lookGraph) {
         try {
           const g = L.lookGraph(layer.look, { w: r.w, h: r.h, fps, intensity: 1, ...(layer.lookOpts || {}) });

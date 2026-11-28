@@ -14,6 +14,7 @@ export const FAL_MODELS = {
   imageEdit: process.env.CUT36_FAL_EDIT || 'fal-ai/nano-banana/edit',
   music: process.env.CUT36_FAL_MUSIC || 'elevenlabs/music/v2.5',
   sfx: process.env.CUT36_FAL_SFX || 'elevenlabs/sound-effects/v3',
+  tts: process.env.CUT36_FAL_TTS || 'fal-ai/elevenlabs/tts/turbo-v2.5',
 };
 
 let configured = false;
@@ -136,4 +137,28 @@ export async function genSfx(text, outFile, { seconds = 1.2, onStatus } = {}) {
   const r = await falRun(FAL_MODELS.sfx, { text, duration_seconds: seconds, prompt_influence: 0.5 }, { onStatus });
   await download(r.data.audio.url, outFile);
   return { file: outFile, requestId: r.requestId, model: FAL_MODELS.sfx, cached: r.cached, ms: r.ms };
+}
+
+
+/** Text → spoken voiceover with word timings. Returns { file, words: [{ text, start, end }] | null, duration }. */
+export async function genSpeech(text, outFile, { voice = 'Jessica', onStatus } = {}) {
+  const r = await falRun(FAL_MODELS.tts, { text, voice, timestamps: true, speed: 1.05, stability: 0.42 }, { onStatus, cost: COST.tts(text.length) + 0.01, what: 'a voiceover' });
+  await download(r.data.audio.url, outFile);
+  // ElevenLabs alignment: characters with start/end times (possibly in chunks) → words
+  let words = null;
+  try {
+    const chunks = [].concat(r.data.timestamps || []).filter(Boolean);
+    const chars = [], starts = [], ends = [];
+    for (const c of chunks) { const cc = c.characters || c.chars || []; const ss = c.character_start_times_seconds || c.start_times || []; const ee = c.character_end_times_seconds || c.end_times || []; for (let i = 0; i < cc.length; i++) { chars.push(cc[i]); starts.push(ss[i]); ends.push(ee[i]); } }
+    if (chars.length > 4) {
+      words = []; let cur = '', s0 = null, e0 = null;
+      for (let i = 0; i <= chars.length; i++) {
+        const ch = chars[i];
+        if (i === chars.length || /\s/.test(ch)) { if (cur) words.push({ text: cur, start: +Number(s0).toFixed(3), end: +Number(e0).toFixed(3) }); cur = ''; s0 = null; }
+        else { if (s0 == null) s0 = starts[i]; e0 = ends[i]; cur += ch; }
+      }
+      if (words.some((w) => !isFinite(w.start) || !isFinite(w.end))) words = null;
+    }
+  } catch { words = null; }
+  return { file: outFile, words, requestId: r.requestId, model: FAL_MODELS.tts, voice, cached: r.cached, ms: r.ms };
 }

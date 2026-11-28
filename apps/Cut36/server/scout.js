@@ -123,7 +123,7 @@ export async function fetchComments(ref, { max = 25 } = {}) {
 export async function readAudience(ref, comments) {
   if (!comments?.length) return null;
   const { data } = await chatJson({
-    model: MODELS.fast, maxTokens: 900, temperature: 0.2,
+    label: 'audience.read_comments', model: MODELS.fast, maxTokens: 900, temperature: 0.2,
     system: 'You read comments on a short video for an editor. Classify, do not summarise the topic. Sparse or generic comments should yield few or no findings.',
     user: `Video: "${ref.title}" by @${ref.creator}.\nComments (with like counts):\n${comments.map((c, i) => `${i + 1}. [${c.likes}] ${c.text}`).join('\n')}\n\nReturn JSON: { "sentiment": number 0..1 (share of comments that are positive about the video itself), "keywordReplies": number 0..1 (share that are just a keyword/emoji/tag reply), "findings": [ { "about": "hook|pacing|caption|reveal|music|visual-style|ending", "reaction": "positive|negative|confused", "evidence": "quote ≤ 12 words", "editNote": "what an editor should do with this, ≤ 16 words" } ] (max 3, only specific reactions to the edit) }`,
   });
@@ -137,7 +137,12 @@ const FIT_SYSTEM = `You are the scout on a short-form video crew. Your one job h
  * rank({ brief, intake, candidates }) → sorted [{ ref, fit, why, signal, score }]
  * Retrieval gates ranking: a poor construction fit cannot be rescued by big numbers.
  */
+const HISTORY = path.join(DATA_DIR, 'history.json');
+export function recentChoices() { return (readJson(HISTORY, []) || []).slice(-6); }
+export function rememberChoice(entry) { const h = readJson(HISTORY, []) || []; h.push({ ...entry, at: new Date().toISOString() }); writeJson(HISTORY, h.slice(-40)); }
+
 export async function rank({ brief, intake, candidates, hasFootage }) {
+  const recent = recentChoices().map((h) => h.ref);
   const lines = candidates.map((r) => {
     const a = r.analysis; const f = a?.format;
     return `- id: ${r.id} | "${r.title}" | ${r.duration ? Math.round(r.duration) + 's' : ''}\n  FORMAT: ${f?.name || '(unnamed)'} — ${f?.mechanic || a?.layout || r.essence || ''}${f?.serves?.length ? ` [carries: ${f.serves.join(', ')}; needs ${f.needs}]` : ''}\n  construction: ${a?.layout || ''} ${a?.grammar ? '— ' + a.grammar.slice(0, 300) : r.essence || r.description?.slice(0, 160) || ''}`;
@@ -145,7 +150,7 @@ export async function rank({ brief, intake, candidates, hasFootage }) {
   let fits = {};
   try {
     const { data } = await chatJson({
-      model: MODELS.fast, system: FIT_SYSTEM, maxTokens: 1400, temperature: 0.2,
+      label: 'scout.format_fit', model: MODELS.fast, system: FIT_SYSTEM, maxTokens: 1400, temperature: 0.2,
       user: `Brief: ${brief || '(none — the creator gave footage only and wants something striking made from it)'}\nEdit type wanted: ${intake?.editType || 'any'}${intake?.editType ? ` — its construction: ${EDIT_TYPE_MECHANICS[intake.editType]}` : ''}.\nCategory: ${intake?.format ? CATEGORIES[intake.format]?.label : 'any'}. Creator supplied footage: ${hasFootage ? 'yes' : 'no'}.${intake?.song ? ` Named song: ${intake.song}.` : ''}\n\nReferences:\n${lines}\n\nReturn JSON array, one entry per reference: [{ "id": "...", "fit": 0..1, "why": "≤ 22 words: name the format and say which mechanic transfers (or why it does not)" }]`,
     });
     for (const f of Array.isArray(data) ? data : data.results || []) fits[f.id] = f;
@@ -155,13 +160,24 @@ export async function rank({ brief, intake, candidates, hasFootage }) {
     const cat = r.analysis?.category || r.category;
     const catMatch = intake?.format ? (cat === intake.format ? 1 : (r.secondary || []).includes(intake.format) ? 0.6 : 0.25) : 0.6;
     // format identification = the analyst's format card (does it carry this edit type?) blended with the scout's judgement
-    const serves = r.analysis?.format?.serves || [];
-    const card = intake?.editType ? (serves.includes(intake.editType) ? 1 : serves.length ? 0.2 : catMatch) : catMatch;
+    const fmtCard = r.analysis?.format || {};
+    const serves = fmtCard.serves || [];
+    // a footage-less launch can be carried by any designed (motion) format as well
+    const et = intake?.editType;
+    const wanted = et ? (et === 'ugc' ? ['talking', 'ugc'] : [et, ...(!hasFootage && et === 'launch' ? ['hype', 'treatments'] : []), ...(!hasFootage && et === 'motion' ? ['launch'] : [])]) : [];
+    let card = wanted.length ? (serves.some((x) => wanted.includes(x)) ? 1 : serves.length ? 0.2 : catMatch) : catMatch;
+    if (intake?.format && cat === intake.format) card = Math.max(card, 0.8); // the team's own category label counts
     const judged = fits[r.id]?.fit;
     let fit = clamp(judged == null ? card : judged * 0.6 + card * 0.4, 0, 1);
+    // a format built around a person on camera cannot be transferred to a brief with no footage
+    const needsPerson = /talking|presenter/i.test(fmtCard.needs || '') || (/footage/i.test(fmtCard.needs || '') && /presenter|talking|speaker|founder/i.test(`${fmtCard.name} ${fmtCard.mechanic}`));
+    const blockedByFootage = !hasFootage && needsPerson && et !== 'ugc'; // a UGC film supplies the voice itself
+    if (blockedByFootage) fit *= 0.45;
     if (r.songMatch) fit = clamp(fit + 0.28, 0, 1);
+    if (recent.includes(r.id)) fit = clamp(fit - 0.07 * (recent.filter((x) => x === r.id).length), 0, 1); // keep successive films from reusing one format
     const score = round(fit * 0.75 + signal.score * 0.25, 3);
     if (r.songMatch) signal.notes.unshift('uses the track you named, so its cuts already sit on that sound');
+    if (blockedByFootage) signal.notes.unshift('built around a presenter on camera, which this brief does not supply');
     return { ref: r, fit: round(fit, 2), format: r.analysis?.format?.name || null, why: fits[r.id]?.why || (cat === intake?.format ? 'Same format as the brief.' : 'Different format from the brief.'), signal, score };
   });
   // Retrieval gates ranking: only references that genuinely are the format compete on signal.

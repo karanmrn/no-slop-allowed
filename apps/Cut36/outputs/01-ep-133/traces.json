@@ -1,0 +1,2835 @@
+{
+  "brief": "briefs/01-ep-133.md",
+  "output_video": "outputs/01-ep-133/final.mp4",
+  "started_at": "2026-11-28T13:41:32.049Z",
+  "finished_at": "2026-11-28T13:45:17.780Z",
+  "system": "Cut36",
+  "project": "p_4b2fa724",
+  "title": "EP-133 K.O. II Sampler Launch",
+  "status": "done",
+  "film": {
+    "type": "launch",
+    "category": "launch",
+    "duration_s": 14.27,
+    "versions": [
+      {
+        "v": 1,
+        "note": "First cut",
+        "changed": []
+      },
+      {
+        "v": 2,
+        "note": "Critic: Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, sitting on the orange block and filling the frame width from the first frame.",
+        "changed": [
+          "s1"
+        ]
+      }
+    ],
+    "chosen_version": 1,
+    "style": "acid"
+  },
+  "reference": {
+    "id": "DgILVdpAk7A",
+    "title": "Jishnu — ancient deity becomes futuristic",
+    "url": "https://www.instagram.com/reel/DgILVdpAk7A/",
+    "format": "Centred-lock palette escalation"
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "start": 0,
+      "dur": 0.673,
+      "beat": "hook",
+      "label": "Hard one-word hook",
+      "why": "A single bold word on an accent block reads with sound off and sets the punch.",
+      "engines": [
+        "motion"
+      ]
+    },
+    {
+      "id": "s2",
+      "start": 0.673,
+      "dur": 0.651,
+      "beat": "setup",
+      "label": "Chassis wireframe",
+      "why": "Exposes the sampler as a slab of construction lines, a quick viewport glitch.",
+      "engines": [
+        "motion"
+      ]
+    },
+    {
+      "id": "s3",
+      "start": 1.324,
+      "dur": 0.65,
+      "beat": "reveal",
+      "label": "Fire-lit hero",
+      "why": "The real sampler appears cinematic and centred, lit by firelight.",
+      "engines": [
+        "ffmpeg"
+      ]
+    },
+    {
+      "id": "s4",
+      "start": 1.974,
+      "dur": 0.65,
+      "beat": "setup",
+      "label": "Pad close push",
+      "why": "A tighter push toward the pads raises the energy with sparks.",
+      "engines": [
+        "ffmpeg"
+      ]
+    },
+    {
+      "id": "s5",
+      "start": 2.624,
+      "dur": 1.95,
+      "beat": "turn",
+      "label": "Pad macro blur",
+      "why": "A blurred glowing macro resets attention before the first new world.",
+      "engines": [
+        "fal"
+      ]
+    },
+    {
+      "id": "s6",
+      "start": 4.574,
+      "dur": 1.951,
+      "beat": "proof",
+      "label": "Product in courtyard",
+      "why": "The locked, centred product enters a first world of neon and concrete.",
+      "engines": [
+        "fal"
+      ]
+    },
+    {
+      "id": "s7",
+      "start": 6.525,
+      "dur": 1.95,
+      "beat": "turn",
+      "label": "Wireframe grid",
+      "why": "Exposes the construction and resets attention, mirroring the courtyard composition in line-drawn form.",
+      "engines": [
+        "blender"
+      ]
+    },
+    {
+      "id": "s8",
+      "start": 8.475,
+      "dur": 1.301,
+      "beat": "proof",
+      "label": "Real site capture",
+      "why": "Shows the real 2.5 update on the actual store page.",
+      "engines": [
+        "blender"
+      ]
+    },
+    {
+      "id": "s9",
+      "start": 9.776,
+      "dur": 0.65,
+      "beat": "turn",
+      "label": "FX 2.0 flash",
+      "why": "A hard typographic hit that names the punch-in effects.",
+      "engines": [
+        "motion"
+      ]
+    },
+    {
+      "id": "s10",
+      "start": 10.426,
+      "dur": 1.609,
+      "beat": "reveal",
+      "label": "Blue neon hero",
+      "why": "The world shifts from fire to electric blue while the product stays locked in place.",
+      "engines": [
+        "fal"
+      ]
+    },
+    {
+      "id": "s11",
+      "start": 12.035,
+      "dur": 0.341,
+      "beat": "turn",
+      "label": "Glitch product",
+      "why": "A 1-bit flash that resets the eye before the end card.",
+      "engines": [
+        "ffmpeg"
+      ]
+    },
+    {
+      "id": "s12",
+      "start": 12.376,
+      "dur": 1.859,
+      "beat": "end-card",
+      "label": "Name and store",
+      "why": "Lands the product name and sends the viewer to the store.",
+      "engines": [
+        "motion"
+      ]
+    }
+  ],
+  "timing": {
+    "transitions": [
+      {
+        "from": "intake",
+        "to": "scouting",
+        "ms": 20857
+      },
+      {
+        "from": "scouting",
+        "to": "pitching",
+        "ms": 5241
+      },
+      {
+        "from": "pitching",
+        "to": "planning",
+        "ms": 15065
+      },
+      {
+        "from": "planning",
+        "to": "producing",
+        "ms": 20025
+      },
+      {
+        "from": "producing",
+        "to": "assembling",
+        "ms": 148158
+      },
+      {
+        "from": "assembling",
+        "to": "critiquing",
+        "ms": 638
+      },
+      {
+        "from": "critiquing",
+        "to": "revising",
+        "ms": 10347
+      },
+      {
+        "from": "revising",
+        "to": "producing",
+        "ms": 1869
+      },
+      {
+        "from": "producing",
+        "to": "assembling",
+        "ms": 3
+      },
+      {
+        "from": "assembling",
+        "to": "done",
+        "ms": 2868
+      }
+    ],
+    "totalMs": 225072
+  },
+  "spend": {
+    "generation_usd_estimated": 0.774,
+    "reasoning_calls": 11
+  },
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "research.visit_site",
+      "model": null,
+      "inputs": {
+        "url": "https://teenage.engineering/products/ep-133"
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "browser.visit",
+          "arguments": {
+            "url": "https://teenage.engineering/products/ep-133",
+            "viewport": "phone 430x764 @2x"
+          },
+          "result": {
+            "title": "EP–133 K.O. II - teenage engineering"
+          },
+          "duration_ms": 4580
+        },
+        {
+          "tool": "http.download_images",
+          "arguments": {
+            "count": 4,
+            "from": "https://teenage.engineering/products/ep-133"
+          },
+          "result": {
+            "downloaded": 4
+          },
+          "duration_ms": 1137
+        }
+      ],
+      "outputs": {
+        "ok": true,
+        "blocked": false,
+        "url": "https://teenage.engineering/products/ep-133",
+        "title": "EP–133 K.O. II - teenage engineering",
+        "description": "EP–133 K.O. II is a portable sampler and sequencer with built-in microphone, speaker, and punch-in fx 2.0 for rapid beat making."
+      },
+      "duration_ms": 14710,
+      "started_at": "2026-11-28T13:41:32.051Z"
+    },
+    {
+      "id": "step-2",
+      "name": "director.intake",
+      "model": "anthropic/claude-haiku-5.5",
+      "inputs": {
+        "images": 1
+      },
+      "prompt": {
+        "system": "You are the creative director of Cut36, a crew that turns a brief and/or raw footage into a short vertical film by transferring the edit of a proven reference video. You are at intake: read what the creator gave you and decide what kind of film this is. Be decisive — creators want you to do the heavy lifting.\n\nEdit types:\n- \"treatments\": the creator's clip shown through a run of bold visual looks (pixelated, dithered, chrome…), one per beat, ending on a grid. THE DEFAULT when they give footage and little or no brief.\n- \"hype\": a beat-synced edit of their footage to a track (fast cuts, speed ramps, punches). Choose when a song, \"edit\", \"TikTok edit\" or hype energy is mentioned.\n- \"talking\": their footage is someone speaking to camera with something to say; add captions, punch-ins and proof on screen.\n- \"motion\": no usable footage; a designed motion-graphics piece that explains or expresses an idea.\n- \"launch\": introduces a product, place, brand or project — withhold, reveal, prove, end card. Works with or without footage.\n\nWrite like a director talking to a collaborator: plain, specific, no hype words.\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "Creator's brief: \"# Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\"\nAssets:\n- a1: image \"product-4.jpg\", 1024x1024 — product image (image from the page)\n- a2: image \"product-3.jpg\", 1024x1024 — product image (image from the page)\n- a3: image \"product-2.jpg\", 1024x1700 — product image (image from the page)\n- a4: image \"product-1.jpg\", 1024x1280 — product image (the page's share image)\n- a5: image \"site-phone-1.jpg\", 860x1528 — site capture (phone) (top of the page as seen on a phone)\n- a6: image \"site-phone-2.jpg\", 860x1528 — site capture (phone) (the page scrolled 1 screen down)\n- a7: image \"site-phone-3.jpg\", 860x1528 — site capture (phone) (the page scrolled 2 screens down)\n- a8: image \"site-desktop.jpg\", 1440x900 — site capture (desktop) (the home page on a laptop)\n\nThe attached image shows the collected image assets, each labelled with its id.\n\nThis is a PROMOTION BRIEF. It names what is being promoted (\"Teenage Engineering EP-133 K.O. II\") and gives no footage and no creative direction — you decide everything, and nobody will answer questions.\nChoose exactly ONE of three film types for it:\n- \"ugc\": creator-style. A first-person voiceover over handheld-feeling product b-roll with word captions. Right when a human voice sells it: food and drink, apps people live in, everyday objects.\n- \"launch\": a launch edit. Hard cuts on the beat, speed, flashes, the real product made cinematic, a 3D title, an end card. Right for brands with attitude, objects of desire, sport and culture.\n- \"motion\": motion graphics. Designed type, diagrams, interface captures and 3D that show how the thing works or why it matters. Right for software, tools, anything with a mechanism or workflow.\n\nFrom the product's own site — title: \"EP–133 K.O. II - teenage engineering\". Description: \"EP–133 K.O. II is a portable sampler and sequencer with built-in microphone, speaker, and punch-in fx 2.0 for rapid beat making.\". Headlines seen: (none). Brand colours read from the page: {\"bg\":\"#f9faf9\",\"fg\":\"#000000\",\"accent\":null}.\n\nReturn JSON:\n{\n \"title\": \"3-5 word project title, no quotes\",\n \"read\": \"one sentence: what you see in the material and/or what the brief asks for\",\n \"editType\": \"ugc\" | \"launch\" | \"motion\",\n \"typeReason\": \"≤ 20 words: why this type suits this product/material\",\n \"subject\": \"what the film is about, concretely\",\n \"objective\": \"what the viewer should feel or do after watching, ≤ 14 words\",\n \"tone\": \"2-4 words\",\n \"song\": null or \"track — artist\" if a specific song is named,\n \"targetSeconds\": integer 8-30 (shorter is better; 12-18 for most),\n \"musicPrompt\": \"instrumental music for a generator, ≤ 18 words: a specific genre, tempo and instruments that fit — never generic 'upbeat corporate'\",\n \"liveQueries\": [ 0-2 search queries to find live reference edits (e.g. \"poster boy 2hollis edit\"). Only when a song, trend or named format is mentioned; otherwise [] ],\n \"specific\": true if the brief already tells you the kind of edit; false if you are choosing for them,\n \"burnedInCaptions\": true if the frames already show captions/subtitles baked into the footage, else false,\n \"assets\": [ one entry per IMAGE asset shown: { \"id\": \"a1\", \"shows\": \"≤ 10 words: what the image actually shows\", \"usable\": true | false (false for cookie walls, error or login pages, blank, or irrelevant images), \"best_for\": \"hero product shot\" | \"product in use\" | \"interface capture\" | \"logo\" | \"texture\" | \"skip\" } ],\n \"form\": null,\n \"say\": \"1-2 sentences to the creator, first person: what you noticed and what you are going to make\"\n}"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"title\": \"EP-133 K.O. II Sampler Launch\", \"read\": \"The brief asks for a launch film for a portable hardware sampler; the attached assets are product photos of the EP-133 on an off-white field with orange accents, a phone capture of the site with a boxing-poster hero, and a desktop capture of the home page.\", \"editType\": \"launch\", \"typeReason\": \"A hardware object of desire with an attitude-driven boxing aesthetic suits a hard-cut, cinematic launch edit.\", \"subject\": \"The EP-133 K.O. II as a punchy, pocket-sized sampler: hero product shots, pad hits, the speaker and the punch-in effects, ending on the product and price.\", \"objective\": \"Viewer wants to own the sampler and visits the store.\", \"tone\": \"Bold, tactile, punchy\", \"song\": null, \"targetSeconds\": 14, \"musicPrompt\": \"Hard-hitting boom-bap instrumental, 92 BPM, chopped vinyl drums, sub bass, sampled horn stabs and crisp hi-hats\", \"liveQueries\": [], \"specific\": false, \"burnedInCaptions\": false, \"assets\": [{\"id\": \"a1\", \"shows\": \"Product image of the EP-133 hardware sampler\", \"usable\": true, \"best_for\": \"hero product shot\"}, {\"id\": \"a2\", \"shows\": \"Product image of the EP-133 hardware sampler\", \"usable\": true, \"best_for\": \"hero product shot\"}, {\"id\": \"a3\", \"shows\": \"Tall product image of the sampler on a light field\", \"usable\": true, \"best_for\": \"hero product shot\"}, {\"id\": \"a4\", \"shows\": \"Share image of the sampler product\", \"usable\": true, \"best_for\": \"hero product shot\"}, {\"id\": \"a5\", \"shows\": \"Phone capture of site top with boxing-poster K.O. II hero\", \"usable\": true, \"best_for\": \"logo\"}, {\"id\": \"a6\", \"shows\": \"Phone capture of product card with NO.1 CHAMPION and store button\", \"usable\": true, \"best_for\": \"interface capture\"}, {\"id\": \"a7\", \"shows\": \"Phone capture showing 2.5 UPDATE NOW badge and product close-up\", \"usable\": true, \"best_for\": \"interface capture\"}, {\"id\": \"a8\", \"shows\": \"Desktop capture of home page with product and NO.1 CHAMPION\", \"usable\": true, \"best_for\": \"interface capture\"}], \"form\": null, \"say\": \"I noticed the product photos are clean and the site's boxing-poster look gives the sampler real attitude. I'm going to make a hard-cut launch edit on the beat, using the hero shots and the 2.5 update badge to finish on the store call to action.\"}",
+        "usage": {
+          "prompt_tokens": 3151,
+          "completion_tokens": 894,
+          "cost_usd": 0.0007621
+        }
+      },
+      "duration_ms": 5674,
+      "started_at": "2026-11-28T13:41:52.901Z"
+    },
+    {
+      "id": "step-3",
+      "name": "scout.discover",
+      "model": null,
+      "inputs": {
+        "edit_type": "launch",
+        "has_footage": false,
+        "live": true,
+        "queries": []
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "pool": "curated library",
+        "live_found": 0,
+        "ranked": [
+          {
+            "id": "DgILVdpAk7A",
+            "title": "Jishnu — ancient deity becomes futuristic",
+            "format": "Centred-lock palette escalation",
+            "fit": 0.61,
+            "why": "Centred-lock escalation builds hype via world swaps; launch needs a clear first look and end card, not escalating renders.",
+            "signal": 0.615,
+            "signal_coverage": 0.5,
+            "signal_notes": [
+              "shares and reposts were not observable for this post"
+            ],
+            "metrics": {
+              "views": null,
+              "likes": 114635,
+              "comments": 767,
+              "shares": null,
+              "reposts": null,
+              "followers": null,
+              "observed": "2026-11-28"
+            },
+            "score": 0.611
+          },
+          {
+            "id": "Dfa0T6WpmEh",
+            "title": "cuca — Human Surplus Value / On Math",
+            "format": "Dated milestone timeline",
+            "fit": 0.67,
+            "why": "Wordless hero hook, slow holds and a payoff fit launch, but a dated timeline mechanic is different from introducing a product.",
+            "signal": 0.366,
+            "signal_coverage": 0.5,
+            "signal_notes": [
+              "shares and reposts were not observable for this post"
+            ],
+            "metrics": {
+              "views": null,
+              "likes": 9461,
+              "comments": 198,
+              "shares": null,
+              "reposts": null,
+              "followers": null,
+              "observed": "2026-11-28"
+            },
+            "score": 0.594
+          },
+          {
+            "id": "youtube-tZDmK9O3OjE",
+            "title": "Poster BOY 🌟\"GOJO\" 💫 [EDIT/AMV] 4K!",
+            "format": "Anime beat AMV",
+            "fit": 0.46,
+            "why": "Anime AMV beat edit; no product launch construction.",
+            "signal": 0.725,
+            "signal_coverage": 0.75,
+            "signal_notes": [
+              "57× more views than followers — the format carried it, not the audience",
+              "shares and reposts were not observable for this post"
+            ],
+            "metrics": {
+              "views": 80420,
+              "likes": 3591,
+              "comments": 320,
+              "shares": null,
+              "reposts": null,
+              "followers": 1420,
+              "observed": "2026-11-28"
+            },
+            "score": 0.526
+          },
+          {
+            "id": "youtube-qTURfsIrDrk",
+            "title": "\"Rats?\" | James Doakes Edit | poster boy - 2hollis #bayharborbutcher #ratatouille",
+            "format": "Cutaway reaction montage",
+            "fit": 0.46,
+            "why": "Cutaway reaction montage of film stills; wrong mechanic for a launch.",
+            "signal": 0.672,
+            "signal_coverage": 0.75,
+            "signal_notes": [
+              "171× more views than followers — the format carried it, not the audience",
+              "shares and reposts were not observable for this post"
+            ],
+            "metrics": {
+              "views": 5128,
+              "likes": 134,
+              "comments": 7,
+              "shares": null,
+              "reposts": null,
+              "followers": 30,
+              "observed": "2026-11-28"
+            },
+            "score": 0.513
+          },
+          {
+            "id": "DgNncIuxUZg",
+            "title": "engineeredwithin — how a drill works",
+            "format": "Question-led exploded reveal",
+            "fit": 0.41,
+            "why": "Question-led reveal opening an object part by part suits introducing a device, though it is an exploded 3D render, not footage.",
+            "signal": 0.617,
+            "signal_coverage": 0.5,
+            "signal_notes": [
+              "shares and reposts were not observable for this post"
+            ],
+            "metrics": {
+              "views": null,
+              "likes": 219495,
+              "comments": 589,
+              "shares": null,
+              "reposts": null,
+              "followers": null,
+              "observed": "2026-11-28"
+            },
+            "score": 0.462
+          },
+          {
+            "id": "DfpKmB5vGmW",
+            "title": "Gangadhar — twelve visual treatments",
+            "format": "Retro window treatment carousel",
+            "fit": 0.52,
+            "why": "Treatment carousel of effect stills; no product introduction or proof sequence.",
+            "signal": 0.266,
+            "signal_coverage": 0.5,
+            "signal_notes": [
+              "0.36 comments per like — reads as keyword replies to an offer, so comments are discounted",
+              "shares and reposts were not observable for this post"
+            ],
+            "metrics": {
+              "views": null,
+              "likes": 15531,
+              "comments": 5524,
+              "shares": null,
+              "reposts": null,
+              "followers": null,
+              "observed": "2026-11-28"
+            },
+            "score": 0.457
+          }
+        ]
+      },
+      "duration_ms": 4120,
+      "started_at": "2026-11-28T13:41:54.010Z"
+    },
+    {
+      "id": "step-4",
+      "name": "scout.format_fit",
+      "model": "anthropic/claude-haiku-5.5",
+      "inputs": {
+        "images": 0,
+        "within": "scout.discover"
+      },
+      "prompt": {
+        "system": "You are the scout on a short-form video crew. Your one job here is FORMAT IDENTIFICATION: which reference is an example of the format this brief needs. Judge each reference's CONSTRUCTION (its named format and mechanic) against the construction the wanted edit type requires. Topic similarity does not matter; mechanics do. A brief about a toothbrush fits a \"question-led cutaway\" edit about a drill. A brief asking for wild looks on a clip fits a \"treatment carousel\", not a talking-head tutorial, even if the clip shows a person talking. Score 0.9+ only when the reference IS that format; 0.5-0.7 when it could be bent to fit; below 0.4 when the mechanic is different. Popularity is scored separately — ignore it here.\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "Brief: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\n\nEdit type wanted: launch — its construction: introducing a product, place or project: a hook that withholds, a first clear look at the thing, proof it works, an end card.\nCategory: Launch film. Creator supplied footage: no.\n\nReferences:\n- id: DgILVdpAk7A | \"Jishnu — ancient deity becomes futuristic\" | 30s\n  FORMAT: Centred-lock palette escalation — One centred subject stays fixed in a vertical frame while the surrounding world swaps in escalating renders, with glitch wireframe cuts and blur or white-out resets marking each phase. [carries: treatments, hype; needs any footage]\n  construction: single centred figure, full-bleed vertical, symmetrical framing — A single deity figure stays centred in a 9:16 frame while the surrounding render escalates from a fire altar to a skeletal red guardian, a temple courtyard and finally a blue cyber-deity in a neon forest. Opening cuts are fast (0.3-0.8s), then settle into 1.5-2.8s holds as the world gets richer. Wir\n- id: DgDVK5gB_Ul | \"Michael Quoc Ly — anatomy animation skill\" | 43s\n  FORMAT: Proof-above presenter — Vertical frame splits into a dark upper evidence panel and a lower talking-head, with short captions at the seam and a full-frame presenter closing on a link card. [carries: talking, launch; needs talking footage]\n  construction: presenter lower half, animated evidence upper half, then full-frame presenter with link card — Vertical 9:16 frame split into a dark upper evidence panel and a lower talking-head presenter, with the presenter holding a lav mic and speaking straight to camera. The upper half swaps between a GitHub repo screen capture and isometric 3D-style animated machines (rocket engine, domino chain, ripple\n- id: DdXPWiAoBIK | \"Mala Studio — design a typeface\" | 16s\n  FORMAT: Presenter-to-specimen cascade — Open on a presenter, set the premise in a direct-to-camera beat, hold a single control's UI demo, then break into fast 0.5s specimen hits that end in a flexing application cascade. [carries: launch, talking; needs talking footage]\n  construction: full-bleed vertical; presenter intro, then full-frame UI and type specimens — Opens on a presenter shot with a giant orange-and-black blobby letter overlaid on his lower frame, then cuts to a direct-to-camera talking beat that sets up the premise. The middle is a held screen-style tool UI (about 4.4s on the character set, about 5.3s on the node editor), where the ooze/wobble \n- id: DfcmuumNza- | \"Gannon Breslin — format arbitrage\" | 147s\n  FORMAT: Proof-above presenter — Locked presenter in the lower half while an evidence panel above swaps illustrations, with long explanation holds broken by bursts of quick example cuts and yellow seam captions. [carries: talking, launch; needs talking footage]\n  construction: presenter lower half, evidence/slides upper half — A vertical split holds the whole video: the presenter sits in a locked medium shot in the lower ~55% and a white evidence panel fills the upper ~45%. The presenter's framing never changes, so the audience stays with the voice while the top panel swaps in tweets, scatter charts, example thumbnails, b\n- id: Dfa0T6WpmEh | \"cuca — Human Surplus Value / On Math\" | 132s\n  FORMAT: Dated milestone timeline — A single continuous generative world holds long slow shots while a centred date stamp and short caption swap as the timeline advances, ending on a payoff. [carries: motion, launch; needs nothing]\n  construction: full-bleed dark 3D world, centred date and caption block over the middle — Vertical frame filled by a dark, generative 3D-like world of purple voxel structures, spheres and red particle swarms. The opening is a wordless 3.5s hero image of a glo… [+5014 chars]"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "[{\"id\":\"DgILVdpAk7A\",\"fit\":0.35,\"why\":\"Centred-lock escalation builds hype via world swaps; launch needs a clear first look and end card, not escalating renders.\"},{\"id\":\"DgDVK5gB_Ul\",\"fit\":0.5,\"why\":\"Proof-above presenter shows evidence then closes on link card, but needs a talking presenter the brief lacks.\"},{\"id\":\"DdXPWiAoBIK\",\"fit\":0.7,\"why\":\"Hook, clear UI demo of a single control, then application cascade matches launch's look-and-proof structure; needs talking footage.\"},{\"id\":\"DfcmuumNza-\",\"fit\":0.4,\"why\":\"Long presenter explanation with evidence panel is explainer construction, not a launch reveal sequence.\"},{\"id\":\"Dfa0T6WpmEh\",\"fit\":0.45,\"why\":\"Wordless hero hook, slow holds and a payoff fit launch, but a dated timeline mechanic is different from introducing a product.\"},{\"id\":\"DfpKmB5vGmW\",\"fit\":0.2,\"why\":\"Treatment carousel of effect stills; no product introduction or proof sequence.\"},{\"id\":\"Df2136ZTtf3\",\"fit\":0.35,\"why\":\"Timeline-reveal shows an edit being built; mechanic is process demo, not a launch introduction.\"},{\"id\":\"DfsBbiwonsX\",\"fit\":0.6,\"why\":\"Presenter anchors pitch with evidence inserts then call to action, close to launch; needs talking footage.\"},{\"id\":\"DgH4GAaqd91\",\"fit\":0.3,\"why\":\"Wireframe metaphor relay is motion-only with no product reveal or proof beat.\"},{\"id\":\"DgNncIuxUZg\",\"fit\":0.55,\"why\":\"Question-led reveal opening an object part by part suits introducing a device, though it is an exploded 3D render, not footage.\"},{\"id\":\"youtube-U9WgFn0aUAs\",\"fit\":0.1,\"why\":\"Fandom beat edit of anime clips; no product introduction or proof.\"},{\"id\":\"youtube-qTURfsIrDrk\",\"fit\":0.1,\"why\":\"Cutaway reaction montage of film stills; wrong mechanic for a launch.\"},{\"id\":\"youtube-tZDmK9O3OjE\",\"fit\":0.1,\"why\":\"Anime AMV beat edit; no product launch construction.\"}]",
+        "usage": {
+          "prompt_tokens": 4078,
+          "completion_tokens": 804,
+          "cost_usd": 0.0008098
+        }
+      },
+      "duration_ms": 4109,
+      "started_at": "2026-11-28T13:41:58.124Z"
+    },
+    {
+      "id": "step-5",
+      "name": "analyst.reference_grammar",
+      "model": null,
+      "inputs": {
+        "reference": "DgILVdpAk7A",
+        "file": "references/reels/DgILVdpAk7A.mp4"
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "analyst.reference_grammar",
+          "arguments": {
+            "reference": "DgILVdpAk7A",
+            "file": "references/reels/DgILVdpAk7A.mp4"
+          },
+          "result": {
+            "format": {
+              "name": "Centred-lock palette escalation",
+              "mechanic": "One centred subject stays fixed in a vertical frame while the surrounding world swaps in escalating renders, with glitch wireframe cuts and blur or white-out resets marking each phase.",
+              "serves": [
+                "treatments",
+                "hype"
+              ],
+              "needs": "any footage"
+            },
+            "layout": "single centred figure, full-bleed vertical, symmetrical framing",
+            "pacing": {
+              "median": 1.355,
+              "shortest": 0.266,
+              "longest": 2.8,
+              "cutsPer10s": 7.6
+            },
+            "shot_count": 24,
+            "engine_mix": {
+              "blender": 10.34,
+              "fal": 19.21,
+              "ffmpeg": 0.77
+            },
+            "transferable": [
+              "Keep one subject centred in every frame so wildly different renders read as one transformation.",
+              "Cut in wireframe or threshold glitch frames between beauty renders to expose construction and reset attention.",
+              "Open with 0.3-0.8s cuts, then lengthen holds to about 2-3s as the imagery gets richer."
+            ]
+          }
+        }
+      ],
+      "outputs": {
+        "format": {
+          "name": "Centred-lock palette escalation",
+          "mechanic": "One centred subject stays fixed in a vertical frame while the surrounding world swaps in escalating renders, with glitch wireframe cuts and blur or white-out resets marking each phase.",
+          "serves": [
+            "treatments",
+            "hype"
+          ],
+          "needs": "any footage"
+        },
+        "layout": "single centred figure, full-bleed vertical, symmetrical framing",
+        "pacing": {
+          "median": 1.355,
+          "shortest": 0.266,
+          "longest": 2.8,
+          "cutsPer10s": 7.6
+        },
+        "shot_count": 24,
+        "engine_mix": {
+          "blender": 10.34,
+          "fal": 19.21,
+          "ffmpeg": 0.77
+        },
+        "transferable": [
+          "Keep one subject centred in every frame so wildly different renders read as one transformation.",
+          "Cut in wireframe or threshold glitch frames between beauty renders to expose construction and reset attention.",
+          "Open with 0.3-0.8s cuts, then lengthen holds to about 2-3s as the imagery gets richer."
+        ]
+      },
+      "duration_ms": 0,
+      "started_at": "2026-11-28T13:41:58.144Z"
+    },
+    {
+      "id": "step-6",
+      "name": "pitch.story",
+      "model": "anthropic/claude-haiku-5.5",
+      "inputs": {
+        "images": 0
+      },
+      "prompt": {
+        "system": "You are a treatment writer pitching ONE way to tell a story inside a fixed edit. You believe people share what makes them feel something about a person or place. Find the human tension in the brief and stage it. You never change the reference's structure — you decide what goes in it. Be concrete and visual; no adjectives like \"stunning\" or \"dynamic\".\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "Brief: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\nSubject: The EP-133 K.O. II as a punchy, pocket-sized sampler: hero product shots, pad hits, the speaker and the punch-in effects, ending on the product and price.. Tone: Bold, tactile, punchy. Edit type: Launch edit. Length ~14s.\nReference edit to transfer: \"Jishnu — ancient deity becomes futuristic\" — single centred figure, full-bleed vertical, symmetrical framing. A single deity figure stays centred in a 9:16 frame while the surrounding render escalates from a fire altar to a skeletal red guardian, a temple courtyard and finally a blue cyber-deity in a neon forest. Opening cuts are fast (0.3-0.8s), then settle into 1.5-2.8s holds as the world gets richer. Wireframe, mesh and black-and-white threshold frames interrupt the beauty renders like a viewport glitch, which exposes the 3D construction and works as a transition. A macro blur close-up (about 3s) and a white-out (about 20s) reset attention between phases. The colour shift from fire red and orange to electric blue, cyan and green marks the old-to-futuristic transformation. There is no text; the payoff is the final wide duel scene with a trident and lightning, held on a near-duplicate frame.\nIts slots: 1) 0.567s 3d · 2) 0.4s 3d · 3) 0.4s 3d · 4) 0.767s 3d · 5) 0.467s 3d · 6) 1.833s generated · 7) 2s 3d · 8) 1.933s 3d · 9) 1.534s 3d · 10) 0.4s 3d · 11) 1.734s 3d · 12) 0.4s generated · 13) 1.8s generated\n\nReturn JSON: { \"name\": \"2-3 word title for this approach\", \"logline\": \"one sentence, ≤ 24 words\", \"moves\": [ exactly 3 concrete choices, each ≤ 14 words: what the hook shows, what the middle does, how it ends ], \"styleKit\": one of noir|paper|acid|pixel|wire|dusk|pop }"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"name\":\"Pocket Pad Duel\",\"logline\":\"A single EP-133 stays centred while its pads, speaker and punch-in effects escalate from raw sampling to a glowing final chord.\",\"moves\":[\"Open on a fast 0.4s cut of the EP-133 centred in frame, then a pad strike sends a single square of light outward.\",\"Middle escalates through wireframe mesh flashes of the chassis, speaker pulses and punch-in effects, colour shifting from warm amber to electric cyan.\",\"Ends on a near-duplicate hero shot of the product held two seconds, with a macro blur then white-out revealing the price.\"],\"styleKit\":\"wire\"}",
+        "usage": {
+          "prompt_tokens": 973,
+          "completion_tokens": 221,
+          "cost_usd": 0.0002078
+        }
+      },
+      "duration_ms": 1730,
+      "started_at": "2026-11-28T13:41:59.916Z"
+    },
+    {
+      "id": "step-7",
+      "name": "pitch.spectacle",
+      "model": "anthropic/claude-haiku-5.5",
+      "inputs": {
+        "images": 0
+      },
+      "prompt": {
+        "system": "You are a treatment writer pitching ONE way to tell a story inside a fixed edit. You believe short video is won by escalation. Each beat must top the last; the reveal should feel earned and physical. You never change the reference's structure — you decide what goes in it. Be concrete and visual; no adjectives like \"stunning\" or \"dynamic\".\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "Brief: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\nSubject: The EP-133 K.O. II as a punchy, pocket-sized sampler: hero product shots, pad hits, the speaker and the punch-in effects, ending on the product and price.. Tone: Bold, tactile, punchy. Edit type: Launch edit. Length ~14s.\nReference edit to transfer: \"Jishnu — ancient deity becomes futuristic\" — single centred figure, full-bleed vertical, symmetrical framing. A single deity figure stays centred in a 9:16 frame while the surrounding render escalates from a fire altar to a skeletal red guardian, a temple courtyard and finally a blue cyber-deity in a neon forest. Opening cuts are fast (0.3-0.8s), then settle into 1.5-2.8s holds as the world gets richer. Wireframe, mesh and black-and-white threshold frames interrupt the beauty renders like a viewport glitch, which exposes the 3D construction and works as a transition. A macro blur close-up (about 3s) and a white-out (about 20s) reset attention between phases. The colour shift from fire red and orange to electric blue, cyan and green marks the old-to-futuristic transformation. There is no text; the payoff is the final wide duel scene with a trident and lightning, held on a near-duplicate frame.\nIts slots: 1) 0.567s 3d · 2) 0.4s 3d · 3) 0.4s 3d · 4) 0.767s 3d · 5) 0.467s 3d · 6) 1.833s generated · 7) 2s 3d · 8) 1.933s 3d · 9) 1.534s 3d · 10) 0.4s 3d · 11) 1.734s 3d · 12) 0.4s generated · 13) 1.8s generated\n\nReturn JSON: { \"name\": \"2-3 word title for this approach\", \"logline\": \"one sentence, ≤ 24 words\", \"moves\": [ exactly 3 concrete choices, each ≤ 14 words: what the hook shows, what the middle does, how it ends ], \"styleKit\": one of noir|paper|acid|pixel|wire|dusk|pop }"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"name\": \"Viewport Escalation Ladder\", \"logline\": \"The EP-133 K.O. II rises from fire-lit wireframe to a blue neon hero shot, each pad hit and speaker burst escalating until the final sampler duel.\", \"moves\": [\"Open on a 0.4s wireframe flash of the EP-133 chassis, cutting to the fire-red hero product beauty shot.\", \"Escalate through pad hits, speaker pulses and punch-in effect bursts, each hold lengthening as the product grows richer and cooler.\", \"End on a held near-duplicate hero frame: the EP-133 K.O. II under electric blue light, price and name settling in.\"], \"styleKit\": \"wire\"}",
+        "usage": {
+          "prompt_tokens": 974,
+          "completion_tokens": 235,
+          "cost_usd": 0.0002149
+        }
+      },
+      "duration_ms": 1995,
+      "started_at": "2026-11-28T13:42:00.182Z"
+    },
+    {
+      "id": "step-8",
+      "name": "fal.run",
+      "model": null,
+      "inputs": {
+        "endpoint": "elevenlabs/music/v2.5",
+        "input": {
+          "prompt": "Hard-hitting boom-bap instrumental, 92 BPM, chopped vinyl drums, sub bass, sampled horn stabs and crisp hi-hats",
+          "music_length_ms": 18000,
+          "force_instrumental": true,
+          "output_format": "mp3_44100_128"
+        }
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "fal.run",
+          "arguments": {
+            "endpoint": "elevenlabs/music/v2.5",
+            "input": {
+              "prompt": "Hard-hitting boom-bap instrumental, 92 BPM, chopped vinyl drums, sub bass, sampled horn stabs and crisp hi-hats",
+              "music_length_ms": 18000,
+              "force_instrumental": true,
+              "output_format": "mp3_44100_128"
+            }
+          },
+          "result": {
+            "request_id": "01a22264-2ad3-7fa3-a049-11dd9dcaf0ac",
+            "est_cost_usd": 0.18,
+            "output": {
+              "audio": {
+                "url": "https://v3b.fal.media/files/b/0ab44905/Qogjv09P90WOVYW7RHrHV_music_generated.mp3",
+                "content_type": "audio/mpeg",
+                "file_name": "music_generated.mp3",
+                "file_size": 288853
+              }
+            }
+          },
+          "duration_ms": 12611
+        }
+      ],
+      "outputs": {
+        "request_id": "01a22264-2ad3-7fa3-a049-11dd9dcaf0ac",
+        "est_cost_usd": 0.18,
+        "output": {
+          "audio": {
+            "url": "https://v3b.fal.media/files/b/0ab44905/Qogjv09P90WOVYW7RHrHV_music_generated.mp3",
+            "content_type": "audio/mpeg",
+            "file_name": "music_generated.mp3",
+            "file_size": 288853
+          }
+        }
+      },
+      "duration_ms": 12611,
+      "started_at": "2026-11-28T13:42:11.953Z"
+    },
+    {
+      "id": "step-9",
+      "name": "audio.beat_grid",
+      "model": null,
+      "inputs": {
+        "file": "runs/projects/p_4b2fa724/audio/music-d44ae6c20049a1ef.mp3"
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "audio.beat_grid",
+          "arguments": {
+            "file": "runs/projects/p_4b2fa724/audio/music-d44ae6c20049a1ef.mp3"
+          },
+          "result": {
+            "bpm": 92.3,
+            "beats": 28
+          }
+        }
+      ],
+      "outputs": {
+        "bpm": 92.3,
+        "beats": 28
+      },
+      "duration_ms": 0,
+      "started_at": "2026-11-28T13:42:13.213Z"
+    },
+    {
+      "id": "step-10",
+      "name": "director.outline",
+      "model": "anthropic/claude-sonnet-5.5",
+      "inputs": {
+        "images": 0
+      },
+      "prompt": {
+        "system": "You are the creative director of Cut36. You write the SHOT MAP: the reference's edit, slot for slot, telling a new story. You also choose a pitch and, for every shot, the software that should make it. The film must look designed and intentional — never like a template with words swapped in.\n\nHard rules:\n1. One shot per slot, in order. Never add, remove or retime slots — the durations are the reference's edit and are the point.\n2. Mirror what each reference slot DOES (presenter / proof / 3D object / title / end card), not what it is about.\n3. Choose the engine the slot needs. If the reference slot is 3D, use \"blender\". If it is designed 2D, use \"motion\". If it is real footage or a real still, use \"footage\". Use \"fal\" for imagery that must be generated or to put the REAL product in a scene. Do not downgrade a 3D slot to 2D to play safe. Every blender or fal shot must also carry an \"alt\": a motion-template version used only if that tool is unavailable.\n4. Text is short. Titles ≤ 4 words per line. Nothing a viewer cannot read in the slot's duration (≈ 3 words per second). No placeholder copy, no invented facts, prices, numbers or claims beyond the brief and the brand's own words.\n5. One style kit for the whole film. The first slot must work with sound off.\n6. Use only template ids and prop names from the catalogue. Use only asset ids that exist.\n7. At most 2 fal shots with \"motion\" (generated video is slow and costly); other fal shots are stills with a slow push.\n8. Never show a container you cannot fill with something real. No ui-window without a real capture asset, no chart or stat without numbers from the brief or the brand's own words, no tweet-card without real text, no skeleton or placeholder panels. If you have no real proof for a slot, use real imagery or one strong typographic beat.\n9. Never cover a speaker's face. A panel over a presenter goes in \"rect\": \"top\" with the presenter's base in \"rect\": \"bottom\"; \"card\" panels are only for shots with no face. Prefer footage, fal or blender for panels; 2D proof above a presenter is best done with the \"evidence-panel\" overlay.\n10. Do not caption footage that already has burned-in captions, and never put a title overlay and captions on the same shot.\n11. Budget (render time and money are real): at most 3 blender shots and at most 5 fal shots in a film. Spend them where they matter most — usually the hook, the reveal and one proof beat. Slots shorter than 0.7s are flashes: fill them with motion typography or a real still, never blender or fal.\n12. Image and video generators cannot spell. A fal prompt must never ask for signage, logos, labels, letters, UI text or any readable words — describe people, places, light and objects only, and put every word on screen with a motion overlay instead.\n13. A template can only show what its props describe. Do not label a wireframe sphere \"door\" — if the idea needs an object the template cannot make, change the idea or pick another engine.\n14. When real assets exist, the real thing must be on screen: at least a third of the shots show an actual product image or site capture (as footage, inside a blender phone/cards, in ui-window/evidence-panel, or via fal \"image\").\n\nHow to use real image assets:\n- \"footage\" with an image asset shows it whole, floating over a blurred fill, with a slow push — honest and clean.\n- \"fal\" with \"image\": \"<asset id>\" and NO prompt animates the real product photo as it is (needs \"motion\").\n- \"fal\" with \"image\": \"<asset id>\" AND a \"prompt\" places the real product in a new scene (the product is preserved; describe only the scene, hands, light, surface). Add \"motion\" to bring it to life.\n- \"fal\" with \"keep\": true (and no \"image\") holds the film's main generated subject locked in pose and position while the world around it changes — use it for a run of escalating worlds.\n- blender \"phone\" takes a phone site capture as \"screenImage\": \"asset:<id>\"; blender \"cards\" takes several as \"images\".\n\nRespond with a single JSON value onl… [+33 chars]",
+        "user": "BRIEF: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\nSubject: The EP-133 K.O. II as a punchy, pocket-sized sampler: hero product shots, pad hits, the speaker and the punch-in effects, ending on the product and price.. Tone: Bold, tactile, punchy. Objective: Viewer wants to own the sampler and visits the store..\nFILM TYPE — Launch edit. No voiceover: the track drives it and the slot edges are already on its beat. Open on a withheld detail or a hard one-word title, then hit fast: the real product made cinematic (fal with \"image\" and a bold scene prompt; two of them with \"motion\"), one or two world-building scenes (\"keep\": true holds the subject locked while the world escalates), a blender \"text3d\" for the name or a one-word claim on the biggest beat, kinetic-title words on the short flashes, \"flash\" transitions on the big hits, and an end-card. Every on-screen phrase ≤ 3 words. It should feel expensive, fast and inevitable.\n\nTHE BRAND, IN ITS OWN WORDS: \"EP–133 K.O. II - teenage engineering\" — EP–133 K.O. II is a portable sampler and sequencer with built-in microphone, speaker, and punch-in fx 2.0 for rapid beat making.\nColours read from the site: background #f9faf9, text #000000 — use them for \"palette\" if they make a strong film; otherwise keep the kit.\n\nASSETS (use \"asset:<id>\" as a prop value to place an image in a template, e.g. \"screenImage\": \"asset:a3\"):\n- a1: image 1024x1024 — product image: Product image of the EP-133 hardware sampler — best for: hero product shot\n- a2: image 1024x1024 — product image: Product image of the EP-133 hardware sampler — best for: hero product shot\n- a3: image 1024x1700 — product image: Tall product image of the sampler on a light field — best for: hero product shot\n- a4: image 1024x1280 — product image: Share image of the sampler product — best for: hero product shot\n- a5: image 860x1528 — site capture (phone): Phone capture of site top with boxing-poster K.O. II hero — best for: logo\n- a6: image 860x1528 — site capture (phone): Phone capture of product card with NO.1 CHAMPION and store button — best for: interface capture\n- a7: image 860x1528 — site capture (phone): Phone capture showing 2.5 UPDATE NOW badge and product close-up — best for: interface capture\n- a8: image 1440x900 — site capture (desktop): Desktop capture of home page with product and NO.1 CHAMPION — best for: interface capture\n\nREFERENCE: \"Jishnu — ancient deity becomes futuristic\" by @jishnuvwxyz — format: Centred-lock palette escalation\nConstruction: single centred figure, full-bleed vertical, symmetrical framing. A single deity figure stays centred in a 9:16 frame while the surrounding render escalates from a fire altar to a skeletal red guardian, a temple courtyard and finally a blue cyber-deity in a neon forest. Opening cuts are fast (0.3-0.8s), then settle into 1.5-2.8s holds as the world gets richer. Wireframe, mesh and black-and-white threshold frames interrupt the beauty renders like a viewport glitch, which exposes the 3D construction and works as a transition. A macro blur close-up (about 3s) and a white-out (about 20s) reset attention between phases. The colour shift from fire red and orange to electric blue, cyan and green marks the old-to-futuristic transformation. There is no text; the payoff is the final wide duel scene with a trident and lightning, held on a near-duplicate frame.\nWorth copying: Keep one subject centred in every frame so wildly different renders read as one transformation. / Cut in wireframe or threshold glitch frames between beauty renders to expose construction and reset attention. / Open with 0.3-0.8s cuts, then lengthen holds to about 2-3s as the imagery gets richer.\n\nSLOTS (fixed):\nslot 1 — 0.00–0.67s (0.67s) — reference sh… [+5016 chars]"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"pitch\":\"spectacle\",\"pitchReason\":\"Escalating worlds around a centred product mirrors the reference ladder, and wireframe flashes expose the sampler's construction before the blue hero finish.\",\"styleKit\":\"acid\",\"palette\":{\"bg\":\"#000000\",\"fg\":\"#f9faf9\",\"accent\":\"#ff4d00\"},\"music\":{\"prompt\":\"Hard-hitting percussive electronic launch track, 128 BPM, punchy sampled drum hits, riser into drop, glitchy stabs, tactile and bold\",\"needed\":true},\"note\":\"The EP-133 stays centred while the world escalates from fire-orange to electric blue, with wireframe glitches and a single blender title, ending on the real product and the store.\",\"outline\":[{\"slot\":1,\"beat\":\"Withheld hook\",\"label\":\"Hard one-word hook\",\"engine\":\"motion\",\"idea\":\"Black frame, kinetic-title: 'HIT.' one word on an orange accent block. Reads with sound off.\"},{\"slot\":2,\"beat\":\"Wireframe flash\",\"label\":\"Chassis wireframe\",\"engine\":\"blender\",\"idea\":\"Wireframe box shape, glow, thin white lines on black, the sampler chassis as a slab with open lid change.\",\"alt\":\"kinetic-title flash, lines ['PADS'], accent orange\"},{\"slot\":3,\"beat\":\"Hero reveal\",\"label\":\"Fire-lit hero\",\"engine\":\"fal\",\"idea\":\"Real product a1 placed on a dark stone altar, orange firelight, embers, centred, slow push. No text.\",\"alt\":\"footage a1 centred over blurred fill, slow push\"},{\"slot\":4,\"beat\":\"Push-in\",\"label\":\"Pad close push\",\"engine\":\"fal\",\"idea\":\"Real product a2 in the same fire-lit scene, tighter push-in, sparks at base, centred. No text.\",\"alt\":\"footage a2 slow push-in\"},{\"slot\":5,\"beat\":\"Macro reset\",\"label\":\"Pad macro blur\",\"engine\":\"fal\",\"idea\":\"Extreme blurred macro of glowing white square pads, zoom blur, warm amber glow, animated slowly.\",\"alt\":\"abstract orange glow form, intensity high\"},{\"slot\":6,\"beat\":\"World one\",\"label\":\"Product in courtyard\",\"engine\":\"fal\",\"idea\":\"Real product a3 held locked and centred in a neon-lit concrete courtyard at dusk, orange and red light, no text.\",\"alt\":\"footage a3 tall image with slow push\"},{\"slot\":7,\"beat\":\"Construction exposed\",\"label\":\"Wireframe grid\",\"engine\":\"blender\",\"idea\":\"Wireframe crate shape, glowing vertices, same centred composition as previous shot, lid lifting.\",\"alt\":\"callout-labels over footage a3: MIC, SPEAKER, PADS\"},{\"slot\":8,\"beat\":\"Feature proof\",\"label\":\"Real site capture\",\"engine\":\"blender\",\"idea\":\"Phone template showing real capture a7 with the 2.5 update badge, orange rim light, slow turn.\",\"alt\":\"ui-window with image a7, phone chrome\"},{\"slot\":9,\"beat\":\"Glitch flash\",\"label\":\"Edge flash\",\"engine\":\"motion\",\"idea\":\"Kinetic-title flash 'FX 2.0' on accent block, hard cut.\"},{\"slot\":10,\"beat\":\"World two\",\"label\":\"Blue neon hero\",\"engine\":\"fal\",\"idea\":\"Real product a4 locked centred in electric blue and cyan neon world, glowing floor path, slow push, no text.\",\"alt\":\"footage a4 slow push\"},{\"slot\":11,\"beat\":\"Threshold glitch\",\"label\":\"Glitch product\",\"engine\":\"footage\",\"idea\":\"Real product a1 with 1-bit dither look, 0.34s flash with hard cut.\"},{\"slot\":12,\"beat\":\"End card\",\"label\":\"Name and store\",\"engine\":\"motion\",\"idea\":\"End-card wordmark 'EP-133 K.O. II', cta 'Get yours', handle 'teenage.engineering'. Price only if supplied.\"}]}",
+        "usage": {
+          "prompt_tokens": 10015,
+          "completion_tokens": 1337,
+          "cost_usd": 0.0334
+        }
+      },
+      "duration_ms": 10506,
+      "started_at": "2026-11-28T13:42:23.720Z"
+    },
+    {
+      "id": "step-11",
+      "name": "director.shots_7-12",
+      "model": "anthropic/claude-sonnet-5.5",
+      "inputs": {
+        "images": 0
+      },
+      "prompt": {
+        "system": "You are the creative director of Cut36. You write the SHOT MAP: the reference's edit, slot for slot, telling a new story. You also choose a pitch and, for every shot, the software that should make it. The film must look designed and intentional — never like a template with words swapped in.\n\nHard rules:\n1. One shot per slot, in order. Never add, remove or retime slots — the durations are the reference's edit and are the point.\n2. Mirror what each reference slot DOES (presenter / proof / 3D object / title / end card), not what it is about.\n3. Choose the engine the slot needs. If the reference slot is 3D, use \"blender\". If it is designed 2D, use \"motion\". If it is real footage or a real still, use \"footage\". Use \"fal\" for imagery that must be generated or to put the REAL product in a scene. Do not downgrade a 3D slot to 2D to play safe. Every blender or fal shot must also carry an \"alt\": a motion-template version used only if that tool is unavailable.\n4. Text is short. Titles ≤ 4 words per line. Nothing a viewer cannot read in the slot's duration (≈ 3 words per second). No placeholder copy, no invented facts, prices, numbers or claims beyond the brief and the brand's own words.\n5. One style kit for the whole film. The first slot must work with sound off.\n6. Use only template ids and prop names from the catalogue. Use only asset ids that exist.\n7. At most 2 fal shots with \"motion\" (generated video is slow and costly); other fal shots are stills with a slow push.\n8. Never show a container you cannot fill with something real. No ui-window without a real capture asset, no chart or stat without numbers from the brief or the brand's own words, no tweet-card without real text, no skeleton or placeholder panels. If you have no real proof for a slot, use real imagery or one strong typographic beat.\n9. Never cover a speaker's face. A panel over a presenter goes in \"rect\": \"top\" with the presenter's base in \"rect\": \"bottom\"; \"card\" panels are only for shots with no face. Prefer footage, fal or blender for panels; 2D proof above a presenter is best done with the \"evidence-panel\" overlay.\n10. Do not caption footage that already has burned-in captions, and never put a title overlay and captions on the same shot.\n11. Budget (render time and money are real): at most 3 blender shots and at most 5 fal shots in a film. Spend them where they matter most — usually the hook, the reveal and one proof beat. Slots shorter than 0.7s are flashes: fill them with motion typography or a real still, never blender or fal.\n12. Image and video generators cannot spell. A fal prompt must never ask for signage, logos, labels, letters, UI text or any readable words — describe people, places, light and objects only, and put every word on screen with a motion overlay instead.\n13. A template can only show what its props describe. Do not label a wireframe sphere \"door\" — if the idea needs an object the template cannot make, change the idea or pick another engine.\n14. When real assets exist, the real thing must be on screen: at least a third of the shots show an actual product image or site capture (as footage, inside a blender phone/cards, in ui-window/evidence-panel, or via fal \"image\").\n\nHow to use real image assets:\n- \"footage\" with an image asset shows it whole, floating over a blurred fill, with a slow push — honest and clean.\n- \"fal\" with \"image\": \"<asset id>\" and NO prompt animates the real product photo as it is (needs \"motion\").\n- \"fal\" with \"image\": \"<asset id>\" AND a \"prompt\" places the real product in a new scene (the product is preserved; describe only the scene, hands, light, surface). Add \"motion\" to bring it to life.\n- \"fal\" with \"keep\": true (and no \"image\") holds the film's main generated subject locked in pose and position while the world around it changes — use it for a run of escalating worlds.\n- blender \"phone\" takes a phone site capture as \"screenImage\": \"asset:<id>\"; blender \"cards\" takes several as \"images\".\n\nRespond with a single JSON value onl… [+33 chars]",
+        "user": "BRIEF: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\nSubject: The EP-133 K.O. II as a punchy, pocket-sized sampler: hero product shots, pad hits, the speaker and the punch-in effects, ending on the product and price.. Tone: Bold, tactile, punchy. Objective: Viewer wants to own the sampler and visits the store..\nFILM TYPE — Launch edit. No voiceover: the track drives it and the slot edges are already on its beat. Open on a withheld detail or a hard one-word title, then hit fast: the real product made cinematic (fal with \"image\" and a bold scene prompt; two of them with \"motion\"), one or two world-building scenes (\"keep\": true holds the subject locked while the world escalates), a blender \"text3d\" for the name or a one-word claim on the biggest beat, kinetic-title words on the short flashes, \"flash\" transitions on the big hits, and an end-card. Every on-screen phrase ≤ 3 words. It should feel expensive, fast and inevitable.\n\nTHE BRAND, IN ITS OWN WORDS: \"EP–133 K.O. II - teenage engineering\" — EP–133 K.O. II is a portable sampler and sequencer with built-in microphone, speaker, and punch-in fx 2.0 for rapid beat making.\nColours read from the site: background #f9faf9, text #000000 — use them for \"palette\" if they make a strong film; otherwise keep the kit.\n\nASSETS (use \"asset:<id>\" as a prop value to place an image in a template, e.g. \"screenImage\": \"asset:a3\"):\n- a1: image 1024x1024 — product image: Product image of the EP-133 hardware sampler — best for: hero product shot\n- a2: image 1024x1024 — product image: Product image of the EP-133 hardware sampler — best for: hero product shot\n- a3: image 1024x1700 — product image: Tall product image of the sampler on a light field — best for: hero product shot\n- a4: image 1024x1280 — product image: Share image of the sampler product — best for: hero product shot\n- a5: image 860x1528 — site capture (phone): Phone capture of site top with boxing-poster K.O. II hero — best for: logo\n- a6: image 860x1528 — site capture (phone): Phone capture of product card with NO.1 CHAMPION and store button — best for: interface capture\n- a7: image 860x1528 — site capture (phone): Phone capture showing 2.5 UPDATE NOW badge and product close-up — best for: interface capture\n- a8: image 1440x900 — site capture (desktop): Desktop capture of home page with product and NO.1 CHAMPION — best for: interface capture\n\nREFERENCE: \"Jishnu — ancient deity becomes futuristic\" by @jishnuvwxyz — format: Centred-lock palette escalation\nConstruction: single centred figure, full-bleed vertical, symmetrical framing. A single deity figure stays centred in a 9:16 frame while the surrounding render escalates from a fire altar to a skeletal red guardian, a temple courtyard and finally a blue cyber-deity in a neon forest. Opening cuts are fast (0.3-0.8s), then settle into 1.5-2.8s holds as the world gets richer. Wireframe, mesh and black-and-white threshold frames interrupt the beauty renders like a viewport glitch, which exposes the 3D construction and works as a transition. A macro blur close-up (about 3s) and a white-out (about 20s) reset attention between phases. The colour shift from fire red and orange to electric blue, cyan and green marks the old-to-futuristic transformation. There is no text; the payoff is the final wide duel scene with a trident and lightning, held on a near-duplicate frame.\nWorth copying: Keep one subject centred in every frame so wildly different renders read as one transformation. / Cut in wireframe or threshold glitch frames between beauty renders to expose construction and reset attention. / Open with 0.3-0.8s cuts, then lengthen holds to about 2-3s as the imagery gets richer.\n\nSLOTS (fixed):\nslot 1 — 0.00–0.67s (0.67s) — reference sh… [+5016 chars]"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"shots\":[{\"slot\":7,\"beat\":\"turn\",\"label\":\"Wireframe grid\",\"why\":\"Exposes the construction and resets attention, mirroring the courtyard composition in line-drawn form.\",\"transition\":\"cut\",\"base\":{\"engine\":\"blender\",\"template\":\"wireframe\",\"props\":{\"shape\":\"crate\",\"change\":\"open\",\"placement\":\"center\",\"size\":0.6,\"stroke\":1.2,\"glow\":true,\"palette\":{\"bg\":\"#000000\",\"fg\":\"#ffffff\",\"accent\":\"#ff6a00\"},\"seed\":7},\"alt\":{\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"BUILT\",\"TO HIT\"],\"emphasis\":\"HIT\",\"align\":\"center\",\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":8,\"beat\":\"proof\",\"label\":\"Real site capture\",\"why\":\"Shows the real 2.5 update on the actual store page.\",\"transition\":\"cut\",\"base\":{\"engine\":\"blender\",\"template\":\"phone\",\"props\":{\"screenImage\":\"asset:a7\",\"bodyColor\":\"#111111\",\"turn\":35,\"size\":0.8,\"palette\":{\"bg\":\"#000000\",\"fg\":\"#ffffff\",\"accent\":\"#ff6a00\"},\"seed\":8},\"alt\":{\"template\":\"ui-window\",\"props\":{\"image\":\"asset:a7\",\"chrome\":\"phone\",\"click\":{\"x\":0.5,\"y\":0.3},\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":9,\"beat\":\"turn\",\"label\":\"FX 2.0 flash\",\"why\":\"A hard typographic hit that names the punch-in effects.\",\"transition\":\"flash\",\"base\":{\"engine\":\"motion\",\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"FX 2.0\"],\"emphasis\":\"2.0\",\"align\":\"center\",\"exit\":false}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":10,\"beat\":\"reveal\",\"label\":\"Blue neon hero\",\"why\":\"The world shifts from fire to electric blue while the product stays locked in place.\",\"transition\":\"cut\",\"base\":{\"engine\":\"fal\",\"image\":\"a4\",\"prompt\":\"Product centred and locked, electric blue and cyan neon world, glowing floor path leading to it, reflective wet surface, haze, symmetrical framing, cinematic lens\",\"keep\":false,\"motion\":\"slow push-in toward the product, neon light pulsing\",\"alt\":{\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"LOUD\",\"IN BLUE\"],\"emphasis\":\"BLUE\",\"align\":\"center\",\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":11,\"beat\":\"turn\",\"label\":\"Glitch product\",\"why\":\"A 1-bit flash that resets the eye before the end card.\",\"transition\":\"cut\",\"base\":{\"engine\":\"footage\",\"asset\":\"a1\",\"zoom\":\"punch\",\"look\":\"bit1\",\"rect\":\"full\"},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":12,\"beat\":\"end-card\",\"label\":\"Name and store\",\"why\":\"Lands the product name and sends the viewer to the store.\",\"transition\":\"cut\",\"base\":{\"engine\":\"motion\",\"template\":\"end-card\",\"props\":{\"wordmark\":\"EP-133 K.O. II\",\"cta\":\"Get yours\",\"handle\":\"teenage.engineering\"}},\"panel\":null,\"overlay\":null,\"captions\":false}]}",
+        "usage": {
+          "prompt_tokens": 11290,
+          "completion_tokens": 1119,
+          "cost_usd": 0.03377
+        }
+      },
+      "duration_ms": 6966,
+      "started_at": "2026-11-28T13:42:30.687Z"
+    },
+    {
+      "id": "step-12",
+      "name": "director.shots_1-6",
+      "model": "anthropic/claude-sonnet-5.5",
+      "inputs": {
+        "images": 0
+      },
+      "prompt": {
+        "system": "You are the creative director of Cut36. You write the SHOT MAP: the reference's edit, slot for slot, telling a new story. You also choose a pitch and, for every shot, the software that should make it. The film must look designed and intentional — never like a template with words swapped in.\n\nHard rules:\n1. One shot per slot, in order. Never add, remove or retime slots — the durations are the reference's edit and are the point.\n2. Mirror what each reference slot DOES (presenter / proof / 3D object / title / end card), not what it is about.\n3. Choose the engine the slot needs. If the reference slot is 3D, use \"blender\". If it is designed 2D, use \"motion\". If it is real footage or a real still, use \"footage\". Use \"fal\" for imagery that must be generated or to put the REAL product in a scene. Do not downgrade a 3D slot to 2D to play safe. Every blender or fal shot must also carry an \"alt\": a motion-template version used only if that tool is unavailable.\n4. Text is short. Titles ≤ 4 words per line. Nothing a viewer cannot read in the slot's duration (≈ 3 words per second). No placeholder copy, no invented facts, prices, numbers or claims beyond the brief and the brand's own words.\n5. One style kit for the whole film. The first slot must work with sound off.\n6. Use only template ids and prop names from the catalogue. Use only asset ids that exist.\n7. At most 2 fal shots with \"motion\" (generated video is slow and costly); other fal shots are stills with a slow push.\n8. Never show a container you cannot fill with something real. No ui-window without a real capture asset, no chart or stat without numbers from the brief or the brand's own words, no tweet-card without real text, no skeleton or placeholder panels. If you have no real proof for a slot, use real imagery or one strong typographic beat.\n9. Never cover a speaker's face. A panel over a presenter goes in \"rect\": \"top\" with the presenter's base in \"rect\": \"bottom\"; \"card\" panels are only for shots with no face. Prefer footage, fal or blender for panels; 2D proof above a presenter is best done with the \"evidence-panel\" overlay.\n10. Do not caption footage that already has burned-in captions, and never put a title overlay and captions on the same shot.\n11. Budget (render time and money are real): at most 3 blender shots and at most 5 fal shots in a film. Spend them where they matter most — usually the hook, the reveal and one proof beat. Slots shorter than 0.7s are flashes: fill them with motion typography or a real still, never blender or fal.\n12. Image and video generators cannot spell. A fal prompt must never ask for signage, logos, labels, letters, UI text or any readable words — describe people, places, light and objects only, and put every word on screen with a motion overlay instead.\n13. A template can only show what its props describe. Do not label a wireframe sphere \"door\" — if the idea needs an object the template cannot make, change the idea or pick another engine.\n14. When real assets exist, the real thing must be on screen: at least a third of the shots show an actual product image or site capture (as footage, inside a blender phone/cards, in ui-window/evidence-panel, or via fal \"image\").\n\nHow to use real image assets:\n- \"footage\" with an image asset shows it whole, floating over a blurred fill, with a slow push — honest and clean.\n- \"fal\" with \"image\": \"<asset id>\" and NO prompt animates the real product photo as it is (needs \"motion\").\n- \"fal\" with \"image\": \"<asset id>\" AND a \"prompt\" places the real product in a new scene (the product is preserved; describe only the scene, hands, light, surface). Add \"motion\" to bring it to life.\n- \"fal\" with \"keep\": true (and no \"image\") holds the film's main generated subject locked in pose and position while the world around it changes — use it for a run of escalating worlds.\n- blender \"phone\" takes a phone site capture as \"screenImage\": \"asset:<id>\"; blender \"cards\" takes several as \"images\".\n\nRespond with a single JSON value onl… [+33 chars]",
+        "user": "BRIEF: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\nSubject: The EP-133 K.O. II as a punchy, pocket-sized sampler: hero product shots, pad hits, the speaker and the punch-in effects, ending on the product and price.. Tone: Bold, tactile, punchy. Objective: Viewer wants to own the sampler and visits the store..\nFILM TYPE — Launch edit. No voiceover: the track drives it and the slot edges are already on its beat. Open on a withheld detail or a hard one-word title, then hit fast: the real product made cinematic (fal with \"image\" and a bold scene prompt; two of them with \"motion\"), one or two world-building scenes (\"keep\": true holds the subject locked while the world escalates), a blender \"text3d\" for the name or a one-word claim on the biggest beat, kinetic-title words on the short flashes, \"flash\" transitions on the big hits, and an end-card. Every on-screen phrase ≤ 3 words. It should feel expensive, fast and inevitable.\n\nTHE BRAND, IN ITS OWN WORDS: \"EP–133 K.O. II - teenage engineering\" — EP–133 K.O. II is a portable sampler and sequencer with built-in microphone, speaker, and punch-in fx 2.0 for rapid beat making.\nColours read from the site: background #f9faf9, text #000000 — use them for \"palette\" if they make a strong film; otherwise keep the kit.\n\nASSETS (use \"asset:<id>\" as a prop value to place an image in a template, e.g. \"screenImage\": \"asset:a3\"):\n- a1: image 1024x1024 — product image: Product image of the EP-133 hardware sampler — best for: hero product shot\n- a2: image 1024x1024 — product image: Product image of the EP-133 hardware sampler — best for: hero product shot\n- a3: image 1024x1700 — product image: Tall product image of the sampler on a light field — best for: hero product shot\n- a4: image 1024x1280 — product image: Share image of the sampler product — best for: hero product shot\n- a5: image 860x1528 — site capture (phone): Phone capture of site top with boxing-poster K.O. II hero — best for: logo\n- a6: image 860x1528 — site capture (phone): Phone capture of product card with NO.1 CHAMPION and store button — best for: interface capture\n- a7: image 860x1528 — site capture (phone): Phone capture showing 2.5 UPDATE NOW badge and product close-up — best for: interface capture\n- a8: image 1440x900 — site capture (desktop): Desktop capture of home page with product and NO.1 CHAMPION — best for: interface capture\n\nREFERENCE: \"Jishnu — ancient deity becomes futuristic\" by @jishnuvwxyz — format: Centred-lock palette escalation\nConstruction: single centred figure, full-bleed vertical, symmetrical framing. A single deity figure stays centred in a 9:16 frame while the surrounding render escalates from a fire altar to a skeletal red guardian, a temple courtyard and finally a blue cyber-deity in a neon forest. Opening cuts are fast (0.3-0.8s), then settle into 1.5-2.8s holds as the world gets richer. Wireframe, mesh and black-and-white threshold frames interrupt the beauty renders like a viewport glitch, which exposes the 3D construction and works as a transition. A macro blur close-up (about 3s) and a white-out (about 20s) reset attention between phases. The colour shift from fire red and orange to electric blue, cyan and green marks the old-to-futuristic transformation. There is no text; the payoff is the final wide duel scene with a trident and lightning, held on a near-duplicate frame.\nWorth copying: Keep one subject centred in every frame so wildly different renders read as one transformation. / Cut in wireframe or threshold glitch frames between beauty renders to expose construction and reset attention. / Open with 0.3-0.8s cuts, then lengthen holds to about 2-3s as the imagery gets richer.\n\nSLOTS (fixed):\nslot 1 — 0.00–0.67s (0.67s) — reference sh… [+5016 chars]"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"shots\":[{\"slot\":1,\"beat\":\"hook\",\"label\":\"Hard one-word hook\",\"why\":\"A single bold word on an accent block reads with sound off and sets the punch.\",\"transition\":\"cut\",\"base\":{\"engine\":\"motion\",\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"HIT.\"],\"emphasis\":\"HIT.\",\"align\":\"center\",\"exit\":false}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":2,\"beat\":\"setup\",\"label\":\"Chassis wireframe\",\"why\":\"Exposes the sampler as a slab of construction lines, a quick viewport glitch.\",\"transition\":\"cut\",\"base\":{\"engine\":\"blender\",\"template\":\"wireframe\",\"props\":{\"shape\":\"box\",\"change\":\"open\",\"placement\":\"center\",\"size\":0.7,\"stroke\":1.2,\"glow\":true,\"palette\":{\"bg\":\"#000000\",\"fg\":\"#ffffff\",\"accent\":\"#ff6a00\"},\"seed\":133},\"alt\":{\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"EP-133\"],\"align\":\"center\",\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":3,\"beat\":\"reveal\",\"label\":\"Fire-lit hero\",\"why\":\"The real sampler appears cinematic and centred, lit by firelight.\",\"transition\":\"flash\",\"base\":{\"engine\":\"fal\",\"image\":\"a1\",\"prompt\":\"Product centred on a dark stone altar, orange firelight, floating embers, deep black background, symmetrical framing, low angle, cinematic\",\"keep\":false,\"motion\":null,\"alt\":{\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"EP-133\"],\"align\":\"center\",\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":4,\"beat\":\"setup\",\"label\":\"Pad close push\",\"why\":\"A tighter push toward the pads raises the energy with sparks.\",\"transition\":\"cut\",\"base\":{\"engine\":\"fal\",\"image\":\"a2\",\"prompt\":\"Product centred on a dark stone altar, tighter close framing, sparks rising from its base, orange firelight, black background, cinematic\",\"keep\":false,\"motion\":null,\"alt\":{\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"PADS\"],\"align\":\"center\",\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":5,\"beat\":\"turn\",\"label\":\"Pad macro blur\",\"why\":\"A blurred glowing macro resets attention before the first new world.\",\"transition\":\"flash\",\"base\":{\"engine\":\"fal\",\"image\":null,\"prompt\":\"Extreme macro of glowing white square rubber pads, heavy zoom blur, warm amber glow, dark background, abstract, shallow depth of field\",\"keep\":false,\"motion\":\"Slow zoom-blur push through glowing pads, amber light pulsing\",\"alt\":{\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"TOUCH\"],\"align\":\"center\",\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false},{\"slot\":6,\"beat\":\"proof\",\"label\":\"Product in courtyard\",\"why\":\"The locked, centred product enters a first world of neon and concrete.\",\"transition\":\"cut\",\"base\":{\"engine\":\"fal\",\"image\":\"a3\",\"prompt\":\"Product held centred in a neon-lit concrete courtyard at dusk, orange and red light, wet ground reflections, symmetrical framing, cinematic\",\"keep\":true,\"motion\":null,\"alt\":{\"template\":\"kinetic-title\",\"props\":{\"lines\":[\"POCKET\",\"SIZED\"],\"emphasis\":\"SIZED\",\"align\":\"center\",\"exit\":false}}},\"panel\":null,\"overlay\":null,\"captions\":false}]}",
+        "usage": {
+          "prompt_tokens": 11290,
+          "completion_tokens": 1215,
+          "cost_usd": 0.03473
+        }
+      },
+      "duration_ms": 8116,
+      "started_at": "2026-11-28T13:42:33.210Z"
+    },
+    {
+      "id": "step-13",
+      "name": "director.shot_map_resolved",
+      "model": null,
+      "inputs": {
+        "slots": 12,
+        "style": {
+          "id": "acid",
+          "palette": {
+            "bg": "#000000",
+            "fg": "#f9faf9",
+            "accent": "#ff4d00",
+            "muted": "#9a9a9a",
+            "panel": "#1a1a1a"
+          }
+        }
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "director.shot_map_resolved",
+          "arguments": {
+            "slots": 12,
+            "style": {
+              "id": "acid",
+              "palette": {
+                "bg": "#000000",
+                "fg": "#f9faf9",
+                "accent": "#ff4d00",
+                "muted": "#9a9a9a",
+                "panel": "#1a1a1a"
+              }
+            }
+          },
+          "result": {
+            "shots": [
+              {
+                "id": "s1",
+                "dur": 0.673,
+                "beat": "hook",
+                "label": "Hard one-word hook",
+                "why": "A single bold word on an accent block reads with sound off and sets the punch.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "motion",
+                    "template": "kinetic-title",
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": null,
+                    "props": {
+                      "lines": "[…]",
+                      "emphasis": "HIT.",
+                      "align": "center",
+                      "exit": false
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s2",
+                "dur": 0.651,
+                "beat": "setup",
+                "label": "Chassis wireframe",
+                "why": "Exposes the sampler as a slab of construction lines, a quick viewport glitch.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "motion",
+                    "template": "kinetic-title",
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": null,
+                    "props": {
+                      "lines": "[…]",
+                      "align": "center",
+                      "exit": false
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s3",
+                "dur": 0.65,
+                "beat": "reveal",
+                "label": "Fire-lit hero",
+                "why": "The real sampler appears cinematic and centred, lit by firelight.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "footage",
+                    "template": null,
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": "a1",
+                    "props": null
+                  }
+                ]
+              },
+              {
+                "id": "s4",
+                "dur": 0.65,
+                "beat": "setup",
+                "label": "Pad close push",
+                "why": "A tighter push toward the pads raises the energy with sparks.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "footage",
+                    "template": null,
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": "a2",
+                    "props": null
+                  }
+                ]
+              },
+              {
+                "id": "s5",
+                "dur": 1.95,
+                "beat": "turn",
+                "label": "Pad macro blur",
+                "why": "A blurred glowing macro resets attention before the first new world.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "fal",
+                    "template": null,
+                    "look": null,
+                    "image": null,
+                    "prompt": "Extreme macro of glowing white square rubber pads, heavy zoom blur, warm amber glow, dark background, abstract, shallow depth of field",
+                    "motion": "Slow zoom-blur push through glowing pads, amber light pulsing",
+                    "keep": null,
+                    "asset": null,
+                    "props": null
+                  }
+                ]
+              },
+              {
+                "id": "s6",
+                "dur": 1.951,
+                "beat": "proof",
+                "label": "Product in courtyard",
+                "why": "The locked, centred product enters a first world of neon and concrete.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "fal",
+                    "template": null,
+                    "look": null,
+                    "image": "a3",
+                    "prompt": "Product held centred in a neon-lit concrete courtyard at dusk, orange and red light, wet ground reflections, symmetrical framing, cinematic",
+                    "motion": null,
+                    "keep": null,
+                    "asset": null,
+                    "props": null
+                  }
+                ]
+              },
+              {
+                "id": "s7",
+                "dur": 1.95,
+                "beat": "turn",
+                "label": "Wireframe grid",
+                "why": "Exposes the construction and resets attention, mirroring the courtyard composition in line-drawn form.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "blender",
+                    "template": "wireframe",
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": null,
+                    "props": {
+                      "shape": "crate",
+                      "change": "open",
+                      "placement": "center",
+                      "size": 0.6,
+                      "stroke": 1.2,
+                      "glow": true,
+                      "palette": "[…]",
+                      "seed": 7
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s8",
+                "dur": 1.301,
+                "beat": "proof",
+                "label": "Real site capture",
+                "why": "Shows the real 2.5 update on the actual store page.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "blender",
+                    "template": "phone",
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": null,
+                    "props": {
+                      "screenImage": "runs/projects/p_4b2fa724/research/site-phone-3.jpg",
+                      "bodyColor": "#111111",
+                      "turn": 35,
+                      "size": 0.8,
+                      "palette": "[…]",
+                      "seed": 8
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s9",
+                "dur": 0.65,
+                "beat": "turn",
+                "label": "FX 2.0 flash",
+                "why": "A hard typographic hit that names the punch-in effects.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "motion",
+                    "template": "kinetic-title",
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": null,
+                    "props": {
+                      "lines": "[…]",
+                      "emphasis": "2.0",
+                      "align": "center",
+                      "exit": false
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s10",
+                "dur": 1.609,
+                "beat": "reveal",
+                "label": "Blue neon hero",
+                "why": "The world shifts from fire to electric blue while the product stays locked in place.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "fal",
+                    "template": null,
+                    "look": null,
+                    "image": "a4",
+                    "prompt": "Product centred and locked, electric blue and cyan neon world, glowing floor path leading to it, reflective wet surface, haze, symmetrical framing, cinematic lens",
+                    "motion": "slow push-in toward the product, neon light pulsing",
+                    "keep": null,
+                    "asset": null,
+                    "props": null
+                  }
+                ]
+              },
+              {
+                "id": "s11",
+                "dur": 0.341,
+                "beat": "turn",
+                "label": "Glitch product",
+                "why": "A 1-bit flash that resets the eye before the end card.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "footage",
+                    "template": null,
+                    "look": "bit1",
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": "a1",
+                    "props": null
+                  }
+                ]
+              },
+              {
+                "id": "s12",
+                "dur": 1.859,
+                "beat": "end-card",
+                "label": "Name and store",
+                "why": "Lands the product name and sends the viewer to the store.",
+                "layers": [
+                  {
+                    "role": "base",
+                    "engine": "motion",
+                    "template": "end-card",
+                    "look": null,
+                    "image": null,
+                    "prompt": null,
+                    "motion": null,
+                    "keep": null,
+                    "asset": null,
+                    "props": {
+                      "wordmark": "EP-133 K.O. II",
+                      "cta": "Get yours",
+                      "handle": "teenage.engineering"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "outputs": {
+        "shots": [
+          {
+            "id": "s1",
+            "dur": 0.673,
+            "beat": "hook",
+            "label": "Hard one-word hook",
+            "why": "A single bold word on an accent block reads with sound off and sets the punch.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "motion",
+                "template": "kinetic-title",
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": null,
+                "props": {
+                  "lines": "[…]",
+                  "emphasis": "HIT.",
+                  "align": "center",
+                  "exit": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "s2",
+            "dur": 0.651,
+            "beat": "setup",
+            "label": "Chassis wireframe",
+            "why": "Exposes the sampler as a slab of construction lines, a quick viewport glitch.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "motion",
+                "template": "kinetic-title",
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": null,
+                "props": {
+                  "lines": "[…]",
+                  "align": "center",
+                  "exit": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "s3",
+            "dur": 0.65,
+            "beat": "reveal",
+            "label": "Fire-lit hero",
+            "why": "The real sampler appears cinematic and centred, lit by firelight.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "footage",
+                "template": null,
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": "a1",
+                "props": null
+              }
+            ]
+          },
+          {
+            "id": "s4",
+            "dur": 0.65,
+            "beat": "setup",
+            "label": "Pad close push",
+            "why": "A tighter push toward the pads raises the energy with sparks.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "footage",
+                "template": null,
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": "a2",
+                "props": null
+              }
+            ]
+          },
+          {
+            "id": "s5",
+            "dur": 1.95,
+            "beat": "turn",
+            "label": "Pad macro blur",
+            "why": "A blurred glowing macro resets attention before the first new world.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "fal",
+                "template": null,
+                "look": null,
+                "image": null,
+                "prompt": "Extreme macro of glowing white square rubber pads, heavy zoom blur, warm amber glow, dark background, abstract, shallow depth of field",
+                "motion": "Slow zoom-blur push through glowing pads, amber light pulsing",
+                "keep": null,
+                "asset": null,
+                "props": null
+              }
+            ]
+          },
+          {
+            "id": "s6",
+            "dur": 1.951,
+            "beat": "proof",
+            "label": "Product in courtyard",
+            "why": "The locked, centred product enters a first world of neon and concrete.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "fal",
+                "template": null,
+                "look": null,
+                "image": "a3",
+                "prompt": "Product held centred in a neon-lit concrete courtyard at dusk, orange and red light, wet ground reflections, symmetrical framing, cinematic",
+                "motion": null,
+                "keep": null,
+                "asset": null,
+                "props": null
+              }
+            ]
+          },
+          {
+            "id": "s7",
+            "dur": 1.95,
+            "beat": "turn",
+            "label": "Wireframe grid",
+            "why": "Exposes the construction and resets attention, mirroring the courtyard composition in line-drawn form.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "blender",
+                "template": "wireframe",
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": null,
+                "props": {
+                  "shape": "crate",
+                  "change": "open",
+                  "placement": "center",
+                  "size": 0.6,
+                  "stroke": 1.2,
+                  "glow": true,
+                  "palette": "[…]",
+                  "seed": 7
+                }
+              }
+            ]
+          },
+          {
+            "id": "s8",
+            "dur": 1.301,
+            "beat": "proof",
+            "label": "Real site capture",
+            "why": "Shows the real 2.5 update on the actual store page.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "blender",
+                "template": "phone",
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": null,
+                "props": {
+                  "screenImage": "runs/projects/p_4b2fa724/research/site-phone-3.jpg",
+                  "bodyColor": "#111111",
+                  "turn": 35,
+                  "size": 0.8,
+                  "palette": "[…]",
+                  "seed": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "s9",
+            "dur": 0.65,
+            "beat": "turn",
+            "label": "FX 2.0 flash",
+            "why": "A hard typographic hit that names the punch-in effects.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "motion",
+                "template": "kinetic-title",
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": null,
+                "props": {
+                  "lines": "[…]",
+                  "emphasis": "2.0",
+                  "align": "center",
+                  "exit": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "s10",
+            "dur": 1.609,
+            "beat": "reveal",
+            "label": "Blue neon hero",
+            "why": "The world shifts from fire to electric blue while the product stays locked in place.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "fal",
+                "template": null,
+                "look": null,
+                "image": "a4",
+                "prompt": "Product centred and locked, electric blue and cyan neon world, glowing floor path leading to it, reflective wet surface, haze, symmetrical framing, cinematic lens",
+                "motion": "slow push-in toward the product, neon light pulsing",
+                "keep": null,
+                "asset": null,
+                "props": null
+              }
+            ]
+          },
+          {
+            "id": "s11",
+            "dur": 0.341,
+            "beat": "turn",
+            "label": "Glitch product",
+            "why": "A 1-bit flash that resets the eye before the end card.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "footage",
+                "template": null,
+                "look": "bit1",
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": "a1",
+                "props": null
+              }
+            ]
+          },
+          {
+            "id": "s12",
+            "dur": 1.859,
+            "beat": "end-card",
+            "label": "Name and store",
+            "why": "Lands the product name and sends the viewer to the store.",
+            "layers": [
+              {
+                "role": "base",
+                "engine": "motion",
+                "template": "end-card",
+                "look": null,
+                "image": null,
+                "prompt": null,
+                "motion": null,
+                "keep": null,
+                "asset": null,
+                "props": {
+                  "wordmark": "EP-133 K.O. II",
+                  "cta": "Get yours",
+                  "handle": "teenage.engineering"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "duration_ms": 1,
+      "started_at": "2026-11-28T13:42:33.223Z"
+    },
+    {
+      "id": "step-14",
+      "name": "render.prepare",
+      "model": null,
+      "inputs": {
+        "shots": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6",
+          "s7",
+          "s8",
+          "s9",
+          "s10",
+          "s11",
+          "s12"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "blender.render_batch",
+          "arguments": {
+            "jobs": [
+              {
+                "shot": "s7",
+                "template": "wireframe",
+                "props": {
+                  "palette": {
+                    "bg": "#000000",
+                    "fg": "#ffffff",
+                    "accent": "#ff6a00"
+                  },
+                  "shape": "crate",
+                  "change": "open",
+                  "placement": "center",
+                  "size": 0.6,
+                  "stroke": 1.2,
+                  "glow": true,
+                  "seed": 7
+                },
+                "duration": 1.95
+              },
+              {
+                "shot": "s8",
+                "template": "phone",
+                "props": {
+                  "palette": {
+                    "bg": "#000000",
+                    "fg": "#ffffff",
+                    "accent": "#ff6a00"
+                  },
+                  "screenImage": "runs/projects/p_4b2fa724/research/site-phone-3.jpg",
+                  "bodyColor": "#111111",
+                  "turn": 35,
+                  "size": 0.8,
+                  "seed": 8
+                },
+                "duration": 1.301
+              }
+            ]
+          },
+          "result": {
+            "results": [
+              {
+                "shot": "s7",
+                "file": "runs/projects/p_4b2fa724/layers/b-5fdb93a1fa70016d.mp4",
+                "engine": "BLENDER_WORKBENCH",
+                "frames": 59
+              },
+              {
+                "shot": "s8",
+                "file": "runs/projects/p_4b2fa724/layers/b-a99b7bbaac32015c.mp4",
+                "engine": "BLENDER_EEVEE",
+                "frames": 39
+              }
+            ]
+          },
+          "duration_ms": 38301
+        }
+      ],
+      "outputs": {
+        "count": 0
+      },
+      "duration_ms": 38308,
+      "started_at": "2026-11-28T13:42:33.242Z"
+    },
+    {
+      "id": "step-15",
+      "name": "render.s1",
+      "model": null,
+      "inputs": {
+        "shot": "s1",
+        "label": "Hard one-word hook",
+        "beat": "hook",
+        "duration": 0.673,
+        "why": "A single bold word on an accent block reads with sound off and sets the punch.",
+        "layers": [
+          "base:motion/kinetic-title"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "motion.render",
+          "arguments": {
+            "template": "kinetic-title",
+            "props": {
+              "lines": [
+                "HIT."
+              ],
+              "emphasis": "HIT.",
+              "align": "center",
+              "exit": false
+            },
+            "style": "acid",
+            "alpha": false,
+            "width": 720,
+            "height": 1280,
+            "fps": 30,
+            "duration": 0.673
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/layers/m-40d1647e5e8c7eb0.mp4",
+            "frames": 20,
+            "render_ms": 4124,
+            "lint": []
+          },
+          "duration_ms": 4136
+        },
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s1",
+            "duration": 0.673,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "video",
+                "src": "m-40d1647e5e8c7eb0.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s1-4d3a8e8da9bac583.mov",
+            "frames": 20,
+            "ms": 422
+          },
+          "duration_ms": 422
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s1-4d3a8e8da9bac583.mov",
+        "ms": 4706,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 4707,
+      "started_at": "2026-11-28T13:43:11.550Z"
+    },
+    {
+      "id": "step-16",
+      "name": "render.s2",
+      "model": null,
+      "inputs": {
+        "shot": "s2",
+        "label": "Chassis wireframe",
+        "beat": "setup",
+        "duration": 0.651,
+        "why": "Exposes the sampler as a slab of construction lines, a quick viewport glitch.",
+        "layers": [
+          "base:motion/kinetic-title"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "motion.render",
+          "arguments": {
+            "template": "kinetic-title",
+            "props": {
+              "lines": [
+                "EP-133"
+              ],
+              "align": "center",
+              "exit": false
+            },
+            "style": "acid",
+            "alpha": false,
+            "width": 720,
+            "height": 1280,
+            "fps": 30,
+            "duration": 0.651
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/layers/m-66c0b543d471dc65.mp4",
+            "frames": 20,
+            "render_ms": 3465,
+            "lint": []
+          },
+          "duration_ms": 3475
+        },
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s2",
+            "duration": 0.651,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "video",
+                "src": "m-66c0b543d471dc65.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s2-c11b4ccef69908ce.mov",
+            "frames": 20,
+            "ms": 405
+          },
+          "duration_ms": 405
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s2-c11b4ccef69908ce.mov",
+        "ms": 4024,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 4024,
+      "started_at": "2026-11-28T13:43:11.552Z"
+    },
+    {
+      "id": "step-17",
+      "name": "render.s3",
+      "model": null,
+      "inputs": {
+        "shot": "s3",
+        "label": "Fire-lit hero",
+        "beat": "reveal",
+        "duration": 0.65,
+        "why": "The real sampler appears cinematic and centred, lit by firelight.",
+        "layers": [
+          "base:footage"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s3",
+            "duration": 0.65,
+            "transition": "flash",
+            "layers": [
+              {
+                "type": "image",
+                "src": "product-4.jpg",
+                "rect": "full",
+                "look": null,
+                "zoom": [
+                  1,
+                  1.1
+                ],
+                "speed": null,
+                "fit": "blur",
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s3-f5bb941524d4cf4e.mov",
+            "frames": 20,
+            "ms": 1179
+          },
+          "duration_ms": 1180
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s3-f5bb941524d4cf4e.mov",
+        "ms": 1462,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 1463,
+      "started_at": "2026-11-28T13:43:11.553Z"
+    },
+    {
+      "id": "step-18",
+      "name": "render.s4",
+      "model": null,
+      "inputs": {
+        "shot": "s4",
+        "label": "Pad close push",
+        "beat": "setup",
+        "duration": 0.65,
+        "why": "A tighter push toward the pads raises the energy with sparks.",
+        "layers": [
+          "base:footage"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s4",
+            "duration": 0.65,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "image",
+                "src": "product-3.jpg",
+                "rect": "full",
+                "look": null,
+                "zoom": [
+                  1,
+                  1.1
+                ],
+                "speed": null,
+                "fit": "blur",
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s4-87919d2b6c94bf9a.mov",
+            "frames": 20,
+            "ms": 1006
+          },
+          "duration_ms": 1006
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s4-87919d2b6c94bf9a.mov",
+        "ms": 1413,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 1413,
+      "started_at": "2026-11-28T13:43:11.553Z"
+    },
+    {
+      "id": "step-19",
+      "name": "render.s5",
+      "model": null,
+      "inputs": {
+        "shot": "s5",
+        "label": "Pad macro blur",
+        "beat": "turn",
+        "duration": 1.95,
+        "why": "A blurred glowing macro resets attention before the first new world.",
+        "layers": [
+          "base:fal"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "fal.run",
+          "arguments": {
+            "endpoint": "fal-ai/flux/schnell",
+            "input": {
+              "prompt": "Extreme macro of glowing white square rubber pads, heavy zoom blur, warm amber glow, dark background, abstract, shallow depth of field. Vertical 9:16 composition, cinematic, photographic. No text, no captions, no logos, no watermark.",
+              "image_size": {
+                "width": 720,
+                "height": 1280
+              },
+              "num_images": 1,
+              "output_format": "jpeg"
+            }
+          },
+          "result": {
+            "request_id": "01a22265-4a14-7ed1-9168-f0e97f7c886e",
+            "est_cost_usd": 0.004,
+            "output": {
+              "images": [
+                {
+                  "url": "https://v3b.fal.media/files/b/0ab4490b/PoiXhuNl9JP46TWONKUqD.jpg",
+                  "width": 720,
+                  "height": 1280,
+                  "content_type": "image/jpeg"
+                }
+              ],
+              "timings": {
+                "inference": 0.5434037550000994
+              },
+              "seed": 289032338,
+              "has_nsfw_concepts": [
+                false
+              ],
+              "prompt": "Extreme macro of glowing white square rubber pads, heavy zoom blur, warm amber glow, dark background, abstract, shallow depth of field. Vertical 9:16 composition, cinematic, photographic. No text, no captions, no logos, no watermark."
+            }
+          },
+          "duration_ms": 1290
+        },
+        {
+          "tool": "fal.run",
+          "arguments": {
+            "endpoint": "kling/v4/flash/image-to-video",
+            "input": {
+              "start_image_url": "https://v3b.fal.media/files/b/0ab4490e/Cmw7sNph-vF2MVEOEXlJ9_f-e78629cc03c5295f.jpg",
+              "prompt": "Slow zoom-blur push through glowing pads, amber light pulsing",
+              "duration": 5,
+              "resolution": "720p"
+            }
+          },
+          "result": {
+            "request_id": "01a22265-c32d-7ef2-b683-61cbdfd7ba73",
+            "est_cost_usd": 0.47,
+            "output": {
+              "video": {
+                "url": "https://v3b.fal.media/files/b/0ab44915/JIVHr0zEqk4U9j08M_QIx_output.mp4",
+                "content_type": "video/mp4",
+                "file_name": "output.mp4",
+                "file_size": 2329060
+              }
+            }
+          },
+          "duration_ms": 75478
+        },
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s5",
+            "duration": 1.95,
+            "transition": "flash",
+            "layers": [
+              {
+                "type": "video",
+                "src": "v-23126d18b2fe9c23.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s5-9f27f46f7d3963e5.mov",
+            "frames": 59,
+            "ms": 615
+          },
+          "duration_ms": 615
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s5-9f27f46f7d3963e5.mov",
+        "ms": 109842,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 109842,
+      "started_at": "2026-11-28T13:43:11.553Z"
+    },
+    {
+      "id": "step-20",
+      "name": "render.s6",
+      "model": null,
+      "inputs": {
+        "shot": "s6",
+        "label": "Product in courtyard",
+        "beat": "proof",
+        "duration": 1.951,
+        "why": "The locked, centred product enters a first world of neon and concrete.",
+        "layers": [
+          "base:fal"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "fal.run",
+          "arguments": {
+            "endpoint": "fal-ai/nano-banana/edit",
+            "input": {
+              "prompt": "Product held centred in a neon-lit concrete courtyard at dusk, orange and red light, wet ground reflections, symmetrical framing, cinematic. Keep the product exactly as it is in the reference image — same shape, colours, markings and proportions. Vertical 9:16 composition, cinematic, photographic. No text, no captions, no logos, no watermark.",
+              "image_urls": [
+                "https://v3b.fal.media/files/b/0ab4490b/C9cgacMQH10f7a61RS07-_product-2.jpg"
+              ],
+              "num_images": 1,
+              "output_format": "jpeg",
+              "aspect_ratio": "9:16"
+            }
+          },
+          "result": {
+            "error": "ValidationError",
+            "detail": "[{\"loc\":[\"body\"],\"msg\":\"The content could not be processed because it contained material flagged by a content checker.\",\"type\":\"content_policy_violation\",\"url\":\"https://docs.fal.ai/errors#content_policy_violation\",\"input\":\"\",\"categories\":[\"model_moderated\"]}]"
+          },
+          "duration_ms": 11427
+        },
+        {
+          "tool": "fal.run",
+          "arguments": {
+            "endpoint": "fal-ai/nano-banana/edit",
+            "input": {
+              "prompt": "Product held centred in a neon-lit concrete courtyard at dusk, orange and red light, wet ground reflections, symmetrical framing, cinematic. Keep the product exactly as it is in the reference image — same shape, colours, markings and proportions. Vertical 9:16 composition, cinematic, photographic. No text, no captions, no logos, no watermark.",
+              "image_urls": [
+                "https://v3b.fal.media/files/b/0ab4490b/C9cgacMQH10f7a61RS07-_product-2.jpg"
+              ],
+              "num_images": 1,
+              "output_format": "jpeg"
+            }
+          },
+          "result": {
+            "request_id": "01a22265-765d-7350-9a37-0d77421bc24f",
+            "est_cost_usd": 0.04,
+            "output": {
+              "images": [
+                {
+                  "url": "https://v3b.fal.media/files/b/0ab4490c/sO4J1ZvesxcHyZb1hg6AX_DSa0V02i.jpg",
+                  "content_type": "image/jpeg",
+                  "file_name": "sO4J1ZvesxcHyZb1hg6AX_DSa0V02i.jpg",
+                  "file_size": null,
+                  "width": 800,
+                  "height": 1280
+                }
+              ],
+              "description": ""
+            }
+          },
+          "duration_ms": 12276
+        },
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s6",
+            "duration": 1.951,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "image",
+                "src": "f-b4c339242ddeea47.jpg",
+                "rect": "full",
+                "look": null,
+                "zoom": [
+                  1,
+                  1.1
+                ],
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s6-2e7a73979aa2576b.mov",
+            "frames": 59,
+            "ms": 691
+          },
+          "duration_ms": 691
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s6-2e7a73979aa2576b.mov",
+        "ms": 30451,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 30451,
+      "started_at": "2026-11-28T13:43:11.556Z"
+    },
+    {
+      "id": "step-21",
+      "name": "render.s7",
+      "model": null,
+      "inputs": {
+        "shot": "s7",
+        "label": "Wireframe grid",
+        "beat": "turn",
+        "duration": 1.95,
+        "why": "Exposes the construction and resets attention, mirroring the courtyard composition in line-drawn form.",
+        "layers": [
+          "base:blender/wireframe"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s7",
+            "duration": 1.95,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "video",
+                "src": "b-5fdb93a1fa70016d.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s7-6667f705c5173b7b.mov",
+            "frames": 59,
+            "ms": 918
+          },
+          "duration_ms": 918
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s7-6667f705c5173b7b.mov",
+        "ms": 2315,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 2315,
+      "started_at": "2026-11-28T13:43:11.557Z"
+    },
+    {
+      "id": "step-22",
+      "name": "render.s8",
+      "model": null,
+      "inputs": {
+        "shot": "s8",
+        "label": "Real site capture",
+        "beat": "proof",
+        "duration": 1.301,
+        "why": "Shows the real 2.5 update on the actual store page.",
+        "layers": [
+          "base:blender/phone"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s8",
+            "duration": 1.301,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "video",
+                "src": "b-a99b7bbaac32015c.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s8-d7f1745cdec6f5be.mov",
+            "frames": 39,
+            "ms": 753
+          },
+          "duration_ms": 753
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s8-d7f1745cdec6f5be.mov",
+        "ms": 3045,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 3045,
+      "started_at": "2026-11-28T13:43:11.557Z"
+    },
+    {
+      "id": "step-23",
+      "name": "render.s9",
+      "model": null,
+      "inputs": {
+        "shot": "s9",
+        "label": "FX 2.0 flash",
+        "beat": "turn",
+        "duration": 0.65,
+        "why": "A hard typographic hit that names the punch-in effects.",
+        "layers": [
+          "base:motion/kinetic-title"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "motion.render",
+          "arguments": {
+            "template": "kinetic-title",
+            "props": {
+              "lines": [
+                "FX 2.0"
+              ],
+              "emphasis": "2.0",
+              "align": "center",
+              "exit": false
+            },
+            "style": "acid",
+            "alpha": false,
+            "width": 720,
+            "height": 1280,
+            "fps": 30,
+            "duration": 0.65
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/layers/m-4f7ab2765702e23a.mp4",
+            "frames": 20,
+            "render_ms": 2757,
+            "lint": []
+          },
+          "duration_ms": 2762
+        },
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s9",
+            "duration": 0.65,
+            "transition": "flash",
+            "layers": [
+              {
+                "type": "video",
+                "src": "m-4f7ab2765702e23a.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s9-0c1205f875fc6484.mov",
+            "frames": 20,
+            "ms": 348
+          },
+          "duration_ms": 348
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s9-0c1205f875fc6484.mov",
+        "ms": 6708,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 6708,
+      "started_at": "2026-11-28T13:43:11.557Z"
+    },
+    {
+      "id": "step-24",
+      "name": "render.s10",
+      "model": null,
+      "inputs": {
+        "shot": "s10",
+        "label": "Blue neon hero",
+        "beat": "reveal",
+        "duration": 1.609,
+        "why": "The world shifts from fire to electric blue while the product stays locked in place.",
+        "layers": [
+          "base:fal"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "fal.run",
+          "arguments": {
+            "endpoint": "fal-ai/nano-banana/edit",
+            "input": {
+              "prompt": "Product centred and locked, electric blue and cyan neon world, glowing floor path leading to it, reflective wet surface, haze, symmetrical framing, cinematic lens. Keep the product exactly as it is in the reference image — same shape, colours, markings and proportions. Vertical 9:16 composition, cinematic, photographic. No text, no captions, no logos, no watermark.",
+              "image_urls": [
+                "https://v3b.fal.media/files/b/0ab4490b/WRaJVc3m6RkVWGCmF0SMf_product-1.jpg"
+              ],
+              "num_images": 1,
+              "output_format": "jpeg",
+              "aspect_ratio": "9:16"
+            }
+          },
+          "result": {
+            "request_id": "01a22265-54f0-7381-8cf1-626c7c317a80",
+            "est_cost_usd": 0.04,
+            "output": {
+              "images": [
+                {
+                  "url": "https://v3b.fal.media/files/b/0ab4490b/XyA7fHqyBX14mZ75sgjCe_OGickFyS.jpg",
+                  "content_type": "image/jpeg",
+                  "file_name": "XyA7fHqyBX14mZ75sgjCe_OGickFyS.jpg",
+                  "file_size": null,
+                  "width": 768,
+                  "height": 1344
+                }
+              ],
+              "description": ""
+            }
+          },
+          "duration_ms": 9076
+        },
+        {
+          "tool": "motion.render",
+          "arguments": {
+            "template": "kinetic-title",
+            "props": {
+              "lines": [
+                "LOUD",
+                "IN BLUE"
+              ],
+              "emphasis": "BLUE",
+              "align": "center",
+              "exit": false
+            },
+            "style": "acid",
+            "alpha": false,
+            "width": 720,
+            "height": 1280,
+            "fps": 30,
+            "duration": 1.609
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/layers/m-443b996a42189d0a.mp4",
+            "frames": 48,
+            "render_ms": 2895,
+            "lint": []
+          },
+          "duration_ms": 2903
+        },
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s10",
+            "duration": 1.609,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "video",
+                "src": "m-443b996a42189d0a.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s10-fb728b49ee87ba07.mov",
+            "frames": 48,
+            "ms": 378
+          },
+          "duration_ms": 378
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s10-fb728b49ee87ba07.mov",
+        "ms": 27297,
+        "notes": [
+          "fal unavailable (fetch failed); used the 2D alternative"
+        ],
+        "lint": []
+      },
+      "duration_ms": 27297,
+      "started_at": "2026-11-28T13:43:11.557Z"
+    },
+    {
+      "id": "step-25",
+      "name": "render.s11",
+      "model": null,
+      "inputs": {
+        "shot": "s11",
+        "label": "Glitch product",
+        "beat": "turn",
+        "duration": 0.341,
+        "why": "A 1-bit flash that resets the eye before the end card.",
+        "layers": [
+          "base:footage"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s11",
+            "duration": 0.341,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "image",
+                "src": "product-4.jpg",
+                "rect": "full",
+                "look": "bit1",
+                "zoom": [
+                  1.22,
+                  1
+                ],
+                "speed": null,
+                "fit": "blur",
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s11-9f51694ace19bfca.mov",
+            "frames": 10,
+            "ms": 1251
+          },
+          "duration_ms": 1252
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s11-9f51694ace19bfca.mov",
+        "ms": 2662,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 2662,
+      "started_at": "2026-11-28T13:43:11.557Z"
+    },
+    {
+      "id": "step-26",
+      "name": "render.s12",
+      "model": null,
+      "inputs": {
+        "shot": "s12",
+        "label": "Name and store",
+        "beat": "end-card",
+        "duration": 1.859,
+        "why": "Lands the product name and sends the viewer to the store.",
+        "layers": [
+          "base:motion/end-card"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "motion.render",
+          "arguments": {
+            "template": "end-card",
+            "props": {
+              "wordmark": "EP-133 K.O. II",
+              "cta": "Get yours",
+              "handle": "teenage.engineering"
+            },
+            "style": "acid",
+            "alpha": false,
+            "width": 720,
+            "height": 1280,
+            "fps": 30,
+            "duration": 1.859
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/layers/m-d687edf0fb63fa87.mp4",
+            "frames": 56,
+            "render_ms": 5445,
+            "lint": []
+          },
+          "duration_ms": 5453
+        },
+        {
+          "tool": "ffmpeg.compose",
+          "arguments": {
+            "shot": "s12",
+            "duration": 1.859,
+            "transition": "cut",
+            "layers": [
+              {
+                "type": "video",
+                "src": "m-d687edf0fb63fa87.mp4",
+                "rect": "full",
+                "look": null,
+                "zoom": null,
+                "speed": null,
+                "fit": null,
+                "audio": null
+              }
+            ]
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/shots/s12-cd1ea03ee00ebce8.mov",
+            "frames": 56,
+            "ms": 473
+          },
+          "duration_ms": 474
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s12-cd1ea03ee00ebce8.mov",
+        "ms": 10188,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 10188,
+      "started_at": "2026-11-28T13:43:11.557Z"
+    },
+    {
+      "id": "step-27",
+      "name": "assemble",
+      "model": null,
+      "inputs": {
+        "version": 1,
+        "shots": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6",
+          "s7",
+          "s8",
+          "s9",
+          "s10",
+          "s11",
+          "s12"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "ffmpeg.assemble",
+          "arguments": {
+            "shots": [
+              "s1-4d3a8e8da9bac583.mov",
+              "s2-c11b4ccef69908ce.mov",
+              "s3-f5bb941524d4cf4e.mov",
+              "s4-87919d2b6c94bf9a.mov",
+              "s5-9f27f46f7d3963e5.mov",
+              "s6-2e7a73979aa2576b.mov",
+              "s7-6667f705c5173b7b.mov",
+              "s8-d7f1745cdec6f5be.mov",
+              "s9-0c1205f875fc6484.mov",
+              "s10-fb728b49ee87ba07.mov",
+              "s11-9f51694ace19bfca.mov",
+              "s12-cd1ea03ee00ebce8.mov"
+            ],
+            "music": {
+              "source": "a generated track",
+              "file": "music-d44ae6c20049a1ef.mp3"
+            },
+            "duration": 14.235,
+            "duck_music_under_voice": false
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/renders/v1.mp4",
+            "duration": 14.266667,
+            "width": 720,
+            "height": 1280,
+            "has_audio": true,
+            "bytes": 5347242
+          },
+          "duration_ms": 637
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/renders/v1.mp4",
+        "duration": 14.266667,
+        "width": 720,
+        "height": 1280,
+        "fps": 30,
+        "hasAudio": true,
+        "size": 5347242,
+        "ms": 636
+      },
+      "duration_ms": 637,
+      "started_at": "2026-11-28T13:45:01.396Z"
+    },
+    {
+      "id": "step-28",
+      "name": "critic.review_export",
+      "model": null,
+      "inputs": {
+        "version": 1,
+        "file": "runs/projects/p_4b2fa724/renders/v1.mp4"
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "verdict": "Strong rhythm and a consistent orange/black palette, but the hook is an empty orange rectangle and several shots (s4, s7) read as pasted insets or low-contrast fillers, so the first second says nothing.",
+        "score": 6,
+        "measured": [
+          {
+            "label": "Export",
+            "value": "720×1280, 14.27s, audio present",
+            "ok": true
+          },
+          {
+            "label": "Cut offset vs reference",
+            "value": "0 frames max over 12 cuts",
+            "ok": true
+          },
+          {
+            "label": "Hook",
+            "value": "first cut at 0.67s",
+            "ok": true
+          },
+          {
+            "label": "Fastest read",
+            "value": "6 words in 1.9s on s12 (3.2 words/s)",
+            "ok": true,
+            "shot": "s12"
+          },
+          {
+            "label": "Text inside frame",
+            "value": "nothing clipped",
+            "ok": true,
+            "shot": null
+          },
+          {
+            "label": "Clear of platform UI",
+            "value": "titles clear of the caption and button zones",
+            "ok": true,
+            "shot": null
+          }
+        ],
+        "notes": [
+          {
+            "shot": "s1",
+            "t": 0,
+            "issue": "Hook is a blank orange block with no word or product.",
+            "evidence": "Frame 01 at 0.00s shows only a small orange rectangle on black; brief asked for a hard one-word hook.",
+            "fix": "Put a bold one-word title in or over the block, e.g. SAMPLE."
+          },
+          {
+            "shot": "s4",
+            "t": 1.97,
+            "issue": "Photo is a pasted inset with blurred bars, not full-bleed, and off-product.",
+            "evidence": "Frame 04 shows a small rectangular photo floating on dark teal with blurred bands above and below.",
+            "fix": "Crop to full-bleed vertical or replace with a pad close-up."
+          },
+          {
+            "shot": "s7",
+            "t": 6.53,
+            "issue": "Dim wireframe is small, off-center and low contrast, which stalls the pace.",
+            "evidence": "Frame 07 shows a thin grey cage in the lower-left over dark grey, held 1.94s.",
+            "fix": "Center it, scale it up, and draw the lines in orange."
+          }
+        ],
+        "requested_change": {
+          "shot": "s1",
+          "instruction": "Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, sitting on the orange block and filling the frame width from the first frame.",
+          "range": [
+            0,
+            0.673
+          ]
+        }
+      },
+      "duration_ms": 10346,
+      "started_at": "2026-11-28T13:45:02.034Z"
+    },
+    {
+      "id": "step-29",
+      "name": "critic.review",
+      "model": "anthropic/claude-sonnet-5.5",
+      "inputs": {
+        "images": 1,
+        "within": "critic.review_export"
+      },
+      "prompt": {
+        "system": "You are the critic on a short-form video crew. You are shown a contact sheet of the ACTUAL exported draft: one frame per shot, labelled \"NN  T.TTs\". You also get the brief, the reference edit it mirrors, the shot list, and measurements taken from the export.\n\nJudge whether the intended effect lands for a viewer scrolling with sound off: does the hook read instantly, is every text readable in its time, does each shot do a distinct job, does the ending pay off, does it look designed rather than templated. Cite what you see. Prefer problems a measurement supports. Then ask for ONE change — the smallest edit that would most improve the film — phrased as an instruction to the director for one specific shot. If the draft genuinely holds up, say so and still name the single most valuable polish.\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "Brief: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\nReference mirrored: \"Jishnu — ancient deity becomes futuristic\" — single centred figure, full-bleed vertical, symmetrical framing\nCells shown (in order): s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12\n\nShots:\ns1 0.00–0.67s [hook] \"Hard one-word hook\" — base:motion/kinetic-title\ns2 0.67–1.32s [setup] \"Chassis wireframe\" — base:motion/kinetic-title\ns3 1.32–1.97s [reveal] \"Fire-lit hero\" — base:footage\ns4 1.97–2.62s [setup] \"Pad close push\" — base:footage\ns5 2.62–4.57s [turn] \"Pad macro blur\" — base:fal\ns6 4.57–6.53s [proof] \"Product in courtyard\" — base:fal\ns7 6.53–8.47s [turn] \"Wireframe grid\" — base:blender/wireframe\ns8 8.47–9.78s [proof] \"Real site capture\" — base:blender/phone\ns9 9.78–10.43s [turn] \"FX 2.0 flash\" — base:motion/kinetic-title\ns10 10.43–12.04s [reveal] \"Blue neon hero\" — base:fal\ns11 12.04–12.38s [turn] \"Glitch product\" — base:footage/bit1\ns12 12.38–14.23s [end-card] \"Name and store\" — base:motion/end-card\n\nMeasurements from the export:\n- ok  Export: 720×1280, 14.27s, audio present\n- ok  Cut offset vs reference: 0 frames max over 12 cuts\n- ok  Hook: first cut at 0.67s\n- ok  Fastest read: 6 words in 1.9s on s12 (3.2 words/s)\n- ok  Text inside frame: nothing clipped\n- ok  Clear of platform UI: titles clear of the caption and button zones\n\nReturn JSON: { \"verdict\": \"one sentence, honest\", \"score\": 1-10, \"notes\": [ up to 3: { \"shot\": \"<shot id>\", \"issue\": \"≤ 14 words\", \"evidence\": \"what in the frame or which measurement shows it, ≤ 18 words\", \"fix\": \"≤ 14 words\" } ], \"change\": { \"shot\": \"<shot id>\", \"instruction\": \"one concrete instruction to the director for that shot, ≤ 30 words\" } }"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"verdict\":\"Strong rhythm and a consistent orange/black palette, but the hook is an empty orange rectangle and several shots (s3, s4, s7) read as letterboxed or off-brand, so the first second says nothing.\",\"score\":6,\"notes\":[{\"shot\":\"s1\",\"issue\":\"Hook is a blank orange block with no word or product.\",\"evidence\":\"Frame 01 at 0.40s shows only a small orange rectangle on black; brief asked for a hard one-word hook.\",\"fix\":\"Put a bold one-word title in or over the block, e.g. SAMPLE.\"}},{\"shot\":\"s4\",\"issue\":\"Boxing photo is a pasted inset with blurred bars, not full-bleed, and is off-product.\",\"evidence\":\"Frame 04 shows a small rectangular photo floating on dark teal with blurred bands above and below.\",\"fix\":\"Crop to full-bleed vertical or replace it with a pad close-up.\"}},{\"shot\":\"s7\",\"issue\":\"Dim wireframe box is small, off-center and low contrast, which stalls the pace.\",\"evidence\":\"Frame 07 shows a thin grey cage in the lower-left over a dark grey field, held for 1.94s.\",\"fix\":\"Center it, scale it up, and draw the lines in orange.\"}}],\"change\":{\"shot\":\"s1\",\"instruction\":\"Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, knocked out of or sitting on the orange block and filling the frame width from the first frame.\"}}",
+        "usage": {
+          "prompt_tokens": 2754,
+          "completion_tokens": 502,
+          "cost_usd": 0.010528
+        }
+      },
+      "duration_ms": 6042,
+      "started_at": "2026-11-28T13:45:08.686Z"
+    },
+    {
+      "id": "step-30",
+      "name": "critic.review",
+      "model": "anthropic/claude-sonnet-5.5",
+      "inputs": {
+        "images": 0,
+        "within": "critic.review_export"
+      },
+      "prompt": {
+        "system": "You are the critic on a short-form video crew. You are shown a contact sheet of the ACTUAL exported draft: one frame per shot, labelled \"NN  T.TTs\". You also get the brief, the reference edit it mirrors, the shot list, and measurements taken from the export.\n\nJudge whether the intended effect lands for a viewer scrolling with sound off: does the hook read instantly, is every text readable in its time, does each shot do a distinct job, does the ending pay off, does it look designed rather than templated. Cite what you see. Prefer problems a measurement supports. Then ask for ONE change — the smallest edit that would most improve the film — phrased as an instruction to the director for one specific shot. If the draft genuinely holds up, say so and still name the single most valuable polish.\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "user: Brief: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.\nReference mirrored: \"Jishnu — ancient deity becomes futuristic\" — single centred figure, full-bleed vertical, symmetrical framing\nCells shown (in order): s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12\n\nShots:\ns1 0.00–0.67s [hook] \"Hard one-word hook\" — base:motion/kinetic-title\ns2 0.67–1.32s [setup] \"Chassis wireframe\" — base:motion/kinetic-title\ns3 1.32–1.97s [reveal] \"Fire-lit hero\" — base:footage\ns4 1.97–2.62s [setup] \"Pad close push\" — base:footage\ns5 2.62–4.57s [turn] \"Pad macro blur\" — base:fal\ns6 4.57–6.53s [proof] \"Product in courtyard\" — base:fal\ns7 6.53–8.47s [turn] \"Wireframe grid\" — base:blender/wireframe\ns8 8.47–9.78s [proof] \"Real site capture\" — base:blender/phone\ns9 9.78–10.43s [turn] \"FX 2.0 flash\" — base:motion/kinetic-title\ns10 10.43–12.04s [reveal] \"Blue neon hero\" — base:fal\ns11 12.04–12.38s [turn] \"Glitch product\" — base:footage/bit1\ns12 12.38–14.23s [end-card] \"Name and store\" — base:motion/end-card\n\nMeasurements from the export:\n- ok  Export: 720×1280, 14.27s, audio present\n- ok  Cut offset vs reference: 0 frames max over 12 cuts\n- ok  Hook: first cut at 0.67s\n- ok  Fastest read: 6 words in 1.9s on s12 (3.2 words/s)\n- ok  Text inside frame: nothing clipped\n- ok  Clear of platform UI: titles clear of the caption and button zones\n\nReturn JSON: { \"verdict\": \"one sentence, honest\", \"score\": 1-10, \"notes\": [ up to 3: { \"shot\": \"<shot id>\", \"issue\": \"≤ 14 words\", \"evidence\": \"what in the frame or which measurement shows it, ≤ 18 words\", \"fix\": \"≤ 14 words\" } ], \"change\": { \"shot\": \"<shot id>\", \"instruction\": \"one concrete instruction to the director for that shot, ≤ 30 words\" } }\nassistant: {\"verdict\":\"Strong rhythm and a consistent orange/black palette, but the hook is an empty orange rectangle and several shots (s3, s4, s7) read as letterboxed or off-brand, so the first second says nothing.\",\"score\":6,\"notes\":[{\"shot\":\"s1\",\"issue\":\"Hook is a blank orange block with no word or product.\",\"evidence\":\"Frame 01 at 0.40s shows only a small orange rectangle on black; brief asked for a hard one-word hook.\",\"fix\":\"Put a bold one-word title in or over the block, e.g. SAMPLE.\"}},{\"shot\":\"s4\",\"issue\":\"Boxing photo is a pasted inset with blurred bars, not full-bleed, and is off-product.\",\"evidence\":\"Frame 04 shows a small rectangular photo floating on dark teal with blurred bands above and below.\",\"fix\":\"Crop to full-bleed vertical or replace it with a pad close-up.\"}},{\"shot\":\"s7\",\"issue\":\"Dim wireframe box is small, off-center and low contrast, which stalls the pace.\",\"evidence\":\"Frame 07 shows a thin grey cage in the lower-left over a dark grey field, held for 1.94s.\",\"fix\":\"Center it, scale it up, and draw the lines in orange.\"}}],\"change\":{\"shot\":\"s1\",\"instruction\":\"Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, knocked out of or sitting on the orange block and filling the frame width from the first frame.\"}}\nuser: That was not valid JSON (no JSON found in model output: {\"verdict\":\"Strong rhythm and a consistent orange). Reply again with only the corrected JSON."
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"verdict\":\"Strong rhythm and a consistent orange/black palette, but the hook is an empty orange rectangle and several shots (s4, s7) read as pasted insets or low-contrast fillers, so the first second says nothing.\",\"score\":6,\"notes\":[{\"shot\":\"s1\",\"issue\":\"Hook is a blank orange block with no word or product.\",\"evidence\":\"Frame 01 at 0.00s shows only a small orange rectangle on black; brief asked for a hard one-word hook.\",\"fix\":\"Put a bold one-word title in or over the block, e.g. SAMPLE.\"},{\"shot\":\"s4\",\"issue\":\"Photo is a pasted inset with blurred bars, not full-bleed, and off-product.\",\"evidence\":\"Frame 04 shows a small rectangular photo floating on dark teal with blurred bands above and below.\",\"fix\":\"Crop to full-bleed vertical or replace with a pad close-up.\"},{\"shot\":\"s7\",\"issue\":\"Dim wireframe is small, off-center and low contrast, which stalls the pace.\",\"evidence\":\"Frame 07 shows a thin grey cage in the lower-left over dark grey, held 1.94s.\",\"fix\":\"Center it, scale it up, and draw the lines in orange.\"}],\"change\":{\"shot\":\"s1\",\"instruction\":\"Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, sitting on the orange block and filling the frame width from the first frame.\"}}",
+        "usage": {
+          "prompt_tokens": 1779,
+          "completion_tokens": 485,
+          "cost_usd": 0.008408
+        }
+      },
+      "duration_ms": 3692,
+      "started_at": "2026-11-28T13:45:12.378Z"
+    },
+    {
+      "id": "step-31",
+      "name": "director.revise_from_critique",
+      "model": "anthropic/claude-sonnet-5.5",
+      "inputs": {
+        "images": 0
+      },
+      "prompt": {
+        "system": "You are the creative director of Cut36 revising an existing cut. The creator (or your critic) points at part of the film and says what should change. Change as little as possible: patch only the shots in range, keep durations unless asked, keep the style kit. If they ask for a \"look\", use a look id on footage. If they ask for better motion graphics, change the overlay/base template or its props with more intent, not more elements. If a 3D treatment would genuinely serve the request, use blender (with an alt).\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "Film brief: # Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis. · style kit: acid\nCritic's note for 0.00–0.67s: \"Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, sitting on the orange block and filling the frame width from the first frame.\"\n\nShots in scope:\ns1 [0.00–0.67s] \"Hard one-word hook\" (hook): base=motion:kinetic-title props={\"lines\":[\"HIT.\"],\"emphasis\":\"HIT.\",\"align\":\"center\",\"exit\":false}\n\nAssets: a1 (image), a2 (image), a3 (image), a4 (image), a5 (image), a6 (image), a7 (image), a8 (image)\n\nMOTION TEMPLATES — 2D motion graphics (engine \"motion\"). \"alpha\" ones can sit over footage or another layer as an overlay.\n- callout-labels [alpha ok]: Names the parts of whatever is underneath: 1–4 anchor points (normalised x/y in the frame) each grow a hairline elbow leader to a compact solid label plate. Lines carry a dark underlay and plates are opaque, so they read on any footage. Labels auto-flip and clamp to stay inside the safe zone.\n    props → labels: object[] (1–4 of { text (max ~22 chars), x, y (0–1 point in the frame being name); exit: boolean (retract in the last 0.3s (set false if the next shot hard-cuts on a he)\n- captions [alpha ok]: Word-synced captions composited over footage. \"pop\": heavy uppercase pages of 2–4 words, the spoken word takes the accent colour with a tiny scale pop (creator-caption look). \"clean\": one calm sentence-case line on a soft plate, the spoken word brightens. Pages break on punctuation, pauses and length.\n    props → words: {text,start,end}[] (word timings in seconds relative to the shot; words without timings ar); variant: string (\"pop\" (heavy, accent on the spoken word) or \"clean\" (calm single line ); position: string (\"lower\" | \"center\" | \"upper\"); maxWords: number (max words per page (clean defaults to 6)); emphasis: string[] (words rendered larger and in the accent colour)\n- chart: A clean animated chart: bars growing from the baseline or a line wiping in over a soft area fill, on 3–4 hairline gridlines with mono ticks. One highlighted datum takes the accent colour and a large value callout. Title top-left, unit/source in small mono.\n    props → kind: string (\"bars\" or \"line\"); data: {label,value}[] (2–8 points, short labels (≤5 characters), non-negative values); highlight: string (label of the datum to accent and call out (line charts call out the la); title: string (short chart title); unit: string (unit or source line under the title; a 1–2 character unit (\"%\", \"$\", \"); exit: boolean (animate out in the last 0.3s)\n- date-card: A centred date or number with 1–3 short lines of copy over a slow atmospheric background drawn on canvas (rising embers, aurora colour fields or a twinkling starfield). The date resolves from blur to sharp, copy fades up line by line, then everything holds to be read.\n    props → date: string (the date or number, short (max ~14 characters)); lines: string[] (1–3 short lines of copy under the date, max ~28 characters each); kicker: string (tiny label above the date (e.g. \"CHAPTER 02\")); mood: string (\"embers\" (rising glowing motes) | \"aurora\" (slow colour fields) | \"sta); exit: boolean (fade the text out in the last 0.3s (set false if the next shot hard-cu)\n- end-card: Final card: a large wordmark (text or a logo image) settles letter by letter, an accent hairline draws, then one CTA line and a handle/URL pill arrive. Holds for the whole duration with no exit — cut or fade the film on it.\n    props → wordmark: string (brand name set as the wordmark (ignored when logo is given)); logo: string (path/URL to a logo image (transparent PNG/SVG) used instead of the wor); cta: string (one call-to-action line, max ~44 characters); handle: string (handle or URL shown in … [+5015 chars]"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"say\":\"Swapping the single 'HIT.' for a huge one-word SAMPLE title on the accent block, centered and ready on frame one, so the hook fills the frame width instead of showing an empty orange rectangle.\",\"changes\":[{\"shot\":\"s1\",\"label\":\"SAMPLE hook\",\"base\":{\"motion\":\"kinetic-title\",\"props\":{\"lines\":[\"SAMPLE\"],\"emphasis\":\"SAMPLE\",\"align\":\"center\",\"exit\":false}}}]}",
+        "usage": {
+          "prompt_tokens": 6622,
+          "completion_tokens": 160,
+          "cost_usd": 0.014844
+        }
+      },
+      "duration_ms": 1859,
+      "started_at": "2026-11-28T13:45:14.244Z"
+    },
+    {
+      "id": "step-32",
+      "name": "director.apply_revision",
+      "model": null,
+      "inputs": {
+        "instruction": "Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, sitting on the orange block and filling the frame width from the first frame.",
+        "range": [
+          0,
+          0.673
+        ],
+        "source": "critic"
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "director.apply_revision",
+          "arguments": {
+            "instruction": "Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, sitting on the orange block and filling the frame width from the first frame.",
+            "range": [
+              0,
+              0.673
+            ],
+            "source": "critic"
+          },
+          "result": {
+            "changed": [
+              "s1"
+            ],
+            "changes": [
+              {
+                "shot": "s1",
+                "label": "SAMPLE hook",
+                "base": {
+                  "motion": "kinetic-title",
+                  "props": {
+                    "lines": [
+                      "SAMPLE"
+                    ],
+                    "emphasis": "SAMPLE",
+                    "align": "center",
+                    "exit": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "outputs": {
+        "changed": [
+          "s1"
+        ],
+        "changes": [
+          {
+            "shot": "s1",
+            "label": "SAMPLE hook",
+            "base": {
+              "motion": "kinetic-title",
+              "props": {
+                "lines": [
+                  "SAMPLE"
+                ],
+                "emphasis": "SAMPLE",
+                "align": "center",
+                "exit": false
+              }
+            }
+          }
+        ]
+      },
+      "duration_ms": 0,
+      "started_at": "2026-11-28T13:45:14.248Z"
+    },
+    {
+      "id": "step-33",
+      "name": "render.prepare",
+      "model": null,
+      "inputs": {
+        "shots": [
+          "s1"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "count": 0
+      },
+      "duration_ms": 1,
+      "started_at": "2026-11-28T13:45:14.251Z"
+    },
+    {
+      "id": "step-34",
+      "name": "render.s1",
+      "model": null,
+      "inputs": {
+        "shot": "s1",
+        "label": "SAMPLE hook",
+        "beat": "hook",
+        "duration": 0.673,
+        "why": "A single bold word on an accent block reads with sound off and sets the punch.",
+        "layers": [
+          "base:motion/kinetic-title"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/shots/s1-4d3a8e8da9bac583.mov",
+        "ms": 1,
+        "notes": [],
+        "lint": []
+      },
+      "duration_ms": 1,
+      "started_at": "2026-11-28T13:45:14.252Z"
+    },
+    {
+      "id": "step-35",
+      "name": "assemble",
+      "model": null,
+      "inputs": {
+        "version": 2,
+        "shots": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6",
+          "s7",
+          "s8",
+          "s9",
+          "s10",
+          "s11",
+          "s12"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [
+        {
+          "tool": "ffmpeg.assemble",
+          "arguments": {
+            "shots": [
+              "s1-4d3a8e8da9bac583.mov",
+              "s2-c11b4ccef69908ce.mov",
+              "s3-f5bb941524d4cf4e.mov",
+              "s4-87919d2b6c94bf9a.mov",
+              "s5-9f27f46f7d3963e5.mov",
+              "s6-2e7a73979aa2576b.mov",
+              "s7-6667f705c5173b7b.mov",
+              "s8-d7f1745cdec6f5be.mov",
+              "s9-0c1205f875fc6484.mov",
+              "s10-fb728b49ee87ba07.mov",
+              "s11-9f51694ace19bfca.mov",
+              "s12-cd1ea03ee00ebce8.mov"
+            ],
+            "music": {
+              "source": "a generated track",
+              "file": "music-d44ae6c20049a1ef.mp3"
+            },
+            "duration": 14.235,
+            "duck_music_under_voice": false
+          },
+          "result": {
+            "file": "runs/projects/p_4b2fa724/renders/v2.mp4",
+            "duration": 14.266667,
+            "width": 720,
+            "height": 1280,
+            "has_audio": true,
+            "bytes": 5347242
+          },
+          "duration_ms": 651
+        }
+      ],
+      "outputs": {
+        "file": "runs/projects/p_4b2fa724/renders/v2.mp4",
+        "duration": 14.266667,
+        "width": 720,
+        "height": 1280,
+        "fps": 30,
+        "hasAudio": true,
+        "size": 5347242,
+        "ms": 651
+      },
+      "duration_ms": 651,
+      "started_at": "2026-11-28T13:45:14.254Z"
+    },
+    {
+      "id": "step-36",
+      "name": "critic.compare_versions",
+      "model": null,
+      "inputs": {
+        "a": 1,
+        "b": 2,
+        "changed": [
+          "s1"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "pick": "A",
+        "why": "The two versions look identical: both show a small 'HIT.' word with an orange block, not filling the frame width. No real difference, so A by default."
+      },
+      "duration_ms": 2214,
+      "started_at": "2026-11-28T13:45:14.905Z"
+    },
+    {
+      "id": "step-37",
+      "name": "critic.compare",
+      "model": "anthropic/claude-sonnet-5.5",
+      "inputs": {
+        "images": 2,
+        "within": "critic.compare_versions"
+      },
+      "prompt": {
+        "system": "You are a film critic comparing two versions of the same moment in a short vertical video. The first image is version A, the second is version B, same timecodes. Judge only what you see: readability, clarity of the idea, composition.\n\nRespond with a single JSON value only — no prose, no markdown fences.",
+        "user": "The change requested was: \"Replace the empty orange rectangle with a huge one-word condensed title, such as SAMPLE, sitting on the orange block and filling the frame width from the first frame.\"\nWhich version is stronger for a viewer scrolling with sound off? Return JSON: { \"pick\": \"A\" | \"B\", \"why\": \"≤ 22 words\" }"
+      },
+      "tool_calls": [],
+      "outputs": {
+        "text": "{\"pick\":\"A\",\"why\":\"The two versions look identical: both show a small 'HIT.' word with an orange block, not filling the frame width. No real difference, so A by default.\"}",
+        "usage": {
+          "prompt_tokens": 899,
+          "completion_tokens": 58,
+          "cost_usd": 0.002378
+        }
+      },
+      "duration_ms": 1986,
+      "started_at": "2026-11-28T13:45:17.119Z"
+    }
+  ]
+}
