@@ -1,0 +1,162 @@
+"""Exercise the real local renderer and Studio UI in headless Chromium.
+
+Requires Playwright, Pillow, ffmpeg and ffprobe. Playwright's installed Chromium
+is the default; CUT36_CHROME can point to an installed Chrome executable.
+"""
+
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+RENDER_TIMEOUT_MS = 180_000
+
+
+@contextmanager
+def studio(folder):
+    # Let the operating system allocate the port so parallel test runs are independent.
+    command = (
+        "from studio import StudioServer; import sys; "
+        "s=StudioServer('run.py', sys.argv[1], port=0); "
+        "print(s.origin, flush=True); s.serve_forever()"
+    )
+    env = os.environ.copy()
+    env.update(FAL_KEY="", CUT36_SCOUT_LIVE="0", CUT36_DATA=str(folder / "scout"))
+    with (folder / "server.log").open("w+") as log, subprocess.Popen(
+        [sys.executable, "-u", "-c", command, str(folder / "jobs")],
+        cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=log, text=True,
+    ) as process:
+        try:
+            origin = process.stdout.readline().strip()
+            if not re.fullmatch(r"http://127\.0\.0\.1:\d+", origin):
+                raise RuntimeError("Studio failed to bind a loopback port")
+            yield origin
+        except Exception:
+            log.seek(0)
+            print(log.read()[-5000:], file=sys.stderr)
+            raise
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+
+
+def submit(page, origin, brief):
+    page.get_by_role("textbox", name="Creative brief", exact=True).fill(brief)
+    with page.expect_response(
+        lambda response: response.url == origin + "/api/jobs" and response.request.method == "POST"
+    ) as result:
+        page.get_by_role("button", name="Make the cut").click()
+    response = result.value
+    assert response.status == 202, response.text()
+    return response.json()["status"]
+
+
+def wait_for_movie(page, cut, *, at=None):
+    film = page.locator("#film")
+    expect(film).to_have_attribute("src", re.compile(r"/cuts/" + re.escape(cut) + "$"))
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        ready, current = film.evaluate("f => [f.readyState, f.currentTime]")
+        if ready >= 1 and (at is None or abs(current - at) < 0.35):
+            return
+        time.sleep(0.05)
+    raise AssertionError(f"Opening {cut} did not become playable at {at}s; last state {ready}, {current}s")
+
+
+def check_download(page, origin, job, cut, folder):
+    link = page.get_by_role("link", name="Download MP4")
+    with page.expect_download() as event:
+        link.click()
+    destination = folder / (cut + ".mp4")
+    event.value.save_as(destination)
+    expected = page.request.get(origin + job + "/cuts/" + cut)
+    canonical = page.request.get(origin + job + "/download")
+    assert expected.ok and canonical.ok
+    movie = destination.read_bytes()
+    assert movie and movie == expected.body() == canonical.body(), "Selected export bytes differ"
+    return movie
+
+
+def exercise(page, origin, folder):
+    page.goto(origin)
+    page.get_by_role("button", name="New cut", exact=True).click()
+    job = submit(page, origin, "Make a bakery opening Reel. Dough at dawn. Crust at seven.")
+    expect(page.locator("#opening-options button")).to_have_count(2, timeout=RENDER_TIMEOUT_MS)
+    state = page.request.get(origin + job).json()
+    first = state["selected"]
+    second = next(cut["id"] for cut in state["cuts"] if cut["id"] != first)
+    first_button = page.locator(f'button[data-cut="{first}"]')
+    second_button = page.locator(f'button[data-cut="{second}"]')
+    wait_for_movie(page, first)
+    first_bytes = check_download(page, origin, job, first, folder)
+    film = page.locator("#film")
+    film.evaluate("(f) => { f.pause(); f.currentTime = 2; }")
+    expect(first_button).to_have_attribute("aria-pressed", "true")
+    second_button.click()
+    expect(second_button).to_have_attribute("aria-pressed", "true")
+    wait_for_movie(page, second, at=2)
+    assert first_bytes != check_download(page, origin, job, second, folder), "Cuts have identical bytes"
+
+    page.reload()
+    expect(second_button).to_have_attribute("aria-pressed", "true")
+    wait_for_movie(page, second)
+    film.evaluate("async f => { f.muted = true; await f.play(); }")
+    # A second client uses the same Studio endpoint as MCP's select_cut tool.
+    changed = page.request.post(origin + job + "/selection", data={"id": first}, headers={"Origin": origin})
+    assert changed.ok, changed.text()
+    # A visible studio tab must converge even if it never loses or regains focus.
+    expect(first_button).to_have_attribute("aria-pressed", "true", timeout=12_000)
+    assert film.evaluate("(f, id) => !f.paused && f.src.endsWith('/cuts/' + id)", second)
+    assert check_download(page, origin, job, first, folder) == first_bytes
+    page.get_by_role("button", name="Replay opening").click()
+    wait_for_movie(page, first, at=0)
+    film.evaluate("async f => { f.currentTime = f.duration - 0.15; await f.play(); }")
+    expect(film).to_have_js_property("ended", True)
+    second_button.click()
+    expect(second_button).to_have_attribute("aria-pressed", "true")
+    wait_for_movie(page, second, at=0)
+
+    pending = submit(page, origin, "A coffee launch film. Fresh beans. First pour.")
+    page.get_by_role("button", name="New cut", exact=True).click()
+    page.get_by_role("textbox", name="Creative brief", exact=True).fill("Keep this next idea in my workspace.")
+    # The render can finish in the background; its saved result appears in the library.
+    pending_id = pending.rsplit("/", 1)[-1]
+    expect(page.locator(f'.history-item[data-id="{pending_id}"]')).to_be_visible(timeout=RENDER_TIMEOUT_MS)
+    expect(page.locator("#cut-title")).to_have_text("New cut")
+    expect(page.get_by_role("textbox", name="Creative brief", exact=True)).to_have_value("Keep this next idea in my workspace.")
+    expect(page.locator("#result")).to_be_hidden()
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="cut36-browser-") as temp, sync_playwright() as playwright:
+        folder = Path(temp)
+        with studio(folder) as origin:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CUT36_CHROME") or None,
+                args=["--autoplay-policy=no-user-gesture-required"],
+            )
+            try:
+                with browser.new_context(accept_downloads=True, reduced_motion="reduce") as context:
+                    page = context.new_page()
+                    page.set_default_timeout(15_000)
+                    errors = []
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    exercise(page, origin, folder)
+                    assert not errors, errors
+            finally:
+                browser.close()
+    print("PASS: local render, opening comparison, export bytes, restore, external selection and background completion")
+
+
+if __name__ == "__main__":
+    main()

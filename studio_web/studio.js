@@ -508,7 +508,6 @@ form.addEventListener("submit", async (event) => {
   const version = ++selection;
   const watching = () => version === selection && brief.value === submittedBrief;
   submit.disabled = true;
-  ++selection;
   status.textContent = "Sending brief…";
   showResult(false);
   film.pause();
