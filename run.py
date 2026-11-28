@@ -8,7 +8,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import critic, director, editor, provider, signals, soundtrack
+from cut36 import adaptive, critic, director, editor, provider, signals, soundtrack
 
 
 def now():
@@ -21,6 +21,7 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("outputs"))
     parser.add_argument("--signals", type=Path, help="Optional reference and audience evidence JSON")
     parser.add_argument("--music-file", type=Path, help="Replace the score with a local audio file")
+    parser.add_argument("--direction", choices=["adaptive", "catalogue"], default="adaptive")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
     brief = args.brief.read_text().strip()
@@ -50,8 +51,20 @@ def main():
         start = time.monotonic()
         if args.music_file:
             soundtrack.validate(args.music_file)
-        plan = director.plan(brief, seed)
-        step("Choose creative direction", start, {"brief": brief, "seed": seed}, plan)
+        plan = None
+        if args.direction == "adaptive":
+            try:
+                plan, receipt = adaptive.choose(brief, seed)
+            except RuntimeError as exc:
+                step("Creative director unavailable", start, {"brief": brief},
+                     {"reason": str(exc), "fallback": "catalogue"}, model=adaptive.MODEL)
+            else:
+                step("Choose creative direction", start, {"brief": brief, "seed": seed}, plan,
+                     model=receipt["model"], prompt=receipt["arguments"]["prompt"], calls=[receipt])
+        if plan is None:
+            start = time.monotonic()
+            plan = director.plan(brief, seed)
+            step("Choose catalogue direction", start, {"brief": brief, "seed": seed}, plan)
         if args.signals:
             start = time.monotonic()
             plan = signals.apply(plan, json.loads(args.signals.read_text()))

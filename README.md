@@ -4,6 +4,10 @@ Cut36 accepts a product brief and directs a short portrait film. The director pr
 
 [Watch the four starter films and inspect their traces](outputs/README.md).
 
+## Open the screening room
+
+After installing the dependencies below, run `.venv/bin/python studio.py` and open the local address it prints. Type the product and objective, click **Make the cut**, then play or download the film. [Screening room details](STUDIO.md).
+
 ## Run a brief
 
 Install Python 3.10 or newer, FFmpeg and FFprobe. Set `FAL_KEY` in the launching environment. On a Mac with Homebrew, `brew install ffmpeg` supplies both media tools.
@@ -14,7 +18,7 @@ python3 -m venv .venv
 .venv/bin/python run.py briefs/03-minor-figures.md
 ```
 
-The command prints the paths to the video and trace. Runs use separate folders under `outputs/`. Use `--seed 36` to replay the direction and requested generation seeds, or `--output /path/to/folder` to choose another destination. A failed run exits nonzero and leaves its partial trace for diagnosis.
+The command prints the paths to the video and trace. Runs use separate folders under `outputs/`. The default director compares concepts using a language model through fal. If it cannot obtain a valid plan, it records the reason and uses the local catalogue. Use `--direction catalogue --seed 36` to replay the starter direction and requested image seeds, or `--output /path/to/folder` to choose another destination. A failed run exits nonzero and leaves its partial trace for diagnosis.
 
 Supply optional evidence with `--signals path/to/signals.json`. Div can provide observed metrics and an edit note for each reference. Ved can provide relevant audience questions with confidence and a source. See [the synthetic input example](docs/signals.example.json). A music preference filters incoming references by track. To use your own recording as the soundtrack, add `--music-file path/to/your-track.wav`. Cut36 loops or trims it to the video length and fades the ends.
 
