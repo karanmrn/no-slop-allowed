@@ -6,6 +6,7 @@ is the default; CUT36_CHROME can point to an installed Chrome executable.
 
 from contextlib import contextmanager
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -262,30 +263,57 @@ def exercise_storyboard_preview(page, origin, path, job):
     preview = job + "/storyboard"
     finishing = False
     polls = 0
+    choice = {"winner": "b", "reason": "The opening shows the product sooner."}
+    brand = ROOT / "studio_web" / "preview.jpg"
+
+    def accept_job(route):
+        metadata_size = int(route.request.headers["x-cut36-metadata-length"])
+        payload = route.request.post_data_buffer
+        assert json.loads(payload[:metadata_size])["treatment"] == "editorial"
+        assert payload[metadata_size:] == brand.read_bytes()
+        route.fulfill(status=202, json={"status": job})
 
     def job_status(route):
         nonlocal polls
         if finishing:
-            route.continue_()
+            ready = route.fetch()
+            route.fulfill(response=ready, json={**ready.json(), "storyboards": choice})
         else:
             polls += 1
             route.fulfill(json={
                 "state": "running",
                 "progress": f"Rendering the final cut ({polls})",
                 "preview": preview,
+                "storyboards": choice,
             })
 
-    page.route(origin + "/api/jobs", lambda route: route.fulfill(status=202, json={"status": job}))
+    def show_review(route):
+        trace_response = route.fetch()
+        trace = trace_response.json()
+        trace["steps"].append({
+            "name": "Review the exported film",
+            "review": {"selected": "repair", "comparison": {"reason": "The product is easier to recognize."}},
+        })
+        route.fulfill(response=trace_response, json=trace)
+
+    page.route(origin + "/api/jobs", accept_job)
     page.route(origin + job, job_status)
     page.route(origin + preview, lambda route: route.continue_(url=origin + "/preview.mp4"))
+    page.route(origin + job + "/board-*", lambda route: route.continue_(url=origin + "/preview.jpg"))
+    page.route(origin + job + "/trace", show_review)
     page.goto(origin + path)
+    page.locator("#brand").set_input_files(brand)
     field = page.get_by_role("textbox", name="Creative brief", exact=True)
     field.fill("Preview a film while the final cut renders.")
     field.press("Enter")
     film = page.locator(f'video[src="{preview}"]')
-    label = page.get_by_text("Storyboard preview · Final cut is rendering", exact=True)
+    preview_region = page.locator("#thread" if path == "/chat" else "#studio-preview")
+    label = preview_region.get_by_text("Storyboard preview · Final cut is rendering", exact=True)
     expect(label).to_be_visible()
     expect(film).to_be_visible()
+    page.get_by_text("Compare storyboard openings", exact=True).click()
+    expect(page.get_by_text("Storyboard B · Selected", exact=True)).to_be_visible()
+    expect(page.get_by_text(choice["reason"], exact=False)).to_be_visible()
     expect(page.get_by_role("link", name=re.compile("Download"))).to_have_count(0)
     player = film.element_handle()
     page.wait_for_function("player => player.readyState >= 1", arg=player)
@@ -298,6 +326,8 @@ def exercise_storyboard_preview(page, origin, path, job):
     expect(page.locator("#result")).to_be_visible()
     expect(label).to_be_hidden()
     expect(page.locator(f'video[src="{preview}"]')).to_have_count(0)
+    page.get_by_text("Final visual review", exact=True).click()
+    expect(page.get_by_text("The product is easier to recognize.", exact=False)).to_be_visible()
 
 
 def exercise_desktop_chat(page, origin):
@@ -365,7 +395,7 @@ def main():
                         exercise_storyboard_preview(context.new_page(), origin, path, job)
             finally:
                 browser.close()
-    print("PASS: local render, opening comparison, export bytes, restore, external selection and background completion")
+    print("PASS: local render, storyboard previews, opening comparison, exports, restore and background completion")
 
 
 if __name__ == "__main__":

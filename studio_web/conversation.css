@@ -65,6 +65,36 @@
   font-size: var(--label);
 }
 
+.storyboard-comparison,
+#final-review {
+  margin-block: 8px;
+}
+
+.storyboard-images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 420px;
+}
+
+.storyboard-images figure {
+  margin: 0;
+}
+
+.storyboard-images img {
+  display: block;
+  width: 100%;
+  margin-block: 8px 4px;
+  border-radius: 12px;
+}
+
+.storyboard-comparison p,
+.storyboard-images figcaption,
+#final-review p {
+  color: var(--muted);
+  font-size: var(--label);
+}
+
 .cut-reply h2,
 .cut-reply h3,
 .cut-reply h4 {

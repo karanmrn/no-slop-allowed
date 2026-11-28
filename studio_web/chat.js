@@ -53,6 +53,7 @@
       article, archive, movie, actions,
       message: archive.querySelector(".turn-status"),
       previewLabel: archive.querySelector(".storyboard-preview-label"),
+      storyboards: archive.querySelector(".turn-storyboards"),
       preview: null,
     });
     updateTurn(turn);
@@ -60,7 +61,7 @@
   }
 
   function updateTurn(turn) {
-    const { movie, actions, message, preview, previewLabel } = views.get(turn);
+    const { movie, actions, message, preview, previewLabel, storyboards } = views.get(turn);
     message.textContent = turn.status || "";
     const finished = Boolean(turn.movie && jobPath.test(turn.job));
     const source = finished ? turn.job + "/film" : preview;
@@ -72,6 +73,7 @@
     previewLabel.hidden = !preview || finished;
     actions.hidden = !finished;
     if (finished) actions.querySelector("a").href = turn.job + "/download";
+    showStoryboardChoices(storyboards, turn.job, turn.boards);
   }
 
   function setTranscript(visible, turn) {
@@ -131,9 +133,15 @@
     for (;;) {
       try {
         const job = await request(turn.job);
+        if (job.storyboards && !turn.boards) {
+          turn.boards = job.storyboards;
+          updateTurn(turn);
+          save();
+        }
         if (job.state !== "running") return job;
         delay = 1000;
-        setTurnStatus(turn, job.progress || "Generating your video…", storyboardPreviewUrl(turn.job, job));
+        const message = job.progress || (job.step ? "Completed · " + job.step : "Generating your video…");
+        setTurnStatus(turn, message, storyboardPreviewUrl(turn.job, job));
       } catch (error) {
         if (error.status && error.status < 500) throw error;
         delay = Math.min(delay * 2, 10000);
@@ -156,7 +164,7 @@
           if (!jobPath.test(turn.job)) {
             setTurnStatus(turn, "Starting your video…");
             const queued = submissions.get(turn);
-            if (!queued && turn.hasAssets)
+            if (!queued && (turn.hasAssets || turn.hasBrand))
               throw new Error("Attach the files again to render this message.");
             const options = queued || {
               method: "POST",
@@ -211,8 +219,9 @@
     const settings = creativeSettings();
     const treatment = turns[0]?.settings?.treatment || turns[0]?.treatment ||
       (picker.value !== "" && !turns.length ? presets[Number(picker.value)]?.treatment : undefined);
-    if (treatment) settings.treatment = treatment;
-    const hasAssets = ["documents", "audio", "footage", "evidence"].some(id => document.getElementById(id).files.length);
+    if (compatibleWithStoryboard(settings))
+      settings.treatment = treatment || (falConnected || $("#brand").files.length ? "editorial" : undefined);
+    const hasAssets = ["documents", "brand", "audio", "footage", "evidence"].some(id => document.getElementById(id).files.length);
     const turn = { text, status: busy ? "Queued for the next version." : "Starting your video…", settings, hasAssets };
     try {
       submissions.set(turn, submission(message, settings));
