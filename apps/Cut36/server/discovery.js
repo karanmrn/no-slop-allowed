@@ -12,9 +12,27 @@ import { detectConnectors } from './connectors.js';
 export const SCHEMA = 'cut36.signal/v1';
 export const ADAPTER = 'div.trend-discovery';
 
-const EDIT_TO_FORMAT = { treatments: 'human_led', hype: 'human_led', talking: 'human_led', motion: 'motion_graphics', launch: 'launch' };
+const EDIT_TO_FORMAT = { treatments: 'human_led', hype: 'human_led', talking: 'human_led', ugc: 'human_led', motion: 'motion_graphics', launch: 'launch' };
 const DEFAULT_EDIT = { human_led: 'talking', motion_graphics: 'motion', launch: 'launch' };
 const iso = (d) => { if (!d) return null; const t = new Date(d); return isNaN(t) ? String(d) : t.toISOString().slice(0, 10); };
+
+function brandQueries(brief, editType) {
+  const text = brief.replace(/https?:\/\/\S+/gi, '').trim();
+  const heading = text.match(/^#\s+(.+)$/m)?.[1];
+  const subject = text.match(/\b(?:launch (?:film|video|reel)|promo(?:tional)? (?:film|video|reel)|ad(?:vertisement)?|commercial)\s+(?:for|about)\s+([^\n.!?]+)/i)?.[1]
+    || text.match(/\b(?:promote|introduce|advertise)\s+([^\n.!?]+)/i)?.[1]
+    || heading;
+  if (!subject && editType !== 'launch' && editType !== 'ugc') return [];
+  const terms = (subject || text).replace(/^(?:an?|the|our|my)\s+/i, '').split(/\s+/).slice(0, 10).join(' ');
+  return terms ? [`${terms} commercial`, `${terms} launch video`] : [];
+}
+
+function inferEditType(brief) {
+  if (/\b(?:motion[ -]graphics|cutaway|exploded view|wireframe|kinetic typography)\b/i.test(brief)) return 'motion';
+  if (/\b(?:launch (?:film|video|reel)|product launch|promo(?:tional)? (?:film|video|reel)|advertisement|commercial)\b/i.test(brief)) return 'launch';
+  if (/\b(?:talking[ -]head|speaking to camera|talking to camera|direct.to.camera)\b/i.test(brief)) return 'talking';
+  return null;
+}
 
 function metric(value, ref) {
   const source = ref.pool === 'live' ? `yt-dlp:${ref.platform}` : `${ref.platform} post page (team snapshot)`;
@@ -27,19 +45,19 @@ function metric(value, ref) {
 export async function discover({ brief = '', format = null, editType = null, song = null, windowDays = null, live = false, hasFootage = false, runId = null, inputVersion = 1, onLog } = {}) {
   const observedAt = new Date().toISOString();
   const det = await detectConnectors();
-  const et = editType || (format ? DEFAULT_EDIT[format] : null);
+  const et = editType || (format ? DEFAULT_EDIT[format] : inferEditType(brief));
   const fmt = format || (et ? EDIT_TO_FORMAT[et] : null);
-  const liveQueries = [];
-  if (live && song) liveQueries.push(`${song} edit`, `${song.split(/\s+/).slice(0, 2).join(' ')} edit`);
+  const adQueries = live && !song && !hasFootage ? brandQueries(brief, et) : [];
+  const liveQueries = live && song ? [`${song} edit`, `${song.split(/\s+/).slice(0, 2).join(' ')} edit`] : adQueries;
   const intake = { editType: et, format: fmt, song, liveQueries };
   const liveOk = live && det.scout.installed;
   const unavailable = [];
   if (live && !det.scout.installed) unavailable.push({ source: 'live-search', reason: 'yt-dlp is not installed' });
-  unavailable.push({ source: 'x-search', reason: 'needs a signed-in browser session; paste a post URL to ingest it with its repost count' });
-  unavailable.push({ source: 'tiktok-search', reason: 'needs a signed-in browser session; paste a post URL to ingest it with its share count' });
+  unavailable.push({ source: 'x-search', reason: 'needs a signed-in browser session; paste a post URL for available metrics' });
+  unavailable.push({ source: 'tiktok-search', reason: 'needs a signed-in browser session; paste a post URL for available metrics' });
   unavailable.push({ source: 'instagram-search', reason: 'needs a signed-in browser session; paste a reel URL to ingest it' });
   let res;
-  try { res = await scout({ brief, intake, hasFootage, liveEnabled: liveOk, onLog }); }
+  try { res = await scout({ brief, intake, hasFootage, brand: adQueries.length > 0, allowCuratedAnalysis: true, liveEnabled: liveOk, onLog }); }
   catch (e) { return { schema: SCHEMA, run_id: runId || 'run_' + uid(8), input_version: inputVersion, adapter: ADAPTER, mode: live ? 'live' : 'curated', status: 'unavailable', observed_at: observedAt, error: String(e.message || e).slice(0, 300), references: [], evidence: [] }; }
 
   const cutoff = windowDays ? Date.now() - windowDays * 86400000 : null;
@@ -56,7 +74,7 @@ export async function discover({ brief = '', format = null, editType = null, son
     const ref = r.ref; const a = ref.analysis || {}; const key = `${ref.platform}:${String(ref.id).replace(/^[a-z]+-/, '')}`;
     const evMetrics = `ev:${key}:metrics`; const evEdit = `ev:${key}:edit`;
     evidence.push({ id: evMetrics, kind: 'metric_snapshot', reference: key, source: ref.pool === 'live' ? `yt-dlp:${ref.platform}` : 'references/reel-data.json', observed_at: ref.metrics?.observed || null, note: 'single observation: supports a dated popularity claim only; velocity needs a second snapshot' });
-    if (ref.analysis) evidence.push({ id: evEdit, kind: 'edit_analysis', reference: key, source: 'ffmpeg scene detection + frame inspection', analysed_at: a.analyzedAt || null, measured: { duration_s: a.duration, cuts: a.cuts?.length ?? null, shots: a.shotCount, median_shot_s: a.pacing?.median, cuts_per_10s: a.pacing?.cutsPer10s }, inferred: ['format name', 'per-shot engine labels', 'hook and payoff descriptions'] });
+    if (ref.analysis) evidence.push({ id: evEdit, kind: 'edit_analysis', reference: key, source: a.model === null ? 'ffmpeg scene detection' : 'ffmpeg scene detection + frame inspection', analysed_at: a.analyzedAt || null, measured: { duration_s: a.duration, cuts: a.cuts?.length ?? null, shots: a.shotCount, median_shot_s: a.pacing?.median, cuts_per_10s: a.pacing?.cutsPer10s }, inferred: a.model === null ? [] : ['format name', 'per-shot engine labels', 'hook and payoff descriptions'] });
     return {
       key, rank: i + 1, score: r.score, platform: ref.platform, post_id: String(ref.id).replace(/^[a-z]+-/, ''), url: ref.source, creator: ref.creator, title: ref.title,
       pool: ref.pool === 'live' ? 'live' : 'curated', published_at: iso(ref.published), observed_at: ref.metrics?.observed || null, region: null,

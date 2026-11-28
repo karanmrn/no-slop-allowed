@@ -79,8 +79,8 @@ is out of bounds; the routes below are the legitimate ones.
 - The outward contract (what the desktop harness consumes) is `discover()` in `server/discovery.js`:
   `cut36.signal/v1`, with `coverage.sources_unavailable` listing exactly which sources could not be
   reached and why. Add a source and remove its line from that list.
-- Try it: `node scripts/discover.js --brief "launch film for an oat milk brand" --format launch --summary`
-  and `node scripts/scout-check.js` (format-identification regression cases).
+- Try it: `node scripts/discover.js --brief "launch film for an oat milk brand" --live --summary`
+  and `npm run check:scout` (format identification and live query regression cases).
 
 ## Velocity (new, and cheap)
 

@@ -251,7 +251,7 @@ export class Run {
     const st = ph.step('SCOUT', scoutOn && links.length ? 'Opening your link' : scoutOn && it.liveQueries?.length ? `Searching live edits: ${it.liveQueries.join(' · ')}` : 'Identifying which reference format this brief needs');
     const hasFootage = !!this.video;
     const res = await tstep('scout.discover', { inputs: { edit_type: it.editType, has_footage: hasFootage, live: !!scoutOn, queries: it.liveQueries || [] } }, async () => {
-      const r = await scout({ brief: this.brief, intake: it, hasFootage, liveEnabled: scoutOn, onLog: (m) => st.update(cap(m)) });
+      const r = await scout({ brief: this.brief, intake: it, hasFootage, brand: !!this.x.promo, liveEnabled: scoutOn, onLog: (m) => st.update(cap(m)) });
       r.__trace = { pool: r.pool, live_found: r.live, ranked: r.ranked.slice(0, 6).map((x) => ({ id: x.ref.id, title: x.ref.title, format: x.format, fit: x.fit, why: x.why, signal: x.signal.score, signal_coverage: x.signal.coverage, signal_notes: x.signal.notes, metrics: x.ref.metrics, score: x.score })) };
       return r;
     });
