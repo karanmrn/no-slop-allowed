@@ -70,12 +70,13 @@ export const EDIT_TYPE_MECHANICS = {
   talking: 'a person speaking to camera, carried by their words, supported by captions, proof on screen, punch-ins and cutaways',
   motion: 'designed animation with no presenter: typography, diagrams, 2D/3D objects explaining or expressing an idea',
   launch: 'introducing a product, place or project: a hook that withholds, a first clear look at the thing, proof it works, an end card',
+  ugc: 'a creator-style voiceover carried by one person\'s words, over handheld product b-roll and proof inserts, with word captions and a casual, first-person feel',
 };
 const FORMAT_SHAPE = `{ "name": "2-4 word name for this FORMAT as an editor would call it (e.g. 'Treatment carousel', 'Proof-above presenter', 'Question-led cutaway')", "mechanic": "one sentence, ≤ 26 words: the repeatable construction, independent of topic", "serves": [ which of these edit types this format can carry: "treatments", "hype", "talking", "motion", "launch" — usually 1 or 2 ], "needs": "what the creator must supply to use it: 'talking footage' | 'any footage' | 'product assets' | 'nothing' " }`;
 
 /** Name a reference's format from its analysis (text-only; used to backfill older analyses). */
 export async function deriveFormat(ref, a) {
-  const { data } = await chatJson({ model: MODELS.fast, maxTokens: 400, temperature: 0.2,
+  const { data } = await chatJson({ label: 'analyst.format_card', model: MODELS.fast, maxTokens: 400, temperature: 0.2,
     system: 'You name short-video edit FORMATS for an editor\'s reference library. A format is the repeatable construction, not the topic.',
     user: `Reference: "${ref.title}". Layout: ${a.layout}. Construction: ${a.grammar}\nTechniques: ${(a.secondary || []).join(', ')}. Shot kinds: ${[...new Set((a.shots || []).map((x) => x.kind))].join(', ')}.\nEdit types and their mechanics:\n${Object.entries(EDIT_TYPE_MECHANICS).map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n\nReturn JSON: ${FORMAT_SHAPE}` });
   return normalizeFormat(data);
@@ -149,7 +150,7 @@ Return JSON:
  "format": ${FORMAT_SHAPE}
 }`;
   const model = fast ? MODELS.fast : MODELS.vision;
-  const { data, ms } = await chatJson({ model, system: ANALYST_SYSTEM, user, images: sheets, maxTokens: 3500, temperature: 0.3 });
+  const { data, ms } = await chatJson({ label: 'analyst.reference_edit', model, system: ANALYST_SYSTEM, user, images: sheets, maxTokens: 3500, temperature: 0.3 });
   const labelled = sample.map((s, n) => { const l = (data.shots || []).find((x) => Number(x.n) === n + 1) || {}; return { i: s.i, start: s.start, end: s.end, dur: s.dur, kind: l.kind || 'unknown', engine: l.engine || 'ffmpeg', also: l.also || [], what: l.what || '', text: l.text || '' }; });
   const durs = shots.map((s) => s.dur).sort((a, b) => a - b);
   const engineMix = {}; for (const s of labelled) engineMix[s.engine] = round((engineMix[s.engine] || 0) + s.dur, 2);

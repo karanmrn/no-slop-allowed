@@ -12,8 +12,10 @@ export const EDIT_TYPES = {
   hype: { format: 'human_led', label: 'Beat-synced edit', hint: 'Fast cuts, speed ramps and punches locked to a track.' },
   talking: { format: 'human_led', label: 'Talking explainer', hint: 'Captions, punch-ins and proof on screen while you speak.' },
   motion: { format: 'motion_graphics', label: 'Motion graphics', hint: 'Designed animation from the idea alone: type, diagrams, 3D.' },
-  launch: { format: 'launch', label: 'Launch film', hint: 'Withhold, reveal, prove, end card.' },
+  launch: { format: 'launch', label: 'Launch edit', hint: 'Withhold, reveal, prove, end card — cut hard to the beat.' },
+  ugc: { format: 'human_led', label: 'UGC voiceover', hint: 'A creator\'s voice over handheld product b-roll, with word captions.' },
 };
+export const PROMO_TYPES = ['ugc', 'launch', 'motion'];
 
 let blenderTemplates = null;
 export async function catalog() {
@@ -49,26 +51,41 @@ Edit types:
 
 Write like a director talking to a collaborator: plain, specific, no hype words.`;
 
-export async function intake({ brief, assets, sheet, transcript, autonomous }) {
-  const assetLines = assets.length ? assets.map((a) => `- ${a.id}: ${a.kind} "${a.name}"${a.duration ? `, ${a.duration.toFixed(1)}s` : ''}${a.width ? `, ${a.width}x${a.height}` : ''}${a.hasAudio ? ', has audio' : ''}`).join('\n') : '(none)';
-  const user = `Creator's brief: ${brief?.trim() ? `"${brief.trim()}"` : '(empty — they gave no text)'}
+export async function intake({ brief, assets, sheet, sheetKind = 'footage', transcript, autonomous, promo = null, research = null, recentTypes = [] }) {
+  const visual = assets.filter((a) => a.kind !== 'audio');
+  const assetLines = visual.length ? visual.map((a) => `- ${a.id}: ${a.kind} "${a.name}"${a.duration ? `, ${a.duration.toFixed(1)}s` : ''}${a.width ? `, ${a.width}x${a.height}` : ''}${a.hasAudio ? ', has audio' : ''}${a.role ? ` — ${a.role}${a.note ? ` (${a.note})` : ''}` : ''}`).join('\n') : '(none)';
+  const promoBlock = promo ? `
+This is a PROMOTION BRIEF. It names what is being promoted ("${promo.name || 'see brief'}") and gives no footage and no creative direction — you decide everything, and nobody will answer questions.
+Choose exactly ONE of three film types for it:
+- "ugc": creator-style. A first-person voiceover over handheld-feeling product b-roll with word captions. Right when a human voice sells it: food and drink, apps people live in, everyday objects.
+- "launch": a launch edit. Hard cuts on the beat, speed, flashes, the real product made cinematic, a 3D title, an end card. Right for brands with attitude, objects of desire, sport and culture.
+- "motion": motion graphics. Designed type, diagrams, interface captures and 3D that show how the thing works or why it matters. Right for software, tools, anything with a mechanism or workflow.
+${recentTypes.length ? `Recent films from this system used: ${recentTypes.join(', ')}. Range matters — pick a different type unless this product clearly demands the same one.` : ''}
+${research ? `From the product's own site — title: "${research.title || ''}". Description: "${(research.description || '').slice(0, 300)}". Headlines seen: ${(research.headlines || []).slice(0, 6).map((h) => `"${h}"`).join(' / ') || '(none)'}. Brand colours read from the page: ${JSON.stringify(research.palette || {})}.${research.blocked ? ' (The site blocked automated visits, so captures may be missing.)' : ''}` : ''}` : '';
+  const user = `Creator's brief: ${brief?.trim() ? `"${brief.trim().slice(0, 1500)}"` : '(empty — they gave no text)'}
 Assets:
 ${assetLines}
 ${transcript ? `Speech heard in the footage: "${transcript.slice(0, 500)}"` : assets.some((a) => a.kind === 'video') ? 'No clear speech detected in the footage (or not transcribed yet).' : ''}
-${sheet ? 'The attached image is a contact sheet of frames from their first clip.' : ''}
+${sheet ? (sheetKind === 'assets' ? 'The attached image shows the collected image assets, each labelled with its id.' : 'The attached image is a contact sheet of frames from their first clip.') : ''}
+${promoBlock}
 
 Return JSON:
 {
  "title": "3-5 word project title, no quotes",
- "read": "one sentence: what you see in the footage and/or what the brief asks for",
- "editType": "treatments" | "hype" | "talking" | "motion" | "launch",
+ "read": "one sentence: what you see in the material and/or what the brief asks for",
+ "editType": ${promo ? '"ugc" | "launch" | "motion"' : '"treatments" | "hype" | "talking" | "motion" | "launch"'},
+ "typeReason": "≤ 20 words: why this type suits this product/material",
  "subject": "what the film is about, concretely",
+ "objective": "what the viewer should feel or do after watching, ≤ 14 words",
  "tone": "2-4 words",
  "song": null or "track — artist" if a specific song is named,
  "targetSeconds": integer 8-30 (shorter is better; 12-18 for most),
+ "musicPrompt": "instrumental music for a generator, ≤ 18 words: a specific genre, tempo and instruments that fit — never generic 'upbeat corporate'",
  "liveQueries": [ 0-2 search queries to find live reference edits (e.g. "poster boy 2hollis edit"). Only when a song, trend or named format is mentioned; otherwise [] ],
  "specific": true if the brief already tells you the kind of edit; false if you are choosing for them,
- "form": {
+ "burnedInCaptions": true if the frames already show captions/subtitles baked into the footage, else false,
+ "assets": [ one entry per IMAGE asset shown: { "id": "a1", "shows": "≤ 10 words: what the image actually shows", "usable": true | false (false for cookie walls, error or login pages, blank, or irrelevant images), "best_for": "hero product shot" | "product in use" | "interface capture" | "logo" | "texture" | "skip" } ],
+ "form": ${promo ? 'null' : `{
    "title": "a short question, e.g. 'What should this become?'",
    "questions": [
      { "id": "editType", "label": "Kind of edit", "kind": "choice", "recommended": "<your editType>", "options": [ 3-4 of the edit types that make sense for THIS material: { "value": "<edit type id>", "label": "2-3 words", "hint": "≤ 12 words, specific to their footage/brief" } ] },
@@ -76,15 +93,26 @@ Return JSON:
      { "id": "length", "label": "Length", "kind": "choice", "recommended": "15", "options": [ { "value": "10", "label": "10s", "hint": "" }, { "value": "15", "label": "15s", "hint": "" }, { "value": "25", "label": "25s", "hint": "" } ] },
      { "id": "song", "label": "Track", "kind": "text", "placeholder": "Name a song to find edits of it — or leave empty" }
    ]
- },
- "burnedInCaptions": true if the frames already show captions/subtitles baked into the footage, else false,
+ }`},
  "say": "1-2 sentences to the creator, first person: what you noticed and what you are going to make"
 }`;
-  const { data, ms } = await chatJson({ model: MODELS.fast, system: INTAKE_SYSTEM, user, images: sheet ? [sheet] : [], maxTokens: 1500, temperature: 0.5 });
+  const { data, ms } = await chatJson({ label: 'director.intake', model: MODELS.fast, system: INTAKE_SYSTEM, user, images: sheet ? [sheet] : [], maxTokens: 1700, temperature: promo ? 0.8 : 0.5 });
   const hasVideo = assets.some((a) => a.kind === 'video');
   let editType = EDIT_TYPES[data.editType] ? data.editType : hasVideo ? 'treatments' : 'motion';
-  if (!hasVideo && ['treatments', 'hype', 'talking'].includes(editType)) editType = 'motion';
+  if (promo && !PROMO_TYPES.includes(editType)) editType = 'launch';
+  if (!promo && !hasVideo && ['treatments', 'hype', 'talking', 'ugc'].includes(editType)) editType = 'motion';
   return { ...data, editType, format: EDIT_TYPES[editType].format, targetSeconds: clamp(Number(data.targetSeconds) || 15, 6, 40), liveQueries: (data.liveQueries || []).slice(0, 2), ms };
+}
+
+const VOICES = ['Jessica', 'Will', 'Brian', 'Charlotte', 'Liam'];
+/** The creator's voiceover for a UGC film. Its spoken length sets the length of the film. */
+export async function voiceover({ brief, intake: it, research }) {
+  const { data } = await chatJson({
+    label: 'director.voiceover', model: MODELS.director, maxTokens: 500, temperature: 0.9,
+    system: `You write short-form voiceover in the voice of a real person talking to their phone camera: first person, concrete, a little dry, zero ad-speak ("game-changer", "elevate", "seamless" are banned). Never invent prices, numbers, awards, ingredients or features that are not in the brief or the site's own words. 34 to 46 words. The first five words must stop a scroll. End on the product's name.`,
+    user: `What is being promoted:\n${brief}\n${research ? `\nIn the brand's own words: "${research.title || ''}" — "${(research.description || '').slice(0, 300)}" — ${(research.headlines || []).slice(0, 5).join(' / ')}` : ''}\nAngle: ${it.subject}. Tone: ${it.tone}. Objective: ${it.objective || 'make them want it'}.\n\nReturn JSON: { "text": "the voiceover, one paragraph, natural spoken punctuation", "voice": one of ${VOICES.map((v) => `"${v}"`).join(' | ')} (Jessica: young, playful woman · Will: friendly young man · Brian: deep calm man · Charlotte: warm clear woman · Liam: energetic man) }`,
+  });
+  return { text: String(data.text || '').replace(/\s+/g, ' ').trim(), voice: VOICES.includes(data.voice) ? data.voice : 'Jessica' };
 }
 
 /** Fold tap-form answers back into the intake + a brief sentence the rest of the crew can read. */
@@ -143,6 +171,16 @@ export function fitSlots(slots, maxSeconds) {
   return out;
 }
 
+/** Move slot edges onto the beat grid of the track (within a tolerance), keeping every slot playable. */
+export function snapSlots(slots, beats, tol = 0.2) {
+  if (!beats?.beats?.length || !slots.length) return slots;
+  let t = 0; const edges = slots.map((s) => (t += s.dur));
+  const snapped = edges.map((e, i) => { if (i === edges.length - 1) return e; let best = e, bd = tol; for (const b of beats.beats) { const d = Math.abs(b - e); if (d < bd) { bd = d; best = b; } } return best; });
+  const out = []; let prev = 0;
+  slots.forEach((s, i) => { const dur = round(snapped[i] - prev, 3); if (dur >= 0.3) { out.push({ ...s, dur }); prev = snapped[i]; } });
+  return out.length ? out : slots;
+}
+
 // ---------------------------------------------------------------- pitches
 const PERSONAS = [
   { id: 'restraint', name: 'Restraint', brief: 'You believe the strongest version removes things. One idea, held with confidence. Negative space, a single accent, timing over tricks.' },
@@ -153,7 +191,7 @@ export async function pitches({ brief, intake: it, ref, slots }) {
   const refText = ref ? `Reference edit to transfer: "${ref.title}" — ${ref.analysis?.layout || ''}. ${ref.analysis?.grammar || ref.essence || ''}\nIts slots: ${slots.map((s, i) => `${i + 1}) ${s.dur}s ${s.kind}${s.text ? ` "${s.text}"` : ''}`).join(' · ')}` : '';
   const ask = async (p) => {
     const { data } = await chatJson({
-      model: MODELS.fast, maxTokens: 700, temperature: 0.95,
+      label: `pitch.${p.id}`, model: MODELS.fast, maxTokens: 700, temperature: 0.95,
       system: `You are a treatment writer pitching ONE way to tell a story inside a fixed edit. ${p.brief} You never change the reference's structure — you decide what goes in it. Be concrete and visual; no adjectives like "stunning" or "dynamic".`,
       user: `Brief: ${brief?.trim() || '(no text — make something striking from their footage)'}\nSubject: ${it.subject}. Tone: ${it.tone}. Edit type: ${EDIT_TYPES[it.editType].label}. Length ~${it.targetSeconds}s.\n${refText}\n\nReturn JSON: { "name": "2-3 word title for this approach", "logline": "one sentence, ≤ 24 words", "moves": [ exactly 3 concrete choices, each ≤ 14 words: what the hook shows, what the middle does, how it ends ], "styleKit": one of ${Object.keys(STYLE_KITS).join('|')} }`,
     });
@@ -165,52 +203,74 @@ export async function pitches({ brief, intake: it, ref, slots }) {
 }
 
 // ---------------------------------------------------------------- shot map (LLM-planned: talking / motion / launch)
-const PLAN_SYSTEM = `You are the creative director of Cut36. You write the SHOT MAP: the reference's edit, slot for slot, telling the creator's story. You also choose a pitch and, for every shot, the software that should make it.
+const PLAN_SYSTEM = `You are the creative director of Cut36. You write the SHOT MAP: the reference's edit, slot for slot, telling a new story. You also choose a pitch and, for every shot, the software that should make it. The film must look designed and intentional — never like a template with words swapped in.
 
 Hard rules:
 1. One shot per slot, in order. Never add, remove or retime slots — the durations are the reference's edit and are the point.
 2. Mirror what each reference slot DOES (presenter / proof / 3D object / title / end card), not what it is about.
-3. Choose the engine the slot needs. If the reference slot is 3D, use "blender". If it is designed 2D, use "motion". If it is real footage, use the creator's "footage". Use "fal" only for imagery that must be generated (a place, a mood, a product scene that does not exist). Do not downgrade a 3D slot to 2D to play safe — if Blender is the right tool, ask for it. Every blender or fal shot must also carry an "alt": a motion-template version used only if the creator declines that tool.
-4. Text is short. Titles ≤ 4 words per line. Nothing a viewer cannot read in the slot's duration (≈ 3 words per second). No placeholder copy, no invented facts, prices or claims about the creator's subject beyond the brief.
-5. One style kit for the whole film. Hook in slot 1 must work with sound off.
+3. Choose the engine the slot needs. If the reference slot is 3D, use "blender". If it is designed 2D, use "motion". If it is real footage or a real still, use "footage". Use "fal" for imagery that must be generated or to put the REAL product in a scene. Do not downgrade a 3D slot to 2D to play safe. Every blender or fal shot must also carry an "alt": a motion-template version used only if that tool is unavailable.
+4. Text is short. Titles ≤ 4 words per line. Nothing a viewer cannot read in the slot's duration (≈ 3 words per second). No placeholder copy, no invented facts, prices, numbers or claims beyond the brief and the brand's own words.
+5. One style kit for the whole film. The first slot must work with sound off.
 6. Use only template ids and prop names from the catalogue. Use only asset ids that exist.
-7. At most 2 fal shots with "motion" (generated video is slow); other fal shots are stills with a slow push.
-11. Budget (render time is real): at most 3 blender shots and at most 4 fal shots in a film. Spend them where the reference is most clearly 3D or most clearly needs invented imagery — usually the hook, the reveal and one proof beat. Slots shorter than 0.7s are flashes: fill them with motion typography or a hard graphic, never blender or fal.
-12. Image and video generators cannot spell. A fal prompt must never ask for signage, logos, labels, letters or any readable words — describe people, places, light and objects only, and put every word on screen with a motion overlay instead.
-13. A template can only show what its props describe. Do not label a wireframe sphere "door" — if the idea needs an object the template cannot make, change the idea or pick another engine.
-8. Never show a container you cannot fill with something real. No ui-window without a real screenshot asset, no chart or stat without numbers that come from the brief or the creator's speech, no tweet-card without real text, no skeleton or placeholder panels. If you have no real proof to show for a slot, use the creator's footage (a punch-in, a look, a reframing) or one strong typographic beat instead.
+7. At most 2 fal shots with "motion" (generated video is slow and costly); other fal shots are stills with a slow push.
+8. Never show a container you cannot fill with something real. No ui-window without a real capture asset, no chart or stat without numbers from the brief or the brand's own words, no tweet-card without real text, no skeleton or placeholder panels. If you have no real proof for a slot, use real imagery or one strong typographic beat.
 9. Never cover a speaker's face. A panel over a presenter goes in "rect": "top" with the presenter's base in "rect": "bottom"; "card" panels are only for shots with no face. Prefer footage, fal or blender for panels; 2D proof above a presenter is best done with the "evidence-panel" overlay.
-10. Do not caption footage that already has burned-in captions, and never put a title overlay and captions on the same shot.`;
+10. Do not caption footage that already has burned-in captions, and never put a title overlay and captions on the same shot.
+11. Budget (render time and money are real): at most 3 blender shots and at most 5 fal shots in a film. Spend them where they matter most — usually the hook, the reveal and one proof beat. Slots shorter than 0.7s are flashes: fill them with motion typography or a real still, never blender or fal.
+12. Image and video generators cannot spell. A fal prompt must never ask for signage, logos, labels, letters, UI text or any readable words — describe people, places, light and objects only, and put every word on screen with a motion overlay instead.
+13. A template can only show what its props describe. Do not label a wireframe sphere "door" — if the idea needs an object the template cannot make, change the idea or pick another engine.
+14. When real assets exist, the real thing must be on screen: at least a third of the shots show an actual product image or site capture (as footage, inside a blender phone/cards, in ui-window/evidence-panel, or via fal "image").
+
+How to use real image assets:
+- "footage" with an image asset shows it whole, floating over a blurred fill, with a slow push — honest and clean.
+- "fal" with "image": "<asset id>" and NO prompt animates the real product photo as it is (needs "motion").
+- "fal" with "image": "<asset id>" AND a "prompt" places the real product in a new scene (the product is preserved; describe only the scene, hands, light, surface). Add "motion" to bring it to life.
+- "fal" with "keep": true (and no "image") holds the film's main generated subject locked in pose and position while the world around it changes — use it for a run of escalating worlds.
+- blender "phone" takes a phone site capture as "screenImage": "asset:<id>"; blender "cards" takes several as "images".`;
+
+const TYPE_GUIDES = {
+  ugc: `FILM TYPE — UGC voiceover. The creator's voiceover (below) plays continuously; each shot is what they are showing while they say that line, so match shot content to the words spoken during that slot. It should feel like a phone camera roll, not an advert: the real product in a hand, on a counter, on a desk, mid-use. Make most shots with fal using "image" (a real product image) plus a scene prompt like "held in a hand by a sunny kitchen window, phone photo, shallow depth, natural light", and give two of them "motion" such as "slight handheld drift, the hand turns the can". When the voice mentions the app or site, show a real site capture inside the blender "phone" template. Set "captions": true on every shot except the last (the words are burned in from the voiceover). No slick 3D titles and no title overlays until the final shot, which is an end-card or logo-sting.`,
+  launch: `FILM TYPE — Launch edit. No voiceover: the track drives it and the slot edges are already on its beat. Open on a withheld detail or a hard one-word title, then hit fast: the real product made cinematic (fal with "image" and a bold scene prompt; two of them with "motion"), one or two world-building scenes ("keep": true holds the subject locked while the world escalates), a blender "text3d" for the name or a one-word claim on the biggest beat, kinetic-title words on the short flashes, "flash" transitions on the big hits, and an end-card. Every on-screen phrase ≤ 3 words. It should feel expensive, fast and inevitable.`,
+  motion: `FILM TYPE — Motion graphics. No voiceover. Explain or dramatise how the thing works or why it matters through designed shots: line-reveal and kinetic-title statements; question-card beats that the next shot answers; real interface or product stills ("footage" with an image asset, "ui-window" or "evidence-panel" with a real capture, blender "phone" with a real phone capture); "callout-labels" over a real product still naming real parts; blender "wireframe" or "text3d" for structure; an end-card. Use numbers only if they appear in the brief or the brand's own words. One idea per shot; let type, layout and timing carry it.`,
+};
 
 const SHOT_SCHEMA = `{
  "pitch": "<id of the pitch you chose>", "pitchReason": "≤ 22 words: why this one serves the brief",
  "styleKit": "<style kit id>",
+ "palette": null | { "bg": "#rrggbb", "fg": "#rrggbb", "accent": "#rrggbb" }   (override the kit's colours with the brand's — keep strong contrast between bg and fg),
  "music": { "prompt": "instrumental music description for a generator, ≤ 20 words", "needed": true|false },
  "note": "one sentence to the creator about the plan",
  "shots": [ {
    "slot": 1, "beat": "hook|setup|proof|turn|reveal|payoff|end-card", "label": "2-4 words", "why": "≤ 16 words: what this shot does for the viewer",
    "transition": "cut" | "flash" | "fade",
    "base": one of
-      { "engine": "footage", "asset": "a1", "zoom": "none|push|punch", "look": null | "<look id>", "rect": "full" | "bottom" }
+      { "engine": "footage", "asset": "<video or image asset id>", "zoom": "none|push|punch", "look": null | "<look id>", "rect": "full" | "bottom" }
       { "engine": "motion", "template": "<id>", "props": { … } }
       { "engine": "blender", "template": "<id>", "props": { … }, "alt": { "template": "<motion id>", "props": { … } } }
-      { "engine": "fal", "prompt": "image prompt: subject, setting, light, lens, 9:16 vertical", "motion": null | "camera/subject motion, ≤ 14 words", "alt": { "template": "<motion id>", "props": { … } } },
-   "panel": null | same shapes as base plus "rect": "top" | "card"   (a second visual in a region, e.g. proof above a presenter whose base rect is "bottom"),
+      { "engine": "fal", "image": null | "<image asset id>", "prompt": null | "scene description: setting, light, lens, mood — no words or logos", "keep": false | true, "motion": null | "camera/subject motion, ≤ 14 words", "alt": { "template": "<motion id>", "props": { … } } },
+   "panel": null | same shapes as base plus "rect": "top" | "card"   (a second visual in a region),
    "overlay": null | { "template": "<alpha-capable motion id>", "props": { … } },
-   "captions": true | false   (burn word-synced captions from the creator's speech; only for footage with speech)
+   "captions": true | false   (burn word-synced captions from the speech / voiceover)
  } ]
 }`;
 
-export async function planShots({ brief, intake: it, ref, slots, pitchList, assets, transcript, cat, revisionNote }) {
-  const assetLines = assets.length ? assets.map((a) => `- ${a.id}: ${a.kind} "${a.name}"${a.duration ? ` ${a.duration.toFixed(1)}s` : ''}${a.role ? ` — ${a.role}` : ''}`).join('\n') : '(none — everything must be designed or generated)';
-  const slotLines = slots.map((s, i) => `slot ${i + 1} — ${s.dur.toFixed(2)}s — reference shows: ${s.kind}${s.what ? ` | ${s.what}` : ''}${s.text ? ` | text: "${s.text}"` : ''} | made with: ${s.engine}${s.also?.length ? ' + ' + s.also.join(', ') : ''}`).join('\n');
+export async function planShots({ brief, intake: it, ref, slots, pitchList, assets, transcript, cat, revisionNote, research = null, voice = null }) {
+  const visual = assets.filter((a) => a.role !== 'voiceover');
+  const assetLines = visual.length ? visual.map((a) => `- ${a.id}: ${a.kind}${a.width ? ` ${a.width}x${a.height}` : ''}${a.duration ? ` ${a.duration.toFixed(1)}s` : ''} — ${a.role || a.name}${a.note ? `: ${a.note}` : ''}`).join('\n') : '(none — everything must be designed or generated)';
+  let t = 0;
+  const slotLines = slots.map((s, i) => {
+    const from = t; t += s.dur;
+    const said = voice?.words?.length ? voice.words.filter((w) => w.start < t && w.end > from).map((w) => w.text).join(' ') : '';
+    return `slot ${i + 1} — ${from.toFixed(2)}–${t.toFixed(2)}s (${s.dur.toFixed(2)}s) — reference shows: ${s.kind}${s.what ? ` | ${s.what}` : ''}${s.text ? ` | text: "${s.text}"` : ''} | made with: ${s.engine}${s.also?.length ? ' + ' + s.also.join(', ') : ''}${said ? `\n      voiceover during this slot: "${said}"` : ''}`;
+  }).join('\n');
   const user = `BRIEF: ${brief?.trim() || '(no text)'}
-Subject: ${it.subject}. Tone: ${it.tone}. Edit type: ${EDIT_TYPES[it.editType].label}.
-${transcript ? `Creator's speech (the footage audio plays continuously under the film): "${transcript.slice(0, 900)}"\n` : ''}
-CREATOR'S ASSETS (use "asset:<id>" as a prop value to place an image, e.g. "image": "asset:a2"):
+Subject: ${it.subject}. Tone: ${it.tone}.${it.objective ? ` Objective: ${it.objective}.` : ''}
+${TYPE_GUIDES[it.editType] || `Edit type: ${EDIT_TYPES[it.editType].label}.`}
+${voice?.text ? `\nVOICEOVER (spoken by a creator, already recorded): "${voice.text}"\n` : ''}${transcript ? `Creator's speech (the footage audio plays continuously under the film): "${transcript.slice(0, 900)}"\n` : ''}${research ? `\nTHE BRAND, IN ITS OWN WORDS: "${research.title || ''}" — ${(research.description || '').slice(0, 280)}${research.headlines?.length ? `\nHeadlines on the site: ${research.headlines.slice(0, 6).map((h) => `"${h}"`).join(' / ')}` : ''}${research.palette ? `\nColours read from the site: background ${research.palette.bg}, text ${research.palette.fg}${research.palette.accent ? `, accent ${research.palette.accent}` : ''} — use them for "palette" if they make a strong film; otherwise keep the kit.` : ''}\n` : ''}
+ASSETS (use "asset:<id>" as a prop value to place an image in a template, e.g. "screenImage": "asset:a3"):
 ${assetLines}
 
-REFERENCE: "${ref.title}" by @${ref.creator}
+REFERENCE: "${ref.title}" by @${ref.creator}${ref.analysis?.format?.name ? ` — format: ${ref.analysis.format.name}` : ''}
 Construction: ${ref.analysis?.layout || ''}. ${ref.analysis?.grammar || ''}
 Worth copying: ${(ref.analysis?.transferable || []).join(' / ')}
 ${ref.audienceNotes?.length ? `What its viewers reacted to: ${ref.audienceNotes.map((n) => `${n.about}: ${n.editNote} ("${n.evidence}")`).join(' / ')}\n` : ''}
@@ -225,26 +285,26 @@ ${revisionNote ? `\nNOTE: ${revisionNote}\n` : ''}
 Return JSON exactly in this shape:
 ${SHOT_SCHEMA}`;
   if (slots.length <= 6) {
-    const { data, ms } = await chatJson({ model: MODELS.director, system: PLAN_SYSTEM, user, maxTokens: 6000, temperature: 0.7 });
+    const { data, ms } = await chatJson({ label: 'director.shot_map', model: MODELS.director, system: PLAN_SYSTEM, user, maxTokens: 6000, temperature: 0.75 });
     return { plan: data, ms };
   }
   // Long shot maps are the slowest step of a run. Decide the whole film in a short outline first,
   // then write the detailed shots as two halves in parallel against that shared outline.
   const t0 = Date.now();
-  const { data: outline } = await chatJson({ model: MODELS.director, system: PLAN_SYSTEM, maxTokens: 1600, temperature: 0.7,
-    user: user.replace(/Return JSON exactly in this shape:[\s\S]*$/, `Return an OUTLINE only, as JSON: { "pitch": "<pitch id>", "pitchReason": "≤ 22 words", "styleKit": "<id>", "music": { "prompt": "…", "needed": true|false }, "note": "one sentence to the creator about the plan", "outline": [ one entry per slot: { "slot": n, "beat": "…", "label": "2-4 words", "engine": "footage|motion|blender|fal", "idea": "≤ 18 words: exactly what is on screen, including any on-screen words" } ] }`) });
+  const { data: outline } = await chatJson({ label: 'director.outline', model: MODELS.director, system: PLAN_SYSTEM, maxTokens: 1800, temperature: 0.75,
+    user: user.replace(/Return JSON exactly in this shape:[\s\S]*$/, `Return an OUTLINE only, as JSON: { "pitch": "<pitch id>", "pitchReason": "≤ 22 words", "styleKit": "<id>", "palette": null | { "bg", "fg", "accent" }, "music": { "prompt": "…", "needed": true|false }, "note": "one sentence to the creator about the plan", "outline": [ one entry per slot: { "slot": n, "beat": "…", "label": "2-4 words", "engine": "footage|motion|blender|fal", "idea": "≤ 20 words: exactly what is on screen (which asset id if any) and any on-screen words" } ] }`) });
   const mid = Math.ceil(slots.length / 2);
-  const half = (from, to) => chatJson({ model: MODELS.director, system: PLAN_SYSTEM, maxTokens: 4000, temperature: 0.6,
+  const half = (from, to) => chatJson({ label: `director.shots_${from}-${to}`, model: MODELS.director, system: PLAN_SYSTEM, maxTokens: 4200, temperature: 0.6,
     user: `${user}\n\nThe film is already decided. Style kit: ${outline.styleKit}. Agreed outline for ALL slots:\n${(outline.outline || []).map((o) => `slot ${o.slot} [${o.beat}] ${o.engine} — "${o.label}": ${o.idea}`).join('\n')}\n\nWrite the detailed shots for slots ${from}–${to} ONLY, following the outline exactly (same engine, same idea). Return JSON: { "shots": [ … ] } using the shot shape above.` });
-  const [a, b] = await Promise.all([half(1, mid), half(mid + 1, slots.length)]);
-  const shots = [...(a.data.shots || []), ...(b.data.shots || [])];
-  return { plan: { pitch: outline.pitch, pitchReason: outline.pitchReason, styleKit: outline.styleKit, music: outline.music, note: outline.note, shots }, ms: Date.now() - t0 };
+  const [a1, b1] = await Promise.all([half(1, mid), half(mid + 1, slots.length)]);
+  const shots = [...(a1.data.shots || []), ...(b1.data.shots || [])];
+  return { plan: { pitch: outline.pitch, pitchReason: outline.pitchReason, styleKit: outline.styleKit, palette: outline.palette, music: outline.music, note: outline.note, shots }, ms: Date.now() - t0 };
 }
 
 // ---------------------------------------------------------------- creative params for code-planned types
 export async function creativeParams({ brief, intake: it, ref, pitchList, cat, count }) {
   const { data, ms } = await chatJson({
-    model: MODELS.fast, maxTokens: 900, temperature: 0.8,
+    label: 'director.creative_params', model: MODELS.fast, maxTokens: 900, temperature: 0.8,
     system: 'You are the creative director of Cut36 choosing between pitches and setting the creative parameters for a footage edit. Be decisive. Short, punchy, lower-ego copy; nothing generic.',
     user: `Brief: ${brief?.trim() || '(no text — footage only)'}\nSubject: ${it.subject}. Tone: ${it.tone}. Edit type: ${EDIT_TYPES[it.editType].label}.\nReference: "${ref?.title}" — ${ref?.analysis?.grammar?.slice(0, 300) || ''}\nPitches:\n${pitchList.map((p) => `- ${p.id} "${p.name}": ${p.logline}`).join('\n')}\nLooks available: ${cat.looks.map((l) => `${l.id} ("${l.label}")`).join(', ')}\nStyle kits: ${cat.styles.map((s) => s.id).join(', ')}\n\nReturn JSON: { "pitch": "<id>", "pitchReason": "≤ 22 words", "styleKit": "<id>", "hook": [ 1-2 title lines, ≤ 3 words each ], "emphasis": "one word from the hook", "looks": [ ${count} entries { "id": "<look id>", "label": "evocative 1-2 word on-screen name" } ordered from most recognisable to most extreme — all different ], "gridTitle": "≤ 3 words for the final grid", "endLine": "≤ 4 words", "musicPrompt": "instrumental music for a generator, ≤ 18 words", "note": "one sentence to the creator about the plan" }`,
   });
@@ -324,60 +384,90 @@ const ZOOMS = { none: null, push: [1.0, 1.1], punch: [1.22, 1.0] };
 function resolveProps(props, assets) {
   const walk = (v) => {
     if (typeof v === 'string') { const m = v.match(/^asset:(\w+)$/); if (m) { const a = assets.find((x) => x.id === m[1]); return a ? a.path : ''; } return v; }
-    if (Array.isArray(v)) return v.map(walk);
+    if (Array.isArray(v)) return v.map(walk).filter((x) => x !== '');
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
     return v;
   };
   return walk(props || {});
 }
+const luma = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null; const n = parseInt(m[1], 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+/** A brand palette is only used if it stays legible; otherwise the kit's colours stand. */
+function styleFrom(plan) {
+  const kit = STYLE_KITS[plan.styleKit] ? plan.styleKit : 'noir';
+  const p = plan.palette;
+  const lb = luma(p?.bg), lf = luma(p?.fg);
+  if (lb == null || lf == null || Math.abs(lb - lf) < 0.5) return kit;
+  const la = luma(p.accent);
+  const accent = la != null && Math.abs(la - lb) > 0.22 ? p.accent : STYLE_KITS[kit].palette.accent;
+  const dark = lb < 0.5;
+  return { id: kit, palette: { bg: p.bg, fg: p.fg, accent, muted: dark ? '#9a9a9a' : '#6a6a6a', panel: dark ? '#1a1a1a' : '#ecebe6' } };
+}
 
-/** Validate the director's JSON against the catalogue and turn it into renderable layer stacks. */
-export function materializePlan({ plan, slots, assets, words, cat, speechStart = 0 }) {
+/**
+ * Validate the director's JSON against the catalogue and turn it into renderable layer stacks.
+ * voice: { asset, words, kind: 'video' | 'audio', start } — the continuous speech under the film, if any.
+ */
+export function materializePlan({ plan, slots, assets, words, cat, speechStart = 0, voice = null }) {
   const motionIds = new Set(cat.motion.map((t) => t.id));
   const blenderIds = new Set(cat.blender.map((t) => t.id));
   const lookIds = new Set(cat.looks.map((l) => l.id));
   const video = assets.find((a) => a.kind === 'video');
+  const media = (id) => assets.find((x) => x.id === id && (x.kind === 'video' || x.kind === 'image'));
+  if (!voice && video && words?.length) voice = { asset: video.id, kind: 'video', words, start: speechStart };
   const safeAlt = (alt, label) => (alt && motionIds.has(alt.template) ? { template: alt.template, props: resolveProps(alt.props, assets) } : { template: motionIds.has('line-reveal') ? 'line-reveal' : 'kinetic-title', props: { lines: [String(label || '').slice(0, 24) || '—'] } });
   const visual = (spec, role, label) => {
     if (!spec || !spec.engine) return null;
-    if (spec.engine === 'footage') { const a = assets.find((x) => x.id === spec.asset && x.kind === 'video') || video; if (!a) return null; return { engine: 'footage', role, asset: a.id, zoom: ZOOMS[spec.zoom] ?? null, look: lookIds.has(spec.look) ? spec.look : null, rect: spec.rect || 'full' }; }
+    if (spec.engine === 'footage') { const a = media(spec.asset) || video; if (!a) return null; return { engine: 'footage', role, asset: a.id, zoom: ZOOMS[spec.zoom] ?? null, look: lookIds.has(spec.look) ? spec.look : null, rect: spec.rect || 'full' }; }
     if (spec.engine === 'motion') { if (!motionIds.has(spec.template)) return null; return { engine: 'motion', role, template: spec.template, props: resolveProps(spec.props, assets), rect: spec.rect }; }
     if (spec.engine === 'blender') { if (!blenderIds.has(spec.template)) return { engine: 'motion', role, ...safeAlt(spec.alt, label), rect: spec.rect }; return { engine: 'blender', role, template: spec.template, props: resolveProps(spec.props, assets), alt: safeAlt(spec.alt, label), rect: spec.rect }; }
-    if (spec.engine === 'fal') return { engine: 'fal', role, prompt: String(spec.prompt || label || '').slice(0, 600), motion: spec.motion || null, alt: safeAlt(spec.alt, label), rect: spec.rect };
+    if (spec.engine === 'fal') {
+      const img = assets.find((x) => x.id === spec.image && x.kind === 'image');
+      const prompt = spec.prompt ? String(spec.prompt).slice(0, 600) : null;
+      if (!img && !prompt) return { engine: 'motion', role, ...safeAlt(spec.alt, label), rect: spec.rect };
+      // an untouched real image only needs fal when it is being animated; otherwise show it directly
+      if (img && !prompt && !spec.motion) return { engine: 'footage', role, asset: img.id, zoom: [1.0, 1.08], rect: spec.rect || 'full' };
+      return { engine: 'fal', role, image: img ? img.id : null, prompt, keep: !!spec.keep && !img, motion: spec.motion || null, alt: safeAlt(spec.alt, label), rect: spec.rect };
+    }
     return null;
   };
   // enforce the tool budget: keep specialised engines for the longest slots, flashes fall back to their 2D alternative
-  const BUDGET = { blender: 3, fal: 4 };
+  const BUDGET = { blender: 3, fal: 5 };
   const planShot = (i) => (plan.shots || []).find((x) => Number(x.slot) === i + 1) || (plan.shots || [])[i] || {};
   for (const eng of ['blender', 'fal']) {
     const users = slots.map((slot, i) => ({ i, dur: slot.dur, s: planShot(i) })).filter((u) => u.s.base?.engine === eng);
     const keep = new Set(users.filter((u) => u.dur >= 0.7).sort((a, b) => b.dur - a.dur).slice(0, BUDGET[eng]).map((u) => u.i));
-    for (const u of users) if (!keep.has(u.i)) { const alt = u.s.base.alt; u.s.base = { engine: 'motion', template: motionIds.has(alt?.template) ? alt.template : 'kinetic-title', props: alt?.props || { lines: [String(u.s.label || '').slice(0, 20) || '—'], align: 'center' } }; }
+    for (const u of users) if (!keep.has(u.i)) {
+      const alt = u.s.base.alt; const img = eng === 'fal' ? assets.find((x) => x.id === u.s.base.image && x.kind === 'image') : null;
+      u.s.base = img ? { engine: 'footage', asset: img.id, zoom: 'push' } : { engine: 'motion', template: motionIds.has(alt?.template) ? alt.template : 'kinetic-title', props: alt?.props || { lines: [String(u.s.label || '').slice(0, 20) || '—'], align: 'center' } };
+    }
   }
-  let srcT = speechStart; let videoGens = 0;
+  let srcT = voice?.start || 0; let videoGens = 0;
   const shots = slots.map((slot, i) => {
-    const s = (plan.shots || []).find((x) => Number(x.slot) === i + 1) || (plan.shots || [])[i] || {};
+    const s = planShot(i);
+    const last = i === slots.length - 1;
     const layers = [];
     let base = visual(s.base, 'base', s.label);
-    if (base?.engine === 'fal' && base.motion) { if (videoGens >= 2) base.motion = null; else videoGens++; }
-    const usesVoice = !!video && words?.length > 0;
+    if (base?.engine === 'fal' && base.motion) { if (videoGens >= 2 || slot.dur < 1.0) { base.motion = null; if (base.image && !base.prompt) base = { engine: 'footage', role: 'base', asset: base.image, zoom: [1.0, 1.08], rect: base.rect || 'full' }; } else videoGens++; }
     if (!base) base = video ? { engine: 'footage', role: 'base', asset: video.id, rect: 'full' } : { engine: 'motion', role: 'base', template: 'kinetic-title', props: { lines: [String(s.label || 'Cut36')] } };
     const srcIn = srcT;
-    if (base.engine === 'footage') { base.in = srcIn; base.audio = true; }
-    else if (usesVoice) layers.push({ engine: 'footage', role: 'voice', asset: video.id, in: srcIn, audio: true, rect: 'full', hidden: true }); // speech continues under cutaways
+    const baseIsVoiceFootage = voice?.kind === 'video' && base.engine === 'footage' && base.asset === voice.asset;
+    if (base.engine === 'footage') { const a = assets.find((x) => x.id === base.asset); if (a?.kind === 'video') { base.in = baseIsVoiceFootage ? srcIn : Math.min(Math.max(0, (a.duration || 1) - slot.dur - 0.1), (i * 0.618 * (a.duration || 1)) % Math.max(0.1, (a.duration || 1) - slot.dur)); base.audio = baseIsVoiceFootage; } }
+    // the speech keeps running under cutaways
+    if (voice && !baseIsVoiceFootage) layers.push(voice.kind === 'audio' ? { engine: 'voice', role: 'voice', asset: voice.asset, in: srcIn } : { engine: 'footage', role: 'voice', asset: voice.asset, in: srcIn, audio: true, rect: 'full', hidden: true });
     if (base.engine === 'footage' && base.rect === 'bottom') layers.push({ engine: 'color', role: 'bg', color: '#0b0b0b' });
     layers.push(base);
     const panel = visual(s.panel, 'panel', s.label);
     if (panel) { if (!panel.rect) panel.rect = 'top'; if (panel.engine === 'footage') { panel.in = srcIn; panel.audio = false; } if (panel.rect === 'card') panel.radius = 28; layers.push(panel); }
-    if (s.overlay && motionIds.has(s.overlay.template)) layers.push({ engine: 'motion', role: 'overlay', template: s.overlay.template, alpha: true, props: resolveProps(s.overlay.props, assets) });
-    if (s.captions && usesVoice && motionIds.has('captions')) {
-      const w = words.filter((x) => x.end > srcIn && x.start < srcIn + slot.dur).map((x) => ({ text: x.text, start: round(Math.max(0, x.start - srcIn), 3), end: round(Math.min(slot.dur, x.end - srcIn), 3) }));
+    const wantsCaptions = voice?.words?.length && motionIds.has('captions') && (voice.kind === 'audio' ? s.captions !== false && !(last && base.engine === 'motion') : !!s.captions);
+    if (s.overlay && motionIds.has(s.overlay.template) && !wantsCaptions) layers.push({ engine: 'motion', role: 'overlay', template: s.overlay.template, alpha: true, props: resolveProps(s.overlay.props, assets) });
+    if (wantsCaptions) {
+      const w = voice.words.filter((x) => x.end > srcIn && x.start < srcIn + slot.dur).map((x) => ({ text: x.text, start: round(Math.max(0, x.start - srcIn), 3), end: round(Math.min(slot.dur, x.end - srcIn), 3) }));
       if (w.length) layers.push({ engine: 'motion', role: 'captions', template: 'captions', alpha: true, props: { words: w, variant: 'pop', position: base.rect === 'bottom' || panel ? 'center' : 'lower' } });
     }
-    if (video) srcT += slot.dur;
-    return { beat: s.beat || (i === 0 ? 'hook' : i === slots.length - 1 ? 'payoff' : 'proof'), label: String(s.label || slot.what || `Shot ${i + 1}`).slice(0, 40), why: String(s.why || '').slice(0, 140), dur: slot.dur, transition: ['cut', 'flash', 'fade'].includes(s.transition) ? s.transition : 'cut', fadeOut: i === slots.length - 1, layers };
+    if (voice) srcT += slot.dur;
+    return { beat: s.beat || (i === 0 ? 'hook' : last ? 'payoff' : 'proof'), label: String(s.label || slot.what || `Shot ${i + 1}`).slice(0, 40), why: String(s.why || '').slice(0, 140), dur: slot.dur, transition: ['cut', 'flash', 'fade'].includes(s.transition) ? s.transition : 'cut', fadeOut: last, layers };
   });
-  return { styleKit: STYLE_KITS[plan.styleKit] ? plan.styleKit : 'noir', shots, music: { prompt: plan.music?.prompt || 'understated electronic pulse', needed: plan.music?.needed !== false }, note: plan.note || '', pitch: plan.pitch, pitchReason: plan.pitchReason };
+  return { styleKit: styleFrom(plan), shots, music: { prompt: plan.music?.prompt || 'understated electronic pulse', needed: plan.music?.needed !== false }, note: plan.note || '', pitch: plan.pitch, pitchReason: plan.pitchReason };
 }
 
 /** Which connectors a set of shots needs, with the shots and the director's reason for each. */
@@ -387,7 +477,7 @@ export function connectorsNeeded(shots) {
   for (const s of shots) for (const l of s.layers) {
     if (l.engine === 'blender') add('blender', s, `${s.label}: ${l.template} in 3D`);
     if (l.engine === 'motion') add('motion', s, l.role === 'captions' ? 'word-synced captions' : `${l.template.replace(/-/g, ' ')}`);
-    if (l.engine === 'fal') add('fal', s, `${s.label}: generated ${l.motion ? 'footage' : 'image'}`);
+    if (l.engine === 'fal') add('fal', s, `${s.label}: ${l.image ? 'the real product ' + (l.prompt ? 'placed in a scene' : 'animated') : 'generated ' + (l.motion ? 'footage' : 'image')}`);
   }
   return Object.fromEntries(Object.entries(need).map(([k, v]) => [k, { shots: v.shots, reasons: [...v.reasons] }]));
 }
@@ -428,7 +518,7 @@ Return JSON: { "say": "one sentence to the creator: what you are changing and wh
   "panel": optional replacement panel or null to remove, "overlay": optional { "template", "props" } or null to remove,
   "overlayProps": optional object merged into the existing overlay props, "captions": optional false to remove captions, "captionProps": optional object merged into caption props } ] }
 Only include fields you are changing. Only shots listed above.`;
-  const { data, ms } = await chatJson({ model: MODELS.director, system: REVISE_SYSTEM, user, maxTokens: 2500, temperature: 0.6 });
+  const { data, ms } = await chatJson({ label: source === 'critic' ? 'director.revise_from_critique' : 'director.revise', model: MODELS.director, system: REVISE_SYSTEM, user, maxTokens: 2500, temperature: 0.6 });
   return { say: data.say || '', changes: data.changes || [], ms };
 }
 

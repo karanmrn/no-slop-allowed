@@ -11,7 +11,7 @@ const clip = (v, n = 6000) => (typeof v === 'string' && v.length > n ? v.slice(0
 /** Make values JSON-safe and readable: relative paths, long strings clipped, no binary. */
 function tidy(v, depth = 0) {
   if (v == null) return v ?? null;
-  if (typeof v === 'string') return clip(v.startsWith(ROOT + path.sep) ? path.relative(ROOT, v) : v, 4000);
+  if (typeof v === 'string') return clip(path.isAbsolute(v) && (v.startsWith(ROOT + path.sep) || v.startsWith(process.cwd() + path.sep)) ? path.relative(process.cwd(), v) : v, 4000);
   if (typeof v === 'number' || typeof v === 'boolean') return v;
   if (depth > 5) return '[…]';
   if (Array.isArray(v)) return v.slice(0, 60).map((x) => tidy(x, depth + 1));
