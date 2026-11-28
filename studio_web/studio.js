@@ -54,11 +54,120 @@ caption.addEventListener("input", () => {
   }
   updateDraft();
 });
+const desk = $("#desk");
+const compact = matchMedia("(max-width: 760px)");
+function inspector(open) {
+  desk.classList.toggle("inspector-off", !open);
+  desk.classList.toggle("inspect-open", open && compact.matches);
+  desk.classList.remove("cuts-open");
+  $("#show-cuts").setAttribute("aria-expanded", "false");
+  $("#show-inspector").setAttribute("aria-expanded", String(open));
+}
+inspector(!compact.matches);
+compact.addEventListener("change", () => inspector(!compact.matches));
+$("#export-shortcut").onclick = () => inspector(true);
+$("#show-inspector").onclick = () =>
+  inspector(!desk.classList.contains("inspect-open") || !compact.matches);
+$("#close").onclick = () => {
+  inspector(false);
+  $("#show-inspector").focus();
+};
+$("#show-cuts").onclick = () => {
+  const open = !desk.classList.contains("cuts-open");
+  inspector(false);
+  desk.classList.toggle("cuts-open", open);
+  $("#show-cuts").setAttribute("aria-expanded", String(open));
+};
+function renderTrace(trace, fallback) {
+  const steps = trace?.steps || [];
+  const plan = steps.map((s) => s.outputs).find((v) => v?.selected_concept);
+  const input = steps.find((s) => s.inputs?.brief)?.inputs.brief || fallback;
+  $("#brief-copy").textContent = input
+    .split("\n")
+    .filter((line) => !line.startsWith("URL:"))
+    .join(" ")
+    .replace(/^#\s*/, "")
+    .trim();
+  const renderRows = (id, lines) => {
+    const rows = lines.map((line) => {
+      const item = document.createElement("li");
+      item.textContent = line;
+      return item;
+    });
+    $(id).replaceChildren(...rows);
+  };
+  renderRows(
+    "#events",
+    steps.map((s) => s.name),
+  );
+  $("#timeline").hidden = !steps.length;
+  renderRows(
+    "#shots",
+    (plan?.beats || []).map((b) => b.copy),
+  );
+  $(".shotlist h3").hidden = !plan?.beats?.length;
+}
+function showResult(active) {
+  $("#decisions").hidden = !active;
+  $("#result").hidden = !active;
+  $("#inspect-content").hidden = !active;
+  $("#inspect-empty").hidden = active;
+  desk.classList.remove("cuts-open");
+  $("#show-cuts").setAttribute("aria-expanded", "false");
+}
+function newCut() {
+  ++selection;
+  film.pause();
+  selected = null;
+  shareFile = null;
+  showResult(false);
+  $("#kind").textContent = "Workspace";
+  $("#cut-title").textContent = "New cut";
+  $("#brief-copy").textContent =
+    "Describe what you want to promote and who should watch it.";
+  document
+    .querySelectorAll(".history-item")
+    .forEach((item) => item.removeAttribute("aria-current"));
+  form.reset();
+  status.textContent = "";
+  brief.focus();
+}
+$("#new").onclick = newCut;
+$("#play").onclick = () => {
+  if (film.paused)
+    film.play().catch((error) => {
+      status.textContent = error.message;
+    });
+  else film.pause();
+};
+for (const event of ["play", "pause", "ended", "emptied"])
+  film.addEventListener(event, () => {
+    $("#play").textContent = film.paused || film.ended ? "Play cut" : "Pause";
+  });
+$("#expand").onclick = async () => {
+  try {
+    if (film.requestFullscreen) await film.requestFullscreen();
+    else if (film.webkitEnterFullscreen) film.webkitEnterFullscreen();
+  } catch {
+    status.textContent = "Use the film player to expand playback.";
+  }
+};
+film.addEventListener("loadedmetadata", () => {
+  $("#frame-size").textContent = film.videoWidth + " × " + film.videoHeight;
+  $("#duration").textContent = Number.isFinite(film.duration)
+    ? Math.round(film.duration) + " s"
+    : "—";
+});
 async function select(cut, autoplay = false) {
   const version = ++selection;
   selected = cut;
   shareFile = null;
   nativeShare.hidden = true;
+  showResult(true);
+  $("#selected-name").textContent = cut.title;
+  $("#duration").textContent = "—";
+  $("#frame-size").textContent = "—";
+  renderTrace(cut.record, cut.brief || cut.title);
   film.pause();
   film.poster = cut.id === "example" ? "/preview.jpg" : "";
   film.src = cut.movie;
@@ -130,6 +239,8 @@ async function openSaved(item, autoplay) {
   await select(
     {
       id: item.id,
+      record: trace,
+      brief: item.title,
       title: data?.selected_concept || item.title,
       note: data?.rationale || item.title,
       caption: descriptions?.join(" ") || item.title,
@@ -162,7 +273,7 @@ async function library() {
     button.append(title, meta);
     button.addEventListener("click", async () => {
       try {
-        if (item.id === "example") await select(example);
+        if (item.id === "example") await showExample();
         else await openSaved(item, false);
         $("#screen").scrollIntoView({ block: "nearest" });
       } catch (error) {
@@ -208,6 +319,11 @@ form.addEventListener("submit", async (event) => {
   if (submit.disabled) return;
   submit.disabled = true;
   status.textContent = "Sending brief…";
+  showResult(false);
+  film.pause();
+  $("#brief-copy").textContent = brief.value;
+  $("#kind").textContent = "Working";
+  $("#cut-title").textContent = "New cut";
   try {
     const { status: jobUrl } = await request("/api/jobs", submission());
     status.textContent = "Choosing a creative direction…";
@@ -215,7 +331,12 @@ form.addEventListener("submit", async (event) => {
     do {
       await new Promise((resolve) => setTimeout(resolve, 850));
       job = await request(jobUrl);
-      if (job.step) status.textContent = "Completed · " + job.step;
+      if (job.step) {
+        $("#decisions").hidden = false;
+        $("#timeline").hidden = true;
+        $("#direction").textContent = job.step;
+        status.textContent = "Completed · " + job.step;
+      }
     } while (job.state === "running");
     if (job.state !== "ready")
       throw new Error(job.error || "The cut could not finish.");
@@ -232,7 +353,18 @@ form.addEventListener("submit", async (event) => {
     submit.disabled = false;
   }
 });
-select(example);
+async function showExample(play = false) {
+  if (!example.record) example.record = await request("/preview.json");
+  example.note = example.record.steps[0].outputs.rationale;
+  await select(example, play);
+}
+$("#sample-shortcut").onclick = () =>
+  showExample(true).catch((error) => {
+    status.textContent = error.message;
+  });
+showExample().catch((error) => {
+  status.textContent = error.message;
+});
 library().catch((error) => {
   status.textContent = error.message;
 });
