@@ -16,7 +16,7 @@ This fork contains the [macOS app](apps/Cut36/desktop), [Windows packaging](apps
 
 ## Open the screening room
 
-After installing the dependencies below, run `.venv/bin/python studio.py` and open the local address it prints. Type the product and objective, click **Make the cut**, then play or download the film. [Screening room details](STUDIO.md).
+After installing the dependencies below, run `.venv/bin/python studio.py` and open the local address it prints. Type the product and objective, click **Make the cut**, then compare the openings in the player. Selecting an opening saves it for playback, download and sharing. Creator footage keeps its original synchronized edit. [Screening room details](STUDIO.md).
 
 ## Run a brief
 

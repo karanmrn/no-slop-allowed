@@ -69,7 +69,11 @@
               </details>
             </section>
             <section id="result">
-              <h2>Finished cut</h2>
+              <h2 id="result-label">Finished cut</h2>
+              <div id="opening-picker" hidden>
+                <div id="opening-options" role="group" aria-label="Choose the opening for playback and export"></div>
+                <p id="opening-status" role="status"></p>
+              </div>
               <div class="artifact">
                 <video
                   id="film"
@@ -82,6 +86,7 @@
                 ></video>
                 <div class="shotlist">
                   <span id="format-summary">Portrait film</span>
+                  <p id="opening-reason" hidden></p>
                   <h3>Shot sequence</h3>
                   <ol id="shots"></ol>
                   <div class="play-controls">
@@ -162,6 +167,7 @@
           <div class="inspect-group">
             <h3>Selected film</h3>
             <p id="selected-name"></p>
+            <a id="opening-source" hidden target="_blank" rel="noopener noreferrer">View reference ↗</a>
             <dl>
               <dt>Frame</dt>
               <dd id="frame-size">—</dd>

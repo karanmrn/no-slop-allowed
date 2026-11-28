@@ -1,12 +1,14 @@
 # Cut36 screening room
 
-Install Python 3.10 or newer, FFmpeg, and FFprobe. Set `FAL_KEY` in your terminal environment, then run this from the repository root.
+Install Python 3.10 or newer, FFmpeg, and FFprobe. The studio can render motion graphics locally. For generated imagery, set `FAL_KEY` in the launching environment. Start the studio from the repository root.
 
 ```sh
 python studio.py
 ```
 
 Open `http://127.0.0.1:8765` on the same machine. Enter a brief, choose **Make the cut**, and play the finished film in the browser. **Download MP4** saves the film, and **Decision trace** opens the runner’s JSON record separately.
+
+For generated visuals, the studio offers two openings from the same source shots. Choose an opening beside the player to save that version for playback and export. Your choice survives a restart. Uploaded creator footage keeps a single synchronized edit. If the alternate render fails, the finished story cut remains available.
 
 Open **Creative controls** to guide the cut. A reference format and track name guide discovery. Upload a recording to replace the score (12 MiB), a creator video to edit (32 MiB), or a reference evidence JSON file (256 KiB). Files are saved in the job directory on this computer. Hero animation starts enabled. Uncheck it to use still frames for generated shots.
 

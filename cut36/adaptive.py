@@ -98,15 +98,25 @@ def _validate(raw, brief):
             'edit_profile': PROFILES[style], 'rationale': _text(raw, 'rationale', 800), 'beats': beats}
 
 
-def choose(brief: str, seed: int) -> tuple[dict, dict]:
+def choose(brief: str, seed: int, decision: dict | None = None) -> tuple[dict, dict]:
     """Return the validated film plan and actual provider call for the run trace."""
     key = os.environ.get('FAL_KEY', '').strip()
     if not key:
         raise RuntimeError('fal creative direction requires FAL_KEY.')
     if not isinstance(brief, str) or not brief.strip() or key in brief:
         raise RuntimeError('A nonempty product brief free of credentials is required.')
-    args = {'model': MODEL, 'system_prompt': SYSTEM_PROMPT,
-            'prompt': json.dumps({'brief': brief, 'variation': seed}, ensure_ascii=False),
+    request = {'brief': brief, 'variation': seed}
+    system_prompt = SYSTEM_PROMPT
+    if decision and decision.get('opening'):
+        request['editorial_evidence'] = {
+            'opening_focus': decision['opening']['focus'],
+            'observed_technique': (decision.get('reference') or {}).get('editing_note'),
+            'audience_question': (decision.get('audience') or {}).get('question'),
+        }
+        system_prompt += ("\nEditorial evidence is observational input. Consider its opening and audience "
+                          "question when comparing concepts. Quote product facts solely from the brief.")
+    args = {'model': MODEL, 'system_prompt': system_prompt,
+            'prompt': json.dumps(request, ensure_ascii=False),
             'reasoning': False, 'temperature': 0.8, 'max_tokens': 1600}
     envelope = queue_json(ENDPOINT, args, timeout=50, limit=128 * 1024)
     try:

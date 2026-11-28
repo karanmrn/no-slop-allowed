@@ -109,6 +109,33 @@ class ScreeningRoomTest(unittest.TestCase):
         with self.request("/preview.json") as response:
             self.assertEqual(json.load(response)["status"], "complete")
 
+    def test_selected_opening_controls_download_and_survives_restart(self):
+        with self.request("/api/jobs", {"brief": "Bakery"}) as response:
+            url = json.load(response)["status"]
+        self.wait_for(url)
+        job = url.rsplit("/", 1)[1]
+        _, directory = self.server.jobs[job]
+        cuts = []
+        for key in ("story", "signal"):
+            (directory / f"{key}.mp4").write_bytes(key.encode())
+            cuts.append({"id": key, "title": key, "reason": "test", "file": f"{key}.mp4"})
+        manifest = {"selected": "story", "recommended": "story", "cuts": cuts}
+        (directory / "cuts.json").write_text(json.dumps(manifest))
+        with self.request(url + "/selection", {"id": "signal"}) as response:
+            self.assertEqual(json.load(response)["selected"], "signal")
+        with self.request(url + "/download") as response:
+            self.assertEqual(response.read(), b"signal")
+        with self.request(url + "/cuts/story") as response:
+            self.assertEqual(response.read(), b"story")
+        with self.assertRaises(HTTPError):
+            self.request(url + "/selection", {"id": "missing"})
+        # Simulate interruption between publishing the movie and committing its manifest.
+        (directory / "final.mp4").unlink()
+        (directory / "final.mp4").write_bytes(b"story")
+        with StudioServer(self.server.runner, self.server.jobs_dir, port=0) as restarted:
+            self.assertEqual(restarted.jobs[job][0], "ready")
+            self.assertEqual((directory / "final.mp4").read_bytes(), b"signal")
+
     def upload(self, data, blobs, headers=None):
         metadata = json.dumps(data).encode()
         request_headers = {"Origin": self.origin, "Content-Type": "application/vnd.cut36.job",

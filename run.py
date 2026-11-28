@@ -9,7 +9,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import adaptive, critic, director, discovery, editor, footage, graphics, motion, provider, screening, signals, soundtrack
+from cut36 import adaptive, critic, director, discovery, editor, footage, graphics, motion, provider, screening, signals, soundtrack, variants
 
 
 def now():
@@ -56,11 +56,34 @@ def main():
         start = time.monotonic()
         if args.music_file:
             soundtrack.validate(args.music_file)
+        supplied = json.loads(args.signals.read_text()) if args.signals else {}
+        if not isinstance(supplied, dict) or not isinstance(supplied.get("preferences", {}), dict):
+            raise ValueError("Signal input and preferences must be JSON objects.")
+        from_scout = "schema" in supplied
+        if from_scout:
+            supplied = signals.trend_handoff.normalize(supplied)
+        preferences = dict(supplied.get("preferences", {}))
+        if args.music:
+            preferences["music"] = args.music
+        if args.format:
+            preferences["format"] = args.format
+        if from_scout or supplied.get("references"):
+            evidence = dict(supplied, preferences=preferences)
+            source = supplied.get("provenance", str(args.signals))
+        else:
+            evidence = discovery.discover(brief, music=preferences.get("music", ""),
+                                          format=preferences.get("format", ""))
+            evidence["audience"] = supplied.get("audience", [])
+            source = evidence["provenance"]
+        decision = signals.choose(evidence)
+        step("Choose reference and audience evidence", start, {"source": source},
+             {"decision": decision, "reference_candidates": evidence.get("references", [])})
+        start = time.monotonic()
         plan = None
         fal_connected = bool(os.environ.get("FAL_KEY", "").strip())
         if fal_connected and args.direction == "adaptive":
             try:
-                plan, receipt = adaptive.choose(brief, seed)
+                plan, receipt = adaptive.choose(brief, seed, decision)
             except RuntimeError as exc:
                 step("Creative director unavailable", start, {"brief": brief},
                      {"reason": str(exc), "fallback": "catalogue"}, model=adaptive.MODEL)
@@ -71,26 +94,7 @@ def main():
             start = time.monotonic()
             plan = director.plan(brief, seed)
             step("Choose catalogue direction", start, {"brief": brief, "seed": seed}, plan)
-        start = time.monotonic()
-        supplied = json.loads(args.signals.read_text()) if args.signals else {}
-        if not isinstance(supplied, dict) or not isinstance(supplied.get("preferences", {}), dict):
-            raise ValueError("Signal input and preferences must be JSON objects.")
-        preferences = dict(supplied.get("preferences", {}))
-        if args.music:
-            preferences["music"] = args.music
-        if args.format:
-            preferences["format"] = args.format
-        if supplied.get("references"):
-            evidence = dict(supplied, preferences=preferences)
-            source = str(args.signals)
-        else:
-            evidence = discovery.discover(brief, plan, music=preferences.get("music", ""),
-                                          format=preferences.get("format", ""))
-            evidence["audience"] = supplied.get("audience", [])
-            source = evidence["provenance"]
-        plan = signals.apply(plan, evidence)
-        step("Choose reference and audience evidence", start, {"source": source},
-             {"decision": plan["signals"], "reference_candidates": evidence.get("references", [])})
+        plan = signals.apply_decision(plan, decision)
         beats = plan["beats"]
 
         def image(index, prompt, offset=0):
@@ -116,7 +120,7 @@ def main():
         source_audio = None
         requested_format = preferences.get("format", "").casefold().strip()
         graphics_requested = requested_format in {"graphics", "motion graphics", "motion-graphics", "motion"}
-        if not fal_connected and not requested_format and not args.footage:
+        if not fal_connected and not args.footage and not graphics_requested:
             graphics_requested = True
             step("Choose local motion graphics", time.monotonic(), {"brief": brief},
                  {"reason": "The studio is using its local graphics renderer."})
@@ -185,19 +189,11 @@ def main():
                 motion_clips[0] = hero
                 step("Animate the opening shot", start, {"frame": str(images[0])}, {"clip": str(hero)},
                      model=call["model"], prompt=prompt, calls=[call])
-        start = time.monotonic()
-        details = editor.render(plan, images, movie, motion_clips=motion_clips)
-        step("Edit selected sequence", start, {"images": list(map(str, images))}, details)
-        start = time.monotonic()
         audio_file = args.music_file or (Path(source_audio) if source_audio else None)
-        if audio_file:
-            receipt = soundtrack.replace(movie, audio_file)
-            step("Apply supplied soundtrack" if args.music_file else "Restore edited source audio",
-                 start, {"source": audio_file.name}, receipt)
-            start = time.monotonic()
-        inspection = editor.inspect_video(movie)
-        step("Inspect finished export", start, {"video": str(movie)}, inspection)
-        trace.update(output_video=str(movie), status="complete")
+        manifest = variants.publish(plan, images, folder, motion_clips=motion_clips,
+                                    audio_file=audio_file, creator_footage=bool(args.footage), step=step)
+        trace.update(output_video=str(movie), cuts=manifest["cuts"], recommended=manifest["recommended"],
+                     status="complete")
     except Exception as exc:
         trace.update(status="failed", error=str(exc))
         print(f"Run failed: {exc}", file=sys.stderr)

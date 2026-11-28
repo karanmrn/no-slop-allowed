@@ -1,5 +1,5 @@
 """Three-scene portrait editor. Requires Pillow >= 10, ffmpeg and ffprobe."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import subprocess
 import tempfile
@@ -173,9 +173,27 @@ def _overlay(copy, path, edit, credit=None):
     layer.save(path)
 
 
+def _context_frame(images, destination):
+    """Establish the setting alongside its action and result in a three-panel frame."""
+    canvas = Image.new("RGB", (WIDTH, HEIGHT), "#171713")
+    gutter = 6
+    split = HEIGHT // 2
+    panels = ((0, 0, WIDTH, split - gutter),
+              (0, split, WIDTH // 2 - gutter // 2, HEIGHT),
+              (WIDTH // 2 + gutter // 2, split, WIDTH, HEIGHT))
+    for source, (left, top, right, bottom) in zip(images, panels):
+        with Image.open(source) as image:
+            tile = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGB"),
+                                (right - left, bottom - top), method=Image.Resampling.LANCZOS)
+            canvas.paste(tile, (left, top))
+    canvas.save(destination)
+
+
 def render(plan: dict, images: list[Path], destination: Path, *,
-           motion_clips: dict[int, Path] | None = None) -> dict:
-    """Encode three beats. Optional zero-based shot indices substitute generated clips."""
+           motion_clips: dict[int, Path] | None = None,
+           shot_order: tuple[int, int, int] = (0, 1, 2), quick_open: bool = False,
+           context_open: bool = False) -> dict:
+    """Encode a timeline of source shot IDs. Each ID binds its image, clip and caption."""
     concept = plan.get("selected_concept")
     profile = plan.get("edit_profile", concept)
     edit = EDITS.get(profile, DEFAULT_EDIT)
@@ -185,13 +203,29 @@ def render(plan: dict, images: list[Path], destination: Path, *,
     motion_clips = {} if motion_clips is None else motion_clips
     if any(type(index) is not int or index not in range(len(beats)) for index in motion_clips):
         raise ValueError("Motion clip indices must be integers from 0 to 2")
+    if sorted(shot_order) != [0, 1, 2]:
+        raise ValueError("The timeline must contain each source shot exactly once")
+    frames = [edit.frames[source_id] for source_id in shot_order]
+    if quick_open:
+        # An earlier first cut and longer closing beat keep overall runtime fixed.
+        transfer = min(24, frames[0] // 3)
+        frames[0] -= transfer
+        frames[2] += transfer
+    edit = replace(edit, frames=tuple(frames), movement=tuple(edit.movement[i] for i in shot_order))
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         work = Path(tmp)
-        for i, (beat, source) in enumerate(zip(beats, images)):
-            if i in motion_clips:
-                clip = Path(motion_clips[i]).resolve(strict=True)
+        if context_open:
+            _context_frame(images, work / "context.png")
+            # The three-panel opener uses decoded source stills, including for animated assets.
+            motion_clips = {k: v for k, v in motion_clips.items() if k != shot_order[0]}
+        for i, source_id in enumerate(shot_order):
+            beat, source = beats[source_id], images[source_id]
+            if context_open and i == 0:
+                source = work / "context.png"
+            if source_id in motion_clips:
+                clip = Path(motion_clips[source_id]).resolve(strict=True)
                 inputs = ["-stream_loop", "-1", "-i", str(clip)]
                 framing = (f"fps={FPS},scale=w='max(2,round(ih*dar/2)*2)':h=ih,setsar=1,"
                            f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
@@ -222,12 +256,20 @@ def render(plan: dict, images: list[Path], destination: Path, *,
         report = inspect_video(output, timestamps=midpoints)
         report["edit"] = {"selected_concept": concept, "treatment": edit.name,
                           "scene_seconds": [frames / FPS for frames in edit.frames],
-                          "movement": ["source motion" if i in motion_clips else name
+                          "movement": ["source motion" if shot_order[i] in motion_clips else name
                                        for i, name in enumerate(edit.movement)],
                           "motion_clips": [{"shot": i + 1, "filename": Path(motion_clips[i]).name}
                                            for i in sorted(motion_clips)],
+                          "timeline": [
+                              {"source_shot": source_id + 1, "image": Path(images[source_id]).name,
+                               "copy": beats[source_id]["copy"], "frames": edit.frames[i]}
+                              for i, source_id in enumerate(shot_order)],
                           "alignment": edit.alignment,
                           "typeface": edit.face, "accent": edit.accent,
                           "sound": edit.score, "tempo_bpm": edit.tempo}
+        if context_open:
+            opening = report["edit"]["timeline"][0]
+            opening.update(composition="three-panel establishing frame",
+                           source_images=[Path(image).name for image in images])
         output.replace(destination)
         return report
