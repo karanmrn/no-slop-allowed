@@ -826,3 +826,101 @@ header { border: 0; }
 .inputs input { max-width: 100%; }
 :focus-visible { outline: 2px solid #51594e; outline-offset: 2px; }
 @media(max-height:500px) { #desk.composing main { grid-template-rows: 45px auto auto 1fr; } }
+
+:root {
+  --surface: #fff;
+  --sidebar: #f7f7f5;
+  --raised: #fafaf8;
+  --hover: #eaeae6;
+  --accent: #262823;
+  --on-accent: #fff;
+  --focus: #60665b;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #1c1d1b;
+  --ink: #efefea;
+  --muted: #b1b3ab;
+  --rule: #41433d;
+  --surface: #282926;
+  --sidebar: #171815;
+  --raised: #242522;
+  --hover: #353730;
+  --accent: #e6e9df;
+  --on-accent: #20221d;
+  --focus: #acb3a2;
+}
+#library { background: var(--sidebar); }
+#inspector, .options .inputs { background: var(--raised); }
+#library .shortcuts button, .history-item[aria-current=true], .history-item:hover,
+#close-library, .options summary:hover { background: var(--hover); color: var(--ink); }
+.dock { background: var(--surface); border-color: var(--rule); }
+.dock:focus-within { border-color: var(--focus); }
+.dock-tools .primary, .actions #download { background: var(--accent); color: var(--on-accent); }
+.dock-tools .options summary { margin-left: 46px; color: var(--muted); }
+.options summary::before { content: none; }
+.options[open] summary::before { content: none; }
+.options summary::after { content: "⌄"; }
+.options[open] summary::after { transform: rotate(180deg); }
+#settings-trigger svg, #attach-documents svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+#settings-trigger, #attach-documents { background: transparent; border: 0; color: var(--ink); }
+#settings-trigger { display: flex; gap: 8px; align-items: center; margin-top: auto; padding: 8px 10px; border-radius: 10px; }
+#settings-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.local { margin-top: 0; padding-top: 2px; padding-left: 10px; }
+#attach-documents { position: absolute; left: 9px; top: 0; border-radius: 50%; display: grid; place-items: center; }
+#settings-trigger:hover, #attach-documents:hover { background: var(--hover); }
+#document-list { list-style: none; padding: 0 12px; margin: 0 0 6px; display: flex; gap: 5px; flex-wrap: wrap; }
+#document-list li { max-width: 100%; display: flex; align-items: center; background: var(--raised); border: 1px solid var(--rule); border-radius: 10px; padding-left: 9px; }
+#document-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desk #document-list button { min-width: 34px; min-height: 34px; border: 0; background: transparent; color: var(--ink); }
+#settings-dialog {
+  width: min(480px, calc(100% - 24px)); max-height: min(78dvh, 720px);
+  padding: 0; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 18px;
+  box-shadow: 0 16px 64px #0003;
+}
+#settings-dialog::backdrop { background: rgb(18 19 16 / 45%); }
+.settings-heading, .settings-nav { display: flex; align-items: center; padding-inline: 22px; }
+.settings-heading { justify-content: space-between; padding-block: 12px 4px; }
+.settings-heading h2 { font-size: 21px; letter-spacing: -.04em; }
+#settings-dialog button, #settings-dialog select, #settings-dialog input {
+  font: inherit; color: var(--ink); border: 1px solid var(--rule); background: var(--raised);
+  border-radius: 8px; padding: 8px 12px; min-height: 42px; max-width: 100%;
+}
+#settings-dialog button:hover { background: var(--hover); }
+#settings-dialog #settings-close { border: 0; font-size: 22px; background: transparent; }
+.settings-nav { gap: 4px; padding-block: 6px 12px; border-bottom: 1px solid var(--rule); }
+#settings-dialog .settings-nav button { background: transparent; border-color: transparent; color: var(--muted); }
+#settings-dialog .settings-nav [aria-pressed=true] { background: var(--hover); color: var(--ink); }
+.settings-content { padding: 20px 22px 24px; }
+#appearance-settings { display: flex; justify-content: space-between; align-items: center; }
+.settings-content form, .settings-content label { display: grid; gap: 6px; }
+.settings-content form { gap: 12px; }
+.settings-content p { color: var(--muted); }
+.settings-content h3 { font-size: 15px; }
+.settings-content section > :is(p, form, details, article) + * { margin-top: 12px; }
+.settings-content details { padding-block: 8px; border-bottom: 1px solid var(--rule); }
+.settings-content details summary { font-size: 14px; color: var(--ink); }
+.settings-content input, .inputs input:not([type=file]):not([type=checkbox]), #caption { background: var(--surface); color: var(--ink); border-color: var(--rule); }
+:root[data-theme="dark"] :is(#direction, .inspect-group dd, #status, #share-status, #signal-evidence a, #signal-evidence summary) { color: var(--muted); }
+:root[data-theme="dark"] :is(.actions a, .actions button, #opening-options button) { background: var(--surface); border-color: var(--rule); color: var(--ink); }
+:root[data-theme="dark"] #opening-options [aria-pressed=true] { background: var(--hover); color: var(--ink); box-shadow: inset 3px 0 var(--focus); }
+:focus-visible { outline-color: var(--focus); }
+.profile-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#settings-dialog .profile-actions button[type=submit] { background: var(--accent); color: var(--on-accent); }
+.profile-status:not(:empty) { margin-top: 10px; }
+
+.brief-connector form, .lovable-connector { padding-block: 12px 4px; }
+.brief-connector [role=status]:empty { display: none; }
+.brief-connector button { justify-self: start; }
+.lovable-connector { display: grid; gap: 12px; }
+.lovable-connector a {
+  justify-self: start; min-height: 42px; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--rule); color: var(--ink); background: var(--raised); text-decoration: none;
+}
+.lovable-connector a[href]:hover { background: var(--hover); }
+.lovable-connector a[aria-disabled=true] { color: var(--muted); }
+#open-connectors { text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding-inline: 10px; }

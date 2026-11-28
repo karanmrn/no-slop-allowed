@@ -7,7 +7,7 @@ mkdir -p "$base"
 check() (
   cd "$1" || return 1
   export PATH="$PWD/.venv/bin:$PATH"
-  .venv/bin/python -c 'import sys, PIL; assert sys.version_info >= (3,10); assert (10,1) <= tuple(map(int,PIL.__version__.split(".")[:2])) < (13,0)' || return 1
+  .venv/bin/python -c 'import sys, PIL, pypdf; assert sys.version_info >= (3,10); assert (10,1) <= tuple(map(int,PIL.__version__.split(".")[:2])) < (13,0)' || return 1
   ffmpeg -version >/dev/null || return 1
   ffprobe -version >/dev/null
 )
@@ -48,7 +48,8 @@ if ! local_setup; then
   mkdir -p "$HOME/.cut36"
   conda_root=$(mktemp -d "$HOME/.cut36/miniforge.XXXXXX")
   bash "$work/miniforge.sh" -b -p "$conda_root/base"
-  CONDA_PKGS_DIRS="$conda_root/pkgs" "$conda_root/base/bin/conda" create -y -p "$conda_root/studio" --override-channels -c conda-forge python=3.12 'pillow>=10.1,<13' ffmpeg
+  CONDA_PKGS_DIRS="$conda_root/pkgs" "$conda_root/base/bin/conda" create -y -p "$conda_root/studio" --override-channels -c conda-forge python=3.12 'pillow>=10.1,<13' pip ffmpeg
+  "$conda_root/studio/bin/python" -m pip install --disable-pip-version-check -r "$work/requirements.txt"
   ln -s "$conda_root/studio" "$work/.venv"
   rm "$work/miniforge.sh"
 fi

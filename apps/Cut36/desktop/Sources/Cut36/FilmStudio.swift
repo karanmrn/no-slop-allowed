@@ -270,6 +270,13 @@ private struct StudioBrowser: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = []
+        if let stored = UserDefaults.standard.string(forKey: "studio.theme"),
+           ["system", "light", "dark"].contains(stored) {
+            config.userContentController.addUserScript(WKUserScript(
+                source: "window.cut36NativeTheme = '\(stored)'",
+                injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        config.userContentController.add(context.coordinator, name: "studioTheme")
         let view = WKWebView(frame: .zero, configuration: config)
         view.uiDelegate = context.coordinator
         view.navigationDelegate = context.coordinator
@@ -278,9 +285,18 @@ private struct StudioBrowser: NSViewRepresentable {
     }
     func updateNSView(_ view: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
+    final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler {
         let origin: URL
         init(origin: URL) { self.origin = origin }
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.frameInfo.isMainFrame,
+                  let source = message.frameInfo.request.url,
+                  source.scheme == origin.scheme, source.host == origin.host, source.port == origin.port,
+                  let theme = message.body as? String, ["light", "dark", "system"].contains(theme)
+            else { return }
+            UserDefaults.standard.set(theme, forKey: "studio.theme")
+        }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

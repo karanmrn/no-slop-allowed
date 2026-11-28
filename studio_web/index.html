@@ -4,8 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Cut36 · Studio</title>
+    <script src="/settings.js"></script>
     <link rel="stylesheet" href="/studio.css" />
     <script src="/studio.js" defer></script>
+    <script src="/profile.js" defer></script>
+    <script src="/connectors.js" defer></script>
   </head>
   <body>
     <div id="desk" class="composing inspector-off">
@@ -27,6 +30,10 @@
         <h2>Your cuts</h2>
         <div id="history"></div>
         <button type="button" id="close-library">Close cuts</button>
+        <button id="settings-trigger" type="button" aria-haspopup="dialog" aria-label="Settings">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+          <span data-profile-summary>Settings</span>
+        </button>
         <span class="local">Local workspace</span>
       </aside>
       <main>
@@ -109,13 +116,19 @@
               id="brief"
               maxlength="4000"
               rows="2"
-              required
               placeholder="Describe the video you want to make…"
             ></textarea>
+            <ul id="document-list" aria-label="Attached documents" hidden></ul>
             <div class="dock-tools">
+              <button type="button" id="attach-documents" aria-label="Attach documents" title="Attach up to 4 PDF, Word, Markdown or text files · 4 MiB each">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 13 6.6-6.6a2.6 2.6 0 0 1 3.7 3.7l-8.4 8.4a4.5 4.5 0 0 1-6.4-6.4l9-9"/></svg>
+              </button>
+              <input id="documents" type="file" multiple accept=".pdf,.docx,.txt,.md,.markdown" hidden>
+
               <details class="options">
                 <summary>Creative controls</summary>
                 <div class="inputs">
+                  <button type="button" id="open-connectors">Import from a connector</button>
                   <label for="format">Reference format</label
                   ><input
                     id="format"
@@ -225,5 +238,28 @@
         </p>
       </aside>
     </div>
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <div class="settings-heading">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" id="settings-close" aria-label="Close settings">×</button>
+      </div>
+      <nav class="settings-nav" aria-label="Settings sections">
+        <button type="button" data-section="appearance" aria-pressed="true">Appearance</button>
+        <button type="button" data-section="profile" aria-pressed="false">Profile</button>
+        <button type="button" data-section="connector" aria-pressed="false">Connectors</button>
+      </nav>
+      <div class="settings-content">
+        <section id="appearance-settings">
+          <label for="theme-choice">Theme</label>
+          <select id="theme-choice">
+            <option value="system">Match device</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </section>
+        <section id="profile-settings" hidden></section>
+        <section id="connector-settings" hidden></section>
+      </div>
+    </dialog>
   </body>
 </html>

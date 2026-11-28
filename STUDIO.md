@@ -3,10 +3,15 @@
 Install Python 3.10 or newer, FFmpeg, and FFprobe. The studio can render motion graphics locally. For generated imagery, set `FAL_KEY` in the launching environment. Start the studio from the repository root.
 
 ```sh
+python -m pip install -r requirements.txt
 python studio.py
 ```
 
 Open `http://127.0.0.1:8765` on the same machine. Enter a brief, choose **Make the cut**, and play the finished film in the browser. **Download MP4** saves the film, and **Decision trace** opens the runner’s JSON record separately.
+
+Use the paperclip beside **Creative controls** to attach up to four text-bearing PDFs, Word (.docx), Markdown or UTF-8 text files. Each file can be up to 4 MiB. The director receives their extracted text with your prompt, up to 32,000 characters from attachments combined. Scanned PDFs need OCR first.
+
+Open **Settings** in the sidebar (under **Cuts** on a phone) to choose a theme or create a local username and password. Local profiles share the Studio film library. **Connectors** can bring public GitHub README or Google Docs text into the composer. **Lovable** opens your brief in Lovable for you to review and start a project.
 
 For generated visuals, the studio offers two openings from the same source shots. Choose an opening beside the player to save that version for playback and export. Your choice survives a restart. Uploaded creator footage keeps a single synchronized edit. If the alternate render fails, the finished story cut remains available.
 

@@ -91,6 +91,7 @@ $("#close").onclick = () => { inspector(false); $("#show-inspector").focus(); };
 $("#show-cuts").onclick = event => setDrawer("library", event.currentTarget);
 $("#close-library").onclick = $("#shade").onclick = () => setDrawer(null, null);
 document.addEventListener("keydown", event => {
+  if ($("#settings-dialog").open) return;
   if (event.key === "Escape" && drawer) { setDrawer(null, null); return; }
   if (!drawer || event.key !== "Tab") return;
   const items = [...document.getElementById(drawer).querySelectorAll("button,a[href],textarea,summary")].filter(el => el.offsetWidth && !el.disabled);
@@ -448,16 +449,18 @@ async function openSaved(item, autoplay, finishedJob) {
   const data = trace.steps
     ?.map((step) => step.outputs)
     .find((step) => step?.selected_concept);
+  const sourceBrief = trace.steps?.find(step => step.inputs?.brief)?.inputs.brief;
+  const savedTitle = item.title || sourceBrief?.split("\n")[0]?.slice(0, 90) || "Document brief";
   const descriptions = data?.beats?.map((beat) => beat.copy).filter(Boolean);
   await select(
     {
       ...job,
       id: item.id,
       record: trace,
-      brief: item.title,
-      title: data?.selected_concept || item.title,
-      note: data?.rationale || item.title,
-      caption: descriptions?.join(" ") || item.title,
+      brief: sourceBrief || savedTitle,
+      title: data?.selected_concept || savedTitle,
+      note: data?.rationale || savedTitle,
+      caption: descriptions?.join(" ") || savedTitle,
       movie: base + "/film",
       download: base + "/download",
       filename: "Cut36-" + item.id.slice(0, 8) + ".mp4",
@@ -515,6 +518,14 @@ function submission() {
     data.sizes[id] = file.size;
     files.push(file);
   }
+  const documents = Array.from($("#documents")?.files || []);
+  if (documents.length > 4) throw new Error("Attach up to four brief documents.");
+  data.documents = documents.map(file => {
+    if (!file.size || file.size > 4 * 1024 ** 2)
+      throw new Error(file.name + " must contain data and be at most 4 MiB.");
+    files.push(file);
+    return { name: file.name, size: file.size };
+  });
   const metadata = new Blob([JSON.stringify(data)]);
   return {
     method: "POST",
@@ -528,15 +539,19 @@ function submission() {
 brief.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
-    if (brief.value.trim() && !submit.disabled) form.requestSubmit();
+    if (!submit.disabled) form.requestSubmit();
   }
 });
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (!submit.disabled && brief.value.trim()) {
-    $(".options").open = false;
-    renderBrief(brief.value);
+  if (submit.disabled) return;
+  if (!brief.value.trim() && !$("#documents").files.length) {
+    status.textContent = "Describe your video or attach a brief document.";
+    brief.focus();
+    return;
   }
+  $(".options").open = false;
+  renderBrief(brief.value);
 });
 async function renderBrief(submittedBrief, existingUrl = null, background = false) {
   submittedText = submittedBrief;

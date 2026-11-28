@@ -161,3 +161,23 @@ class ScreeningRoomTest(unittest.TestCase):
             with self.subTest(sizes=sizes), self.assertRaises(HTTPError) as invalid:
                 self.upload({"brief": "invalid", "sizes": sizes}, blobs)
             self.assertEqual(invalid.exception.code, 400)
+
+
+    def test_document_upload_reaches_runner_and_allows_document_only_brief(self):
+        blobs = [b"# Orbit", b"The launch is Friday at noon."]
+        documents = [{"name": name, "size": len(blob)}
+                     for name, blob in zip(("title.md", "event.txt"), blobs)]
+        with self.upload({"brief": "", "documents": documents}, blobs) as response:
+            url = json.load(response)["status"]
+        job = self.wait_for(url)
+        self.assertEqual(job["state"], "ready")
+        with self.request(job["download"]) as response:
+            self.assertEqual(response.read(), b"# Orbit\n\nThe launch is Friday at noon.")
+
+    def test_unreadable_document_returns_actionable_error_and_releases_render_slot(self):
+        with self.assertRaises(HTTPError) as rejected:
+            self.upload({"brief": "Launch", "documents": [{"name": "bad.docx", "size": 1}]}, [b"x"])
+        self.assertIn("bad.docx", json.load(rejected.exception)["error"])
+        with self.request("/api/jobs", {"brief": "Recovered"}) as response:
+            url = json.load(response)["status"]
+        self.assertEqual(self.wait_for(url)["state"], "ready")
