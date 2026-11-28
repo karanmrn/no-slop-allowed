@@ -1,5 +1,6 @@
 name: Studio integration
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -7,7 +8,8 @@ permissions:
   contents: read
 jobs:
   creator-journey:
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: pubmax-mac
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -19,9 +21,14 @@ jobs:
           node-version: '22'
       - name: Install studio and test dependencies
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          echo /opt/homebrew/bin >> "$GITHUB_PATH"
+          export PATH="/opt/homebrew/bin:$PATH"
+          command -v ffmpeg || brew install ffmpeg
+          python -m venv "$RUNNER_TEMP/cut36-venv"
+          source "$RUNNER_TEMP/cut36-venv/bin/activate"
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
           python -m pip install -r requirements.txt playwright uv
+          python -m playwright install chromium
           npm ci --prefix apps/Cut36 --ignore-scripts --no-audit --no-fund
       - name: Test the director, renderer and studio API
         run: python -m unittest discover -s tests -v
@@ -30,5 +37,3 @@ jobs:
         run: uv run --locked python -m unittest discover -s tests -v
       - name: Exercise the creator journey in Chrome
         run: python scripts/check_studio_browser.py
-        env:
-          CUT36_CHROME: /usr/bin/google-chrome
