@@ -94,6 +94,21 @@ class ScreeningRoomTest(unittest.TestCase):
             next_url = json.load(response)["status"]
         self.assertEqual(self.wait_for(next_url)["state"], "ready")
 
+    def test_ready_cuts_are_listed_after_restart_and_example_supports_scrubbing(self):
+        with self.request("/api/jobs", {"brief": "Morning coffee"}) as response:
+            job_url = json.load(response)["status"]
+        self.assertEqual(self.wait_for(job_url)["state"], "ready")
+        with self.request("/api/library") as response:
+            library = json.load(response)
+        self.assertEqual(library[0]["title"], "Morning coffee")
+        with StudioServer(self.server.runner, self.server.jobs_dir, port=0) as restored:
+            self.assertEqual(restored.history(), library)
+        with self.request("/preview.mp4", headers={"Range": "bytes=0-15"}) as response:
+            self.assertEqual(response.status, 206)
+            self.assertEqual(len(response.read()), 16)
+        with self.request("/preview.json") as response:
+            self.assertEqual(json.load(response)["status"], "complete")
+
     def upload(self, data, blobs, headers=None):
         metadata = json.dumps(data).encode()
         request_headers = {"Origin": self.origin, "Content-Type": "application/vnd.cut36.job",

@@ -63,7 +63,10 @@ def save_uploads(directory, sizes, source):
 RUN_TIMEOUT = 600
 ASSETS = {"/": ("index.html", "text/html"),
           "/studio.css": ("studio.css", "text/css"),
-          "/studio.js": ("studio.js", "text/javascript")}
+          "/studio.js": ("studio.js", "text/javascript"),
+          "/preview.mp4": ("preview.mp4", "video/mp4"),
+          "/preview.jpg": ("preview.jpg", "image/jpeg"),
+          "/preview.json": ("preview.json", "application/json")}
 ARTIFACTS = {"film": "final.mp4", "download": "final.mp4", "trace": "traces.json"}
 JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(film|download|trace))?")
 
@@ -75,9 +78,44 @@ class StudioServer(ThreadingHTTPServer):
         self.lock = threading.Lock()
         self.active = None
         self.jobs = {}
+        for directory in self.jobs_dir.glob("*"):
+            if not re.fullmatch(r"[a-f0-9]{32}", directory.name) or directory.is_symlink():
+                continue
+            candidate = self.completed_cut(directory / "output")
+            if candidate:
+                self.jobs[directory.name] = ("ready", candidate)
         super().__init__(("127.0.0.1", port), StudioHandler)
         self.host = f"127.0.0.1:{self.server_port}"
         self.origin = f"http://{self.host}"
+
+    @staticmethod
+    def completed_cut(output):
+        if output.is_symlink():
+            return None
+        candidates = [path for path in output.glob("brief-*")
+                      if re.fullmatch(r"brief-[0-9a-f]{8}", path.name)
+                      and path.is_dir() and not path.is_symlink()]
+        if len(candidates) == 1 and all(
+            (candidates[0] / name).is_file() and not (candidates[0] / name).is_symlink()
+            and (candidates[0] / name).stat().st_size for name in ("final.mp4", "traces.json")
+        ):
+            return candidates[0]
+        return None
+
+    def history(self):
+        with self.lock:
+            saved = list(self.jobs.items())
+        results = []
+        for job, (state, directory) in saved:
+            if state != "ready":
+                continue
+            try:
+                brief = (self.jobs_dir / job / "brief.txt").read_text(encoding="utf-8")
+                results.append({"id": job, "title": brief.splitlines()[0].strip("# ")[:90],
+                                "updated": directory.stat().st_mtime})
+            except (OSError, IndexError):
+                continue
+        return sorted(results, key=lambda item: item["updated"], reverse=True)
 
     def submit(self, brief, flags, sizes, source):
         job = uuid4().hex
@@ -109,13 +147,17 @@ class StudioServer(ThreadingHTTPServer):
                 [sys.executable, str(self.runner), "brief.txt", "--output", "output", *flags],
                 cwd=directory,
                 stdin=subprocess.DEVNULL,
-                start_new_session=True,
+                start_new_session=os.name != "nt",
             ) as process:
                 try:
                     returncode = process.wait(timeout=RUN_TIMEOUT)
                 except subprocess.TimeoutExpired:
                     try:
-                        os.killpg(process.pid, signal.SIGKILL)
+                        if os.name == "nt":
+                            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)],
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        else:
+                            os.killpg(process.pid, signal.SIGKILL)
                     except ProcessLookupError:
                         pass
                     process.wait()
@@ -123,15 +165,9 @@ class StudioServer(ThreadingHTTPServer):
                     return
             if returncode:
                 return
-            candidates = [path for path in output.glob("brief-*")
-                          if re.fullmatch(r"brief-[0-9a-f]{8}", path.name)
-                          and path.is_dir() and not path.is_symlink()]
-            if len(candidates) == 1:
-                candidate = candidates[0]
-                if all((candidate / name).is_file() and not (candidate / name).is_symlink()
-                       and (candidate / name).stat().st_size > 0
-                       for name in ("final.mp4", "traces.json")):
-                    state, artifact_dir = "ready", candidate
+            candidate = self.completed_cut(output)
+            if candidate:
+                state, artifact_dir = "ready", candidate
         except OSError as exc:
             print(f"Cut36 runner could not finish: {exc}", file=sys.stderr)
         finally:
@@ -152,7 +188,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'self'; style-src 'self'; "
-                         "connect-src 'self'; media-src 'self'; frame-ancestors 'none'; "
+                         "connect-src 'self'; media-src 'self'; img-src 'self'; frame-ancestors 'none'; "
                          "base-uri 'none'; form-action 'self'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -236,9 +272,12 @@ class StudioHandler(BaseHTTPRequestHandler):
         if not self.local_host():
             self.send_json(403, {"error": "Open the local screening room."})
             return
+        if self.path == "/api/library":
+            self.send_json(200, self.server.history())
+            return
         if self.path in ASSETS:
             filename, content_type = ASSETS[self.path]
-            self.send_file(ROOT / "studio_web" / filename, content_type + "; charset=utf-8")
+            self.send_file(ROOT / "studio_web" / filename, content_type)
             return
         match = JOB_ROUTE.fullmatch(self.path)
         if match:
@@ -253,7 +292,23 @@ class StudioHandler(BaseHTTPRequestHandler):
                         base = f"/api/jobs/{job}"
                         data.update(movie=f"{base}/film", download=f"{base}/download", trace=f"{base}/trace")
                     if state == "failed":
-                        data["error"] = "The cut could not finish. Check the terminal and try again."
+                        data["error"] = "The cut could not finish. Check your fal connection and try again."
+                        output = self.server.jobs_dir / job / "output"
+                        for trace in output.glob("brief-*/traces.json"):
+                            try:
+                                reason = json.loads(trace.read_text(encoding="utf-8")).get("error")
+                                if isinstance(reason, str) and reason:
+                                    data["error"] = reason[:400]
+                            except (ValueError, OSError):
+                                pass
+                    elif state == "running":
+                        for trace in (self.server.jobs_dir / job / "output").glob("brief-*/traces.json"):
+                            try:
+                                steps = json.loads(trace.read_text(encoding="utf-8")).get("steps", [])
+                                if steps:
+                                    data["step"] = steps[-1]["name"]
+                            except (ValueError, KeyError, TypeError, OSError):
+                                pass
                     self.send_json(200, data)
                     return
                 if directory is not None:
@@ -311,7 +366,7 @@ def main():
         print("Cut36 needs run.py alongside studio.py. See STUDIO.md.", file=sys.stderr)
         return 1
     try:
-        with StudioServer(runner, ROOT / "outputs" / ".studio") as server:
+        with StudioServer(runner, os.environ.get("CUT36_JOBS_DIR") or ROOT / "outputs" / ".studio") as server:
             print(f"Cut36 screening room: {server.origin}", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
