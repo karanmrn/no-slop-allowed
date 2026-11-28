@@ -37,3 +37,14 @@ From the repository root, run the following with Python 3.14, uv, Node.js, and n
 ```sh
 python3.14 scripts/build_mcpb.py dist/Cut36.mcpb
 ```
+
+## Grok
+
+On the Studio computer, run this from the repository root with uv and Grok Build installed. Grok's MCP doctor should discover three tools.
+
+```sh
+grok mcp add --scope user cut36 uv -- run --locked --directory "$PWD/plugins/cut36" python server.py
+grok mcp doctor cut36
+```
+
+For Grok.com, choose **New Connector → Custom** and supply an authenticated public HTTPS MCP endpoint. Keep Studio on the rendering computer and forward the connector to the bridge’s Streamable HTTP endpoint through an authenticated proxy or tunnel, preserving the local Host header and supplying its bearer credential. The download website serves installers. Each user runs their own bridge. [Grok connectors](https://docs.x.ai/grok/connectors) · [Grok tunnel setup](https://docs.x.ai/grok/connectors/custom-mcp-tunneling)
