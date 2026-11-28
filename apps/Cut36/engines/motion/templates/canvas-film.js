@@ -88,8 +88,13 @@ export default async function build(ctx) {
     const block = h.el('div', { parent, style: { ...dsp, color: F.fg, textAlign: align, transformOrigin: align === 'center' ? '50% 50%' : '0 50%', ...style } });
     const colorOk = contrast(F.accent, F.bg) >= 2.4; const bars = []; const rows = [];
     let lines = toLines(text, look === 'poster');
+    const toks = parse(text).filter((t) => !t.br); const cw = /Anton|Bebas/.test(dsp.fontFamily) ? 0.43 : 0.56;
+    // statements set flush left are broken into short lines so the type is big enough to own the frame
+    if (!justify && max >= 200 && toks.length >= 3) {
+      const splitN = (n) => { const len = toks.reduce((a, t) => a + t.w.length + 1, 0); const target = len / n; const out = [[]]; let cur = 0; for (const t of toks) { const k = t.w.length + 1; if (cur > 0 && cur + k / 2 > target && out.length < n) { out.push([]); cur = 0; } out[out.length - 1].push(t); cur += k; } return out.filter((l) => l.length); };
+      for (let n = 1; n <= Math.min(4, toks.length); n++) { const cand = splitN(n); const widest = Math.max(...cand.map((l) => l.reduce((x, t) => x + t.w.length + 1, -1))); const px = Math.min(max, maxW / (cw * Math.max(2, widest))); if (px * 1.08 * cand.length > maxH) break; lines = cand; if (px >= max * 0.78) break; }
+    }
     if (justify) {
-      const toks = parse(text).filter((t) => !t.br); const cw = /Anton|Bebas/.test(dsp.fontFamily) ? 0.43 : 0.56;
       const split = (n) => { const len = toks.reduce((a, t) => a + t.w.length + 1, 0); const target = len / n; const out = [[]]; let cur = 0; for (const t of toks) { const k = t.w.length + 1; if (cur > 0 && cur + k / 2 > target && out.length < n) { out.push([]); cur = 0; } out[out.length - 1].push(t); cur += k; } return out.filter((l) => l.length); };
       for (let n = Math.min(5, toks.length); n >= 1; n--) { const cand = split(n); const hsum = cand.reduce((a, l) => a + Math.min(max * 1.5, maxW / (cw * Math.max(2, l.reduce((x, t) => x + t.w.length + 1, -1)))) * 0.96, 0); lines = cand; if (hsum <= maxH) break; }
     }
