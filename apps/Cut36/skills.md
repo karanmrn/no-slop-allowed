@@ -22,6 +22,20 @@ Dispatch only the roles needed for a run. Split independent reference research o
 | Critic | Inspect frames and audio from the export. Compare caption holds, cut offsets, reveal and intent to the brief, reference and audience evidence. | A note names the timecode, observed flaw, evidence and smallest useful change, or records that the draft passes. |
 | Revision | Reuse good assets. Revise the affected shot, caption or timing, then repeat the same check. Limit expensive regeneration to one shot in the demo. | The director can play reference, v1 and v2 and report the actual difference. |
 
+## The handmade crew
+
+Films that have to match a reference's art style are made by hand, in code, by a crew of agents. The recipe is [the film skill](.claude/skills/film/SKILL.md); the engine and a finished example are in [handmade](handmade/README.md). Run it with `node cut36.js "<brief>" --crew` or, inside an assistant session in this checkout, ask for the film skill.
+
+| Role | Action | Done when |
+|---|---|---|
+| Scout ([film-scout](.claude/agents/film-scout.md)) | Read the owner's saved and liked reels and X bookmarks with `scripts/reach.mjs`, read-only. Download what fits, cut frame sheets, sample palettes, recover generation prompts from threads. | Notes state each chosen reference's rules, with a list of what we take and what we do not copy. |
+| Director ([film-director](.claude/agents/film-director.md)) | Write the direction sheet and beat board on the tempo grid. Draw the hardest art first, block every cut, review on frames in three passes: weight, overlap, staging. | A silent render, a timing sheet for the composer and a self-critique exist in `handmade/<slug>/`. |
+| Art director ([film-art-director](.claude/agents/film-art-director.md)) | Compare matched frames of reference and render. Return ranked fixes with numbers. Check picture against sound on the final mix. Never edit the film. | A round returns nothing above a nit. |
+| Composer ([film-composer](.claude/agents/film-composer.md)) | Score to the timing sheet with the offline synth. Keep every sync time in one `HITS` object. Verify by measurement. | Every hit has an onset on its frame, there is a dip before the one moment, loudness is about -14 LUFS. |
+| Colourist ([film-colourist](.claude/agents/film-colourist.md)) | Audit the palette by sampling pixels, check legibility and levels, set grain, make the delivery encodes and crops. | The delivery file passes `handmade/tools/check.mjs`. |
+
+The maker never signs off their own work: a fresh art director reviews each round, and `handmade/tools/check.mjs` measures what can be measured (frozen or black stretches, loudness, peaks, hits against onsets) before anyone spends attention on taste.
+
 ## Run records
 
 Use a run ID and immutable draft versions. A reference record holds its canonical URL, creator, platform sound ID or audio label, publication date, format tags, intended use, observation time, views, likes, comments, shares and reposts. Use null for missing measurements. Store the catalogue source and matching method so saved examples are distinguishable from fresh results.

@@ -1,7 +1,7 @@
 {
   "name": "cut36",
   "version": "0.1.0",
-  "description": "Cut36 \u2014 reference-grounded short-form video harness. One director, a crew of render engines.",
+  "description": "Cut36 — reference-grounded short-form video harness. One director, a crew of render engines.",
   "type": "module",
   "private": true,
   "main": "app/main.cjs",
@@ -30,6 +30,7 @@
     "@fontsource/press-start-2p": "^5.3.0",
     "@fontsource/silkscreen": "^5.3.0",
     "@modelcontextprotocol/sdk": "^1.0.0",
+    "@napi-rs/canvas": "^1.2.1",
     "gsap": "^3.12.5",
     "htm": "^3.1.1",
     "preact": "^10.24.0",

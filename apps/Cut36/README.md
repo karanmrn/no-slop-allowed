@@ -60,6 +60,18 @@ The fork is pinned under vendor/firstmate. Cut36 owns the creative workflow in t
 
 [Team FirstMate fork](https://github.com/karanmrn/firstmate) · [Kun Chen’s upstream FirstMate](https://github.com/kunchenguid/firstmate) · [Hackathon brief](https://luma.com/x0qhqiyl)
 
+## Films made by hand
+
+When a film has to match a reference's art style, the crew draws and animates it in code instead of generating it:
+
+```bash
+node scripts/brave-bridge.mjs serve                                   # once, for the reach tool
+node scripts/reach.mjs ig-saved --out references/research/ig-saved.json   # your own saved reels, read-only
+node cut36.js "A 15 second Nike motion-graphics film" --crew --ref references/x/Nexoxh-2126288284405919790.mp4
+```
+
+The engine, the method and a finished 13-cut example are in [handmade](handmade/README.md). The crew roles are in [skills.md](skills.md#the-handmade-crew). This route spends no generation credit and takes about an hour per film.
+
 ## Competition studio runtime (v0.3.0)
 
 The installer prepares the bundled studio under `~/Library/Application Support/Cut36/competition/current`. Run `.venv/bin/python studio.py` from that directory with its `.venv/bin` first on PATH. Generated films persist in the sibling `outputs` directory across upgrades. A separate developer checkout and its virtual environment remain available.
