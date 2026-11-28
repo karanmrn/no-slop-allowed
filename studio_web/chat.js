@@ -14,6 +14,34 @@ picker.onchange = () => {
 let turns;
 try { turns = JSON.parse(localStorage.getItem("cut36.chat") || "[]"); } catch { turns = []; }
 let busy = false;
+const attachments = new WeakMap();
+let falConnected = false;
+request("/api/session").then(session => { falConnected = session.mode === "fal connected"; }).catch(() => {});
+function boards(turn) {
+  const box = document.createElement("details");
+  const title = document.createElement("summary");
+  title.textContent = "Compare storyboard openings";
+  box.append(title);
+  for (const id of ["a", "b"]) {
+    const image = document.createElement("img");
+    image.src = turn.job + "/board-" + id;
+    image.alt = "Storyboard " + id.toUpperCase() + (id === turn.boards.winner ? ", selected" : "");
+    box.append(image);
+  }
+  const note = document.createElement("p");
+  note.textContent = "Selected " + turn.boards.winner.toUpperCase() + ". " + turn.boards.reason;
+  box.append(note);
+  return box;
+}
+function submission(turn, brief) {
+  const file = attachments.get(turn);
+  const data = {brief, treatment:turn.treatment};
+  if (!file && turn.hasBrand) throw Error("Reattach the brand image and send this request again.");
+  if (!file) return {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)};
+  const meta = new Blob([JSON.stringify({...data, sizes:{brand:file.size}})]);
+  return {method:"POST",headers:{"Content-Type":"application/vnd.cut36.job",
+    "X-Cut36-Metadata-Length":String(meta.size)},body:new Blob([meta,file])};
+}
 function save() { localStorage.setItem("cut36.chat", JSON.stringify(turns)); }
 function bubble(content, user = false) {
   const el = document.createElement("article");
@@ -31,6 +59,7 @@ function show() {
   for (const turn of turns) {
     bubble(turn.text, true);
     const reply = bubble(turn.status);
+    if (turn.boards) reply.append(boards(turn));
     if (turn.movie) {
       const video = document.createElement("video");
       video.controls = true;
@@ -60,12 +89,13 @@ async function render() {
       try {
         if (!turn.job) {
           const brief = turns.slice(0, turns.indexOf(turn) + 1).map(t => t.text).join("\nRevision: ");
-          const result = await request("/api/jobs", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({brief, treatment:turn.treatment})});
+          const result = await request("/api/jobs", submission(turn, brief));
           turn.job = result.status;
           save();
         }
         for (;;) {
           const job = await request(turn.job);
+          if (job.storyboards && !turn.boards) { turn.boards = job.storyboards; save(); show(); }
           if (job.state === "failed") throw Error(job.error || "Generation failed.");
           if (job.state === "ready") {
             Object.assign(turn, {movie:job.movie, download:job.download, status:"Your video is ready."});
@@ -76,7 +106,8 @@ async function render() {
             turn.status = status;
             save();
             const index = turns.indexOf(turn);
-            $("#thread").children[index * 2 + 1].textContent = status;
+            const reply = $("#thread").children[index * 2 + 1];
+            reply.firstChild.textContent = status;
           }
           await new Promise(resolve => setTimeout(resolve, 1200));
         }
@@ -96,7 +127,14 @@ $("form").onsubmit = event => {
   }
   $("#note").textContent = "";
   const treatment = turns[0]?.treatment || (picker.value === "" ? undefined : presets[Number(picker.value)]?.treatment);
-  turns.push({text,treatment,status:busy ? "Queued for the next version." : "Starting your video…"});
+  const file = $("#brand").files[0];
+  if (file && (!file.size || file.size > 8 * 1024 * 1024)) {
+    $("#note").textContent = "Choose an image smaller than 8 MB."; return;
+  }
+  const turn = {text, treatment:treatment || (falConnected || file ? "editorial" : undefined),
+    hasBrand:!!file, status:busy ? "Queued for the next version." : "Starting your video…"};
+  if (file) attachments.set(turn,file);
+  turns.push(turn);
   field.value = ""; save(); show(); render(); field.focus();
 };
 field.onkeydown = event => {
@@ -104,5 +142,5 @@ field.onkeydown = event => {
     event.preventDefault(); $("form").requestSubmit();
   }
 };
-$("#fresh").onclick = () => { turns = []; picker.value = ""; field.value = ""; save(); show(); field.focus(); };
+$("#fresh").onclick = () => { turns = []; picker.value = ""; $("#brand").value = ""; field.value = ""; save(); show(); field.focus(); };
 show(); render();
