@@ -1,4 +1,22 @@
-# No Slop Allowed
+# Cut36
+
+Cut36 accepts a product brief and directs a short portrait film. The director proposes treatments, selects one from the evidence in the brief and plans three shots. The harness generates original frames with fal, checks for flat or repeated imagery, assembles the edit with captions and sound, and writes a decision trace beside the MP4.
+
+## Run a brief
+
+Install Python 3.10 or newer, FFmpeg and FFprobe. Set `FAL_KEY` in the launching environment. On a Mac with Homebrew, `brew install ffmpeg` supplies both media tools.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python run.py briefs/03-minor-figures.md
+```
+
+The command prints the paths to the video and trace. Runs use separate folders under `outputs/`. Use `--seed 36` to replay the direction and requested generation seeds, or `--output /path/to/folder` to choose another destination. A failed run exits nonzero and leaves its partial trace for diagnosis.
+
+Supply optional evidence with `--signals path/to/signals.json`. Div can provide observed metrics and an edit note for each reference. Ved can provide relevant audience questions with confidence and a source. See [the synthetic input example](docs/signals.example.json). A music preference filters incoming references by track.
+
+## Official hackathon brief
 
 **36 Labs × fal**
 Ramen Space, Saturday 28 November 2026

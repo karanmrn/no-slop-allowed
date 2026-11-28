@@ -1,0 +1,118 @@
+"""Run Cut36 on a product brief and retain the complete decision trail."""
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import secrets
+import sys
+import time
+from uuid import uuid4
+
+from cut36 import critic, director, editor, provider, signals
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("brief", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("outputs"))
+    parser.add_argument("--signals", type=Path, help="Optional reference and audience evidence JSON")
+    parser.add_argument("--seed", type=int, default=None)
+    args = parser.parse_args()
+    brief = args.brief.read_text().strip()
+    if not brief:
+        parser.error("The brief is empty.")
+    seed = args.seed if args.seed is not None else secrets.randbelow(2**30)
+    folder = args.output / f"{args.brief.stem}-{uuid4().hex[:8]}"
+    folder.mkdir(parents=True)
+    movie = folder / "final.mp4"
+    trace = dict(brief=str(args.brief), seed=seed, started_at=now(), steps=[])
+    trace_path = folder / "traces.json"
+
+    def checkpoint():
+        temp = trace_path.with_suffix(".tmp")
+        temp.write_text(json.dumps(trace, indent=2, default=str, ensure_ascii=False))
+        temp.replace(trace_path)
+
+    def step(name, started, inputs, outputs, model=None, prompt=None, calls=None):
+        trace["steps"].append(dict(id=f"step-{len(trace['steps']) + 1}", name=name,
+                                   model=model, inputs=inputs, prompt=prompt,
+                                   tool_calls=calls or [], outputs=outputs,
+                                   duration_ms=round(1000 * (time.monotonic() - started))))
+        checkpoint()
+
+    checkpoint()
+    try:
+        start = time.monotonic()
+        plan = director.plan(brief, seed)
+        step("Choose creative direction", start, {"brief": brief, "seed": seed}, plan)
+        if args.signals:
+            start = time.monotonic()
+            plan = signals.apply(plan, json.loads(args.signals.read_text()))
+            step("Apply audience and format evidence", start, {"source": str(args.signals)},
+                 plan["signals"])
+        beats = plan["beats"]
+
+        def image(index, prompt, offset=0):
+            suffix = "-alternate" if offset else ""
+            path = folder / f"shot-{index + 1}{suffix}.jpg"
+            shot_seed = (seed + index + offset) % (2**31)
+            started = time.monotonic()
+            for attempt in range(3):
+                try:
+                    receipt = provider.generate(prompt, path, shot_seed)
+                    break
+                except RuntimeError as exc:
+                    if "HTTP 429" not in str(exc) or attempt == 2:
+                        raise
+                    step("Wait for fal capacity", started, {"shot": index + 1},
+                         {"attempt": attempt + 1, "delay_seconds": 2 ** (attempt + 1)})
+                    time.sleep(2 ** (attempt + 1))
+            step("Generate shot", started, {"shot": index + 1}, {"asset": str(path)},
+                 model=receipt["model"], prompt=prompt, calls=[receipt])
+            return path
+
+        images = [image(i, beat["image_prompt"]) for i, beat in enumerate(beats)]
+        start = time.monotonic()
+        observation = critic.assess(images)
+        step("Compare generated frames", start, {"frames": images}, observation)
+        for index in observation["retry_indices"]:
+            prompt = beats[index]["image_prompt"] + (
+                " Reshoot this beat from a different distance and camera angle. "
+                "Separate the subject from the background with directional light."
+            )
+            alternative = image(index, prompt, offset=1000)
+            revised = images.copy()
+            revised[index] = alternative
+            start = time.monotonic()
+            comparison = critic.assess(revised)
+            accepted = not comparison["retry_indices"]
+            if accepted:
+                images = revised
+            step("Choose between edits", start, {"original_problem": observation["reason"]},
+                 {"accepted_alternate": accepted, "inspection": comparison, "selected": images})
+        start = time.monotonic()
+        details = editor.render(plan, images, movie)
+        step("Edit selected sequence", start, {"images": list(map(str, images))}, details)
+        start = time.monotonic()
+        inspection = editor.inspect_video(movie)
+        step("Inspect finished export", start, {"video": str(movie)}, inspection)
+        trace.update(output_video=str(movie), status="complete")
+    except Exception as exc:
+        trace.update(status="failed", error=str(exc))
+        print(f"Run failed: {exc}", file=sys.stderr)
+    finally:
+        trace["finished_at"] = now()
+        checkpoint()
+        print(trace_path)
+    if trace["status"] == "complete":
+        print(movie)
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

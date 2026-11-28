@@ -4,21 +4,22 @@ Fill this in before the submission deadline and submit your fork link through th
 
 ## Team
 
-- **Team name**:
-- **Members**:
+- **Team name**: Cut36
+- **Members**: Karan, Ved and Div
 - **Hidden brief(s) run**:
 
 ## How it works
 
-Short overview of your system and how it turns a brief into a finished video.
+Cut36 selects a treatment from the product evidence and a run seed, generates three original portrait frames with fal and checks for flat or near-identical shots. It can reshoot a weak frame, compare the results and retain the selected sequence. The editor composes captions and sound, encodes an MP4 and samples the final export. Each run records its prompts, tools and creative decisions.
 
 ## How to run
 
-Setup and command to pass in a brief and produce a final video plus `traces.json`.
+Use Python 3.10+, ffmpeg and ffprobe. Set the team fal credential in the environment. The command prints the output paths.
 
 ```bash
-# Example:
-# <your command> briefs/01-ep-133.md
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python run.py briefs/01-ep-133.md
 ```
 
 Required environment variables (names only, no keys):
