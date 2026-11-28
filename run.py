@@ -8,7 +8,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import adaptive, critic, director, discovery, editor, motion, provider, screening, signals, soundtrack
+from cut36 import adaptive, critic, director, discovery, editor, footage, graphics, motion, provider, screening, signals, soundtrack
 
 
 def now():
@@ -20,6 +20,7 @@ def main():
     parser.add_argument("brief", type=Path)
     parser.add_argument("--output", type=Path, default=Path("outputs"))
     parser.add_argument("--signals", type=Path, help="Optional reference and audience evidence JSON")
+    parser.add_argument("--footage", type=Path, help="Edit a local creator recording")
     parser.add_argument("--music-file", type=Path, help="Replace the score with a local audio file")
     parser.add_argument("--music", default="", help="Find references with this credited track")
     parser.add_argument("--format", default="", help="Preferred reference format")
@@ -109,7 +110,22 @@ def main():
                  model=receipt["model"], prompt=prompt, calls=[receipt])
             return path
 
-        images = [image(i, beat["image_prompt"]) for i, beat in enumerate(beats)]
+        motion_clips = {}
+        source_audio = None
+        requested_format = preferences.get("format", "").casefold().strip()
+        graphics_requested = requested_format in {"graphics", "motion graphics", "motion-graphics", "motion"}
+        if args.footage:
+            start = time.monotonic()
+            edit = editor.EDITS.get(plan.get("edit_profile", plan["selected_concept"]), editor.DEFAULT_EDIT)
+            images, motion_clips, receipt = footage.prepare(args.footage, folder, edit_frames=edit.frames)
+            source_audio = receipt["audio"]["path"]
+            step("Cut creator footage", start, {"source": args.footage.name}, receipt)
+        elif graphics_requested:
+            start = time.monotonic()
+            images, motion_clips, receipt = graphics.create(plan, folder)
+            step("Animate a product graphic", start, {"concept": plan["selected_concept"]}, receipt)
+        else:
+            images = [image(i, beat["image_prompt"]) for i, beat in enumerate(beats)]
         start = time.monotonic()
         observation = critic.assess(images)
         step("Compare generated frames", start, {"frames": images}, observation)
@@ -124,7 +140,7 @@ def main():
                  model=screening.MODEL, prompt=calls[-1]["arguments"]["prompt"], calls=calls)
             return verdict
 
-        verdict = screen(images)
+        verdict = None if args.footage else screen(images)
         retry = observation["retry_indices"]
         correction = "Change the camera distance and separate the subject from the background."
         if verdict and min(verdict["scores"]) <= 2:
@@ -132,7 +148,7 @@ def main():
             if not retry or retry == [weakest]:
                 retry = [weakest]
                 correction = verdict["correction"]
-        for index in retry:
+        for index in ([] if motion_clips else retry):
             prompt = beats[index]["image_prompt"] + " Reshoot direction: " + correction
             alternative = image(index, prompt, offset=1000)
             revised = images.copy()
@@ -150,8 +166,7 @@ def main():
             step("Choose between edits", start, {"original_problem": observation["reason"]},
                  {"accepted_alternate": accepted, "inspection": comparison, "selected": images})
         start = time.monotonic()
-        motion_clips = {}
-        if not args.still:
+        if not motion_clips and not args.still:
             hero = folder / "opening-motion.mp4"
             prompt = ("Animate the physical action in this opening shot. Keep the same subject, "
                       "setting and composition. One continuous movement. " + beats[0]["image_prompt"])
@@ -168,9 +183,11 @@ def main():
         details = editor.render(plan, images, movie, motion_clips=motion_clips)
         step("Edit selected sequence", start, {"images": list(map(str, images))}, details)
         start = time.monotonic()
-        if args.music_file:
-            receipt = soundtrack.replace(movie, args.music_file)
-            step("Apply supplied soundtrack", start, {"source": args.music_file.name}, receipt)
+        audio_file = args.music_file or (Path(source_audio) if source_audio else None)
+        if audio_file:
+            receipt = soundtrack.replace(movie, audio_file)
+            step("Apply supplied soundtrack" if args.music_file else "Restore edited source audio",
+                 start, {"source": audio_file.name}, receipt)
             start = time.monotonic()
         inspection = editor.inspect_video(movie)
         step("Inspect finished export", start, {"video": str(movie)}, inspection)
