@@ -1,5 +1,5 @@
 Cut36 for Windows includes the Python Software Foundation embedded CPython 3.12.10 distribution
-(license in runtime/LICENSE.txt), Pillow 11.3.0 (wheel license in runtime/site), and
+(license in runtime/LICENSE.txt), Pillow 11.3.0 and pypdf 7.2.0 (wheel licenses in runtime/site), and
 Gyan's FFmpeg and FFprobe 8.0.1 essentials build (license in media/LICENSE).
 
 FFmpeg distribution and build information:

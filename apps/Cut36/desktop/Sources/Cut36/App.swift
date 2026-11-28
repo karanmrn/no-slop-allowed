@@ -6,10 +6,11 @@ import AppKit
 struct Cut36App: App {
     @StateObject private var studio = Studio()
     @StateObject private var service = FilmService()
+    @AppStorage("studio.theme") private var theme = "system"
     var body: some Scene {
         WindowGroup("Cut36") {
             FilmHome(studio: studio, service: service)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
                 .frame(minWidth: 800, minHeight: 540)
                 .onAppear { NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true) }
         }.defaultSize(width: 1100, height: 720)
@@ -104,6 +105,7 @@ final class Composer: ObservableObject {
 
 struct Workspace: View {
     @ObservedObject var studio: Studio
+    @Environment(\.colorScheme) private var scheme
     @StateObject private var composer = Composer()
     private var desk: Desk { composer.desk }
     @FocusState private var editingBrief: Bool
@@ -251,7 +253,7 @@ struct Workspace: View {
                             TextField("Write the words you want on screen…", text: $composer.brief, axis: .vertical)
                                 .focused($editingBrief)
                                 .lineLimit(3...8).textFieldStyle(.plain).font(.title3).padding(16)
-                                .background(.white, in: RoundedRectangle(cornerRadius: 4))
+                                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 4))
                             Text("Poster copy · \(composer.brief.utf16.count)/220").font(.caption.monospacedDigit()).foregroundStyle(composer.brief.utf16.count > 220 ? signal : .secondary)
                             if let original, original.usesPinnedReference {
                                 Toggle("Keep pinned Reel · \(original.reference.title)", isOn: $composer.keepPin)
@@ -318,7 +320,7 @@ struct Workspace: View {
                     }
                 }
             }.frame(maxWidth: .infinity,maxHeight: .infinity,alignment: .topLeading)
-            .background(paper)
+            .background(scheme == .dark ? Color(nsColor: .windowBackgroundColor) : paper)
         }.tint(signal)
         .onAppear {
             if composer.hasDraft { studio.currentID = nil; composer.desk = .director }

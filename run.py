@@ -30,7 +30,7 @@ def main():
     parser.add_argument("--direction", choices=["adaptive", "catalogue"], default="adaptive")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
-    brief = args.brief.read_text().strip()
+    brief = args.brief.read_text(encoding="utf-8-sig").strip()
     if not brief:
         parser.error("The brief is empty.")
     seed = args.seed if args.seed is not None else secrets.randbelow(2**30)

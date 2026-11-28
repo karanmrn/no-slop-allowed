@@ -3,113 +3,102 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Cut36 · Screening room</title>
+    <title>Cut36 · Studio</title>
+    <script src="/settings.js"></script>
     <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/conversation.css" />
     <script src="/studio.js" defer></script>
+    <script src="/chat.js" defer></script>
+    <script src="/profile.js" defer></script>
+    <script src="/connectors.js" defer></script>
   </head>
   <body>
-    <div id="desk">
+    <div id="desk" class="composing inspector-off">
       <aside id="library" aria-label="Cuts">
-        <div class="brand"><i aria-hidden="true"></i>Cut36</div>
-        <div class="shortcuts">
-          <button id="new" type="button" aria-label="New cut" title="New cut">
-            ＋ <span>New cut</span></button
-          ><button
-            id="sample-shortcut"
-            type="button"
-            title="Play studio example"
-            aria-label="Play studio example"
-          >
-            Play sample</button
-          ><button
-            id="export-shortcut"
-            type="button"
-            title="Open export inspector"
-            aria-label="Open export inspector"
-          >
-            Export
-          </button>
+        <div class="rail-head">
+          <span class="brand" aria-label="Cut36"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="4"/><path d="M3 10h18M8 4l-3 6m9-6-3 6m9-6-3 6"/></svg></span>
+          <button type="button" id="close-library" class="icon-button" aria-label="Close sidebar" title="Close sidebar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
         </div>
-        <h2>Your cuts</h2>
+        <nav class="shortcuts" aria-label="Studio navigation">
+          <button id="new" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M10 14l1-4 7-7 3 3-7 7-4 1Z"/></svg> New chat</button>
+          <button id="search-chats" type="button" aria-expanded="false" aria-controls="chat-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg> Search chats</button>
+          <button id="library-connectors" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M15 6h2a1 1 0 0 1 1 1v3M6 14v3a1 1 0 0 0 1 1h3"/></svg> Connectors</button>
+          <button hidden id="export-shortcut" type="button" aria-label="Open export inspector"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M6 11H4v9h16v-9h-2"/></svg> Export video</button>
+        </nav>
+        <input id="chat-search" type="search" aria-label="Filter chats" placeholder="Search your chats" hidden>
+        <h2>Chats</h2>
         <div id="history"></div>
-        <button type="button" id="close-library">Close cuts</button>
-        <span class="local">Local workspace</span>
+        <p id="no-chats" hidden>No matching chats</p>
+        <button id="settings-trigger" type="button" aria-haspopup="dialog" aria-label="Settings">
+          <span class="avatar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3"/><path d="M5 20c.5-7 13.5-7 14 0"/></svg></span>
+          <span data-profile-summary>Settings</span>
+        </button>
       </aside>
       <main>
         <header>
-          <button
-            id="show-cuts"
-            type="button"
-            aria-controls="library"
-            aria-expanded="false"
-          >
-            Cuts</button
-          ><span id="kind">Example cut</span>
-          <h1 id="cut-title">One continuous pour</h1>
-          <button
-            id="show-inspector"
-            type="button"
-            aria-controls="inspector"
-            aria-expanded="false"
-          >
-            Inspector
-          </button>
+          <button id="show-cuts" class="icon-button" type="button" aria-label="Open sidebar" title="Open sidebar" aria-controls="library" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+          <span class="workspace-name">Cut36</span>
+          <span id="kind" class="sr-only">Workspace</span><h1 id="cut-title">New cut</h1>
+          <span class="local">Local workspace</span>
+          <button hidden id="show-inspector" type="button" aria-controls="inspector" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M6 11H4v9h16v-9h-2"/></svg> Share</button>
         </header>
         <div class="scroll-pane" id="screen">
           <div class="flow">
-            <section id="result">
-              <h2 id="result-label">Finished cut</h2>
-              <div id="opening-picker" hidden>
-                <div id="opening-options" role="group" aria-label="Choose the opening for playback and export"></div>
-                <p id="opening-status" role="status"></p>
-              </div>
-              <div class="artifact">
-                <div class="projection">
+            <section id="workspace-brief" class="brief-message" aria-label="Creative brief">
+              <h2 id="brief-heading">What would you like to create?</h2>
+              <p id="brief-copy"></p>
+            </section>
+            <section id="thread" hidden aria-label="Video conversation"></section>
+            <template id="chat-turn">
+              <article class="chat-turn">
+                <p class="user-message"><span class="sr-only">You said </span><span class="turn-text"></span></p>
+                <div class="archived-reply">
+                  <h2>Cut36</h2>
+                  <p class="turn-status" role="status"></p>
+                  <video class="archived-film" controls playsinline preload="metadata" hidden></video>
+                  <div class="result-actions" hidden>
+                    <a download="Cut36.mp4">Download video</a>
+                  </div>
+                </div>
+              </article>
+            </template>
+            <section class="cut-reply" aria-labelledby="reply-heading">
+              <h2 id="reply-heading">Cut36</h2>
+              <div id="result" hidden>
+                <h3 id="film-name"></h3>
                 <video
                   id="film"
                   controls
                   playsinline
                   preload="metadata"
-                  poster="/preview.jpg"
-                  src="/preview.mp4"
-                  aria-label="Example film"
+                  aria-label="Generated film"
                 ></video>
+                <div id="opening-picker" hidden>
+                  <h3 id="result-label">Finished cut</h3>
+                  <div id="opening-options" role="group" aria-label="Choose the opening for playback and export"></div>
+                  <p id="opening-status" role="status"></p>
                 </div>
-                <div class="shotlist">
-                  <h3 id="film-name"></h3>
+                <p id="opening-reason" hidden></p>
+                <div class="result-actions">
+                  <button id="play" type="button">Play cut</button>
+                  <button id="expand" type="button">Full screen</button>
+                  <button id="replay-opening" type="button" hidden>Replay opening</button>
+                  <a id="trace" download="decision-trace.json">Download trace</a>
+                </div>
+                <details id="storyboard">
+                  <summary>Storyboard</summary>
                   <span id="format-summary">Portrait film</span>
-                  <p id="opening-reason" hidden></p>
-                  <h3 class="sequence-heading">Shot sequence</h3>
+                  <h4 class="sequence-heading">Shot sequence</h4>
                   <ol id="shots"></ol>
-                  <div class="play-controls">
-                    <button id="replay-opening" type="button" hidden>Replay opening</button>
-                    <button id="play" type="button">Play cut</button
-                    ><button id="expand" type="button">Full screen</button>
-                  </div>
-                  <a
-                    id="trace"
-                    href="/preview.json"
-                    download="decision-trace.json"
-                    >Download trace ↓</a
-                  >
-                </div>
+                </details>
               </div>
-            </section>
-            <section aria-label="Creative brief">
-              <h2 id="brief-heading">Brief</h2>
-              <p id="brief-copy"></p>
-              <button id="sample-strip" type="button" hidden>
-                <img src="/sample-strip.jpg" alt="" width="726" height="270" />
-                <span>Play sample film <b>One continuous pour ↗</b></span>
-              </button>
-            </section>
-            <section id="decisions">
-              <h2>Director</h2>
-              <p id="direction"></p>
-              <details id="timeline">
-                <summary>Run activity</summary>
-                <ol id="events"></ol>
-              </details>
+              <div id="decisions" hidden>
+                <p id="direction"></p>
+                <details id="timeline">
+                  <summary>Run activity</summary>
+                  <ol id="events"></ol>
+                </details>
+              </div>
             </section>
           </div>
         </div>
@@ -119,14 +108,18 @@
             ><textarea
               id="brief"
               maxlength="4000"
-              rows="2"
-              required
-              placeholder="What are you promoting, and who should watch?"
+              rows="1"
+              placeholder="Message Cut36…"
             ></textarea>
+            <ul id="document-list" aria-label="Attached documents" hidden></ul>
             <div class="dock-tools">
+              <button type="button" id="attach-documents" aria-label="Attach documents" title="Attach PDF, Word or text files"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              <input id="documents" type="file" multiple accept=".pdf,.docx,.txt,.md,.markdown" hidden>
+
               <details class="options">
-                <summary>Creative controls</summary>
+                <summary title="Creative controls" aria-label="Creative controls"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Tools</span></summary>
                 <div class="inputs">
+                  <button type="button" id="open-connectors">Import from a connector</button>
                   <label for="format">Reference format</label
                   ><input
                     id="format"
@@ -158,8 +151,7 @@
                   />
                 </div>
               </details>
-              <button id="try" type="button">Try a brief</button
-              ><button class="primary" type="submit">Make the cut ↑</button>
+              <button class="primary" type="submit" aria-label="Make the cut" title="Make the cut"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
             </div>
           </div>
           <p id="status" role="status"></p>
@@ -204,8 +196,8 @@
             <div class="actions">
               <a
                 id="download"
-                href="/preview.mp4"
-                download="Cut36-Minor-Figures.mp4"
+
+                download="Cut36.mp4"
                 >Download MP4 ↓</a
               >
               <button type="button" id="share" hidden>Share video…</button>
@@ -237,5 +229,28 @@
         </p>
       </aside>
     </div>
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <div class="settings-heading">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" id="settings-close" aria-label="Close settings">×</button>
+      </div>
+      <nav class="settings-nav" aria-label="Settings sections">
+        <button type="button" data-section="appearance" aria-pressed="true">Appearance</button>
+        <button type="button" data-section="profile" aria-pressed="false">Profile</button>
+        <button type="button" data-section="connector" aria-pressed="false">Connectors</button>
+      </nav>
+      <div class="settings-content">
+        <section id="appearance-settings">
+          <label for="theme-choice">Theme</label>
+          <select id="theme-choice">
+            <option value="system">Match device</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </section>
+        <section id="profile-settings" hidden></section>
+        <section id="connector-settings" hidden></section>
+      </div>
+    </dialog>
   </body>
 </html>

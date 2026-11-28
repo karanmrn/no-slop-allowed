@@ -7,20 +7,8 @@ const film = $("#film");
 const caption = $("#caption");
 const xDraft = $("#x-draft");
 const nativeShare = $("#share");
-const exampleBrief =
-  "I open our East London café at seven tomorrow. Make an Instagram Reel that gets people to come in for their first Minor Figures oat flat white.";
-const example = {
-  id: "example",
-  title: "One continuous pour",
-  kind: "Studio example",
-  movie: "/preview.mp4",
-  download: "/preview.mp4",
-  trace: "/preview.json",
-  filename: "Minor Figures.mp4",
-  note: "Minor Figures · 12-second film",
-  caption:
-    "Start with a circle. Draw with oat. Leave a signature. Minor Figures.",
-};
+const chatPage = location.pathname === "/chat";
+const draftKey = chatPage ? "cut36.chat.draft" : "cut36.draft";
 let selected;
 let shareFile;
 let selection = 0;
@@ -30,6 +18,7 @@ let savingOpening = null;
 let deferredPlayback = null;
 
 function rememberWorkspace(id) {
+  if (chatPage) return;
   try {
     localStorage.setItem("cut36.last-workspace", id);
   } catch {
@@ -84,7 +73,7 @@ function setDrawer(id, trigger) {
     if (active && panel.id === id) {
       panel.setAttribute("role", "dialog");
       panel.setAttribute("aria-modal", "true");
-      panel.querySelector("button").focus();
+      (id === "library" ? panel.querySelector("#new:not(:disabled), #search-chats") : $("#close")).focus();
     } else {
       panel.removeAttribute("role");
       panel.removeAttribute("aria-modal");
@@ -97,14 +86,44 @@ function inspector(open, trigger = $("#show-inspector")) {
   setDrawer(compact.matches && open ? "inspector" : null, open ? trigger : null);
   if (!compact.matches && open && document.activeElement === trigger) $("#close").focus();
 }
-inspector(!compact.matches);
-compact.addEventListener("change", () => inspector(!compact.matches));
+inspector(false);
+compact.addEventListener("change", () => inspector(false));
 $("#export-shortcut").onclick = event => inspector(true, compact.matches ? $("#show-inspector") : event.currentTarget);
 $("#show-inspector").onclick = () => inspector(true);
 $("#close").onclick = () => { inspector(false); $("#show-inspector").focus(); };
-$("#show-cuts").onclick = event => setDrawer("library", event.currentTarget);
-$("#close-library").onclick = $("#shade").onclick = () => setDrawer(null, null);
+function setRail(closed) {
+  desk.classList.toggle("rail-closed", closed);
+  $("#show-cuts").setAttribute("aria-expanded", String(!closed && !compact.matches));
+  try { localStorage.setItem("cut36.sidebar-closed", String(closed)); } catch {}
+}
+try { setRail(localStorage.getItem("cut36.sidebar-closed") === "true"); } catch {}
+$("#show-cuts").onclick = event => {
+  if (compact.matches) setDrawer("library", event.currentTarget);
+  else { setRail(false); $("#close-library").focus(); }
+};
+$("#close-library").onclick = () => {
+  if (compact.matches) setDrawer(null, null);
+  else { setRail(true); $("#show-cuts").focus(); }
+};
+$("#shade").onclick = () => setDrawer(null, null);
+const search = $("#chat-search");
+function filterChats() {
+  const query = search.value.trim().toLocaleLowerCase();
+  const chats = Array.from($("#history").children);
+  for (const chat of chats) chat.hidden = !chat.textContent.toLocaleLowerCase().includes(query);
+  $("#no-chats").hidden = !query || chats.some(chat => !chat.hidden);
+}
+$("#search-chats").onclick = () => {
+  search.hidden = !search.hidden;
+  $("#search-chats").setAttribute("aria-expanded", String(!search.hidden));
+  if (search.hidden) { search.value = ""; filterChats(); }
+  else search.focus();
+};
+search.oninput = filterChats;
+$("#library-connectors").onclick = () => $("#open-connectors").click();
+
 document.addEventListener("keydown", event => {
+  if ($("#settings-dialog").open) return;
   if (event.key === "Escape" && drawer) { setDrawer(null, null); return; }
   if (!drawer || event.key !== "Tab") return;
   const items = [...document.getElementById(drawer).querySelectorAll("button,a[href],textarea,summary")].filter(el => el.offsetWidth && !el.disabled);
@@ -145,8 +164,9 @@ function renderTrace(trace, fallback) {
 }
 function showResult(active) {
   desk.classList.toggle("composing", !active);
-  $("#brief-heading").textContent = "Brief";
-  $("#sample-strip").hidden = true;
+  $("#export-shortcut").hidden = !active;
+  $("#show-inspector").hidden = !active;
+  if (!active) inspector(false);
   $("#decisions").hidden = !active;
   $("#result").hidden = !active;
   $("#inspect-content").hidden = !active;
@@ -155,9 +175,15 @@ function showResult(active) {
   $("#show-cuts").setAttribute("aria-expanded", "false");
 }
 function saveDraft() {
-  try { sessionStorage.setItem("cut36.draft", brief.value); } catch {}
+  try { sessionStorage.setItem(draftKey, brief.value); } catch {}
 }
-brief.addEventListener("input", saveDraft);
+function resizeBrief() {
+  brief.style.height = "auto";
+  brief.style.height = brief.scrollHeight + "px";
+}
+brief.addEventListener("input", () => { saveDraft(); resizeBrief(); });
+form.addEventListener("reset", () => queueMicrotask(resizeBrief));
+window.addEventListener("resize", resizeBrief);
 let submittedText = null;
 function newCut() {
   ++selection;
@@ -168,10 +194,8 @@ function newCut() {
   showResult(false);
   $("#kind").textContent = "Workspace";
   $("#cut-title").textContent = "New cut";
-  $("#brief-heading").textContent = "Make your next cut";
-  $("#sample-strip").hidden = false;
-  $("#brief-copy").textContent =
-    "Describe what you want to promote and who should watch it.";
+  $("#brief-copy").textContent = "";
+  $(".options").open = false;
   document
     .querySelectorAll(".history-item")
     .forEach((item) => item.removeAttribute("aria-current"));
@@ -344,6 +368,10 @@ async function select(cut, autoplay = false, resumeTime = null, external = false
   const version = ++selection;
   displayVersion = version;
   deferredPlayback = null;
+  if (selected?.id !== cut.id) {
+    $("#storyboard").open = false;
+    $("#timeline").open = false;
+  }
   selected = cut;
   rememberWorkspace(cut.id);
   const opening = cut.cuts?.find((variant) => variant.id === cut.selected);
@@ -371,7 +399,6 @@ async function select(cut, autoplay = false, resumeTime = null, external = false
   function loadMovie(time, play) {
     deferredPlayback = null;
     film.pause();
-    film.poster = cut.id === "example" ? "/preview.jpg" : "";
     if (time !== null) {
       film.addEventListener("loadedmetadata", () => {
         if (version !== selection) return;
@@ -451,17 +478,7 @@ nativeShare.addEventListener("click", async () => {
         "Your share destination could not accept the file. Download the MP4 to share it.";
   }
 });
-$("#try").addEventListener("click", () => {
-  if (brief.value.trim() && brief.value !== exampleBrief) {
-    brief.focus();
-    status.textContent = "Clear your current brief to try the café example.";
-    return;
-  }
-  brief.value = exampleBrief;
-  saveDraft();
-  brief.focus();
-});
-async function openSaved(item, autoplay, finishedJob) {
+async function openSaved(item, autoplay, finishedJob, onSelected) {
   const requestVersion = ++selection;
   const base = "/api/jobs/" + item.id;
   const [trace, job] = await Promise.all([
@@ -472,16 +489,18 @@ async function openSaved(item, autoplay, finishedJob) {
   const data = trace.steps
     ?.map((step) => step.outputs)
     .find((step) => step?.selected_concept);
+  const sourceBrief = trace.steps?.find(step => step.inputs?.brief)?.inputs.brief;
+  const savedTitle = item.title || sourceBrief?.split("\n")[0]?.slice(0, 90) || "Document brief";
   const descriptions = data?.beats?.map((beat) => beat.copy).filter(Boolean);
-  await select(
+  const playback = select(
     {
       ...job,
       id: item.id,
       record: trace,
-      brief: item.title,
-      title: data?.selected_concept || item.title,
-      note: data?.rationale || item.title,
-      caption: descriptions?.join(" ") || item.title,
+      brief: sourceBrief || savedTitle,
+      title: data?.selected_concept || savedTitle,
+      note: data?.rationale || savedTitle,
+      caption: descriptions?.join(" ") || savedTitle,
       movie: base + "/film",
       download: base + "/download",
       filename: "Cut36-" + item.id.slice(0, 8) + ".mp4",
@@ -490,12 +509,17 @@ async function openSaved(item, autoplay, finishedJob) {
     },
     autoplay,
   );
+  onSelected?.();
+  await playback;
 }
-async function library() {
+async function library(openItem = async item => {
+  await openSaved(item, false);
+  $("#screen").scrollTop = 0;
+}) {
   const items = await request("/api/library");
   const list = $("#history");
   list.replaceChildren();
-  for (const item of [...items, example]) {
+  for (const item of items) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "history-item";
@@ -504,32 +528,30 @@ async function library() {
     const title = document.createElement("span");
     title.textContent = item.title;
     const meta = document.createElement("small");
-    meta.textContent =
-      item.id === "example"
-        ? "Example film"
-        : new Date(item.updated * 1000).toLocaleDateString();
-    button.append(title, meta);
+    meta.textContent = new Date(item.updated * 1000).toLocaleDateString();
+    button.append(title);
+    button.title = item.title + " · " + meta.textContent;
     button.addEventListener("click", async () => {
       try {
-        if (item.id === "example") await showExample();
-        else await openSaved(item, false);
-        $("#result").scrollIntoView({ block: "start" });
+        await openItem(item);
       } catch (error) {
         status.textContent = error.message;
       }
     });
     list.append(button);
   }
+  filterChats();
   return items;
 }
-function submission() {
-  const data = {
-    brief: brief.value,
+function creativeSettings() {
+  return {
     format: document.querySelector("#format").value,
     music: document.querySelector("#music").value,
     animate: document.querySelector("#animate").checked,
-    sizes: {},
   };
+}
+function submission(text = brief.value, settings = creativeSettings()) {
+  const data = { brief: text, ...settings, sizes: {} };
   const files = [];
   for (const [id, limit] of [
     ["audio", 12 * 1024 ** 2],
@@ -543,6 +565,14 @@ function submission() {
     data.sizes[id] = file.size;
     files.push(file);
   }
+  const documents = Array.from($("#documents")?.files || []);
+  if (documents.length > 4) throw new Error("Attach up to four brief documents.");
+  data.documents = documents.map(file => {
+    if (!file.size || file.size > 4 * 1024 ** 2)
+      throw new Error(file.name + " must contain data and be at most 4 MiB.");
+    files.push(file);
+    return { name: file.name, size: file.size };
+  });
   const metadata = new Blob([JSON.stringify(data)]);
   return {
     method: "POST",
@@ -553,9 +583,23 @@ function submission() {
     body: new Blob([metadata, ...files]),
   };
 }
+brief.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    if (!submit.disabled) form.requestSubmit();
+  }
+});
 form.addEventListener("submit", event => {
+  if (chatPage) return;
   event.preventDefault();
-  if (!submit.disabled) renderBrief(brief.value);
+  if (submit.disabled) return;
+  if (!brief.value.trim() && !$("#documents").files.length) {
+    status.textContent = "Describe your video or attach a brief document.";
+    brief.focus();
+    return;
+  }
+  $(".options").open = false;
+  renderBrief(brief.value);
 });
 async function renderBrief(submittedBrief, existingUrl = null, background = false) {
   submittedText = submittedBrief;
@@ -568,15 +612,22 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
     status.textContent = "Sending brief…";
     showResult(false);
     film.pause();
-    $("#brief-copy").textContent = brief.value;
+    $("#brief-copy").textContent = submittedBrief.trim() || "Use the attached brief.";
+    $("#decisions").hidden = false;
+    $("#timeline").hidden = true;
+    $("#direction").textContent = "Getting your brief ready…";
     desk.classList.remove("composing");
+    $("#screen").scrollTop = 0;
     $("#kind").textContent = "Working";
     $("#cut-title").textContent = "New cut";
   }
   try {
     const jobUrl = existingUrl || (await request("/api/jobs", submission())).status;
     try { sessionStorage.setItem("cut36.pending", JSON.stringify({ jobUrl, submittedBrief })); } catch {}
-    if (watching()) status.textContent = "Choosing a creative direction…";
+    if (watching()) {
+      $("#direction").textContent = "Choosing a creative direction…";
+      status.textContent = "Choosing a creative direction…";
+    }
     let job = { state: "running" };
     let delay = 850;
     do {
@@ -602,9 +653,10 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
     if (!watching()) {
       await library();
       if (!background && version === selection) {
+        desk.classList.add("composing");
         $("#kind").textContent = "Workspace";
         $("#cut-title").textContent = "New cut";
-        $("#brief-copy").textContent = brief.value;
+        $("#brief-copy").textContent = "";
         $("#decisions").hidden = true;
       }
       status.textContent = "Your previous film is ready in Cuts.";
@@ -616,28 +668,23 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
       true,
       job,
     );
-    if (selected?.id === finishedId) status.textContent = "Your film is ready to play and share.";
+    if (selected?.id === finishedId) {
+      status.textContent = "Your film is ready to play and share.";
+      if (brief.value === submittedBrief) { form.reset(); saveDraft(); }
+    }
     await library();
-    if (selected?.id === finishedId) $("#result").scrollIntoView({ block: "start" });
+    if (selected?.id === finishedId) $("#screen").scrollTop = 0;
   } catch (error) {
-    if (!background && version === selection) $("#kind").textContent = "Render failed";
+    if (!background && version === selection) {
+      $("#kind").textContent = "Render failed";
+      $("#direction").textContent = error.message;
+    }
     status.textContent = error.message;
   } finally {
     try { sessionStorage.removeItem("cut36.pending"); } catch {}
     submit.disabled = false;
   }
 }
-async function showExample(play = false) {
-  const version = ++selection;
-  if (!example.record) example.record = await request("/preview.json");
-  if (selection !== version) return;
-  example.note = example.record.steps[0].outputs.rationale;
-  await select(example, play);
-}
-$("#sample-strip").onclick = $("#sample-shortcut").onclick = () =>
-  showExample(true).catch((error) => {
-    status.textContent = error.message;
-  });
 async function restoreWorkspace() {
   let previous;
   try {
@@ -651,8 +698,8 @@ async function restoreWorkspace() {
   let pending;
   try { pending = JSON.parse(sessionStorage.getItem("cut36.pending")); } catch {}
   let restoredDraft = null;
-  try { restoredDraft = sessionStorage.getItem("cut36.draft"); } catch {}
-  if (restoredDraft !== null) brief.value = restoredDraft;
+  try { restoredDraft = sessionStorage.getItem(draftKey); } catch {}
+  if (restoredDraft !== null) { brief.value = restoredDraft; resizeBrief(); }
   const hasPending = typeof pending?.submittedBrief === "string" && /^\/api\/jobs\/[a-f0-9]{32}$/.test(pending.jobUrl);
   if (hasPending && previous === "rendering") {
     brief.value = restoredDraft ?? pending.submittedBrief;
@@ -660,11 +707,10 @@ async function restoreWorkspace() {
   }
   const item = items.find((job) => job.id === previous);
   if (item) await openSaved(item, false);
-  else if (previous === "new") newCut();
-  else await showExample();
+  else newCut();
   if (hasPending) await renderBrief(pending.submittedBrief, pending.jobUrl, true);
 }
-restoreWorkspace().catch((error) => {
+if (!chatPage) restoreWorkspace().catch((error) => {
   status.textContent = error.message;
 });
 
