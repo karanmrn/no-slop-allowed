@@ -1,0 +1,34 @@
+name: Studio integration
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  creator-journey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install studio and test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          python -m pip install -r requirements.txt playwright uv
+          npm ci --prefix apps/Cut36 --ignore-scripts --no-audit --no-fund
+      - name: Test the director, renderer and studio API
+        run: python -m unittest discover -s tests -v
+      - name: Test Claude and ChatGPT protocol transports
+        working-directory: plugins/cut36
+        run: uv run --locked python -m unittest discover -s tests -v
+      - name: Exercise the creator journey in Chrome
+        run: python scripts/check_studio_browser.py
+        env:
+          CUT36_CHROME: /usr/bin/google-chrome

@@ -17,3 +17,9 @@ The evidence upload accepts Div’s `cut36.signal/v1` export or the existing [fl
 The screening room runs one brief at a time and gives each cut up to ten minutes. The pipeline logs to the terminal. Job links work while the server is running, and the brief, MP4, and decision trace stay under `outputs/.studio/` after it stops. Run the HTTP and subprocess smoke tests with `python -m unittest discover -s tests -p test_studio.py`.
 
 When Div's Node studio is installed at `apps/Cut36`, the source runner calls its discovery engine automatically before directing each brief. To connect a desktop installation to that checkout, launch it with `CUT36_SCOUT_ROOT` set to the absolute path of the Node studio and Node on its PATH. Set `CUT36_SCOUT_LIVE=1` to request live retrieval through its configured connectors. The bundled catalogue supplies offline references when the engine is absent, unavailable or exceeds its 35-second budget. Uploading a signals file uses that evidence directly.
+
+## Check a teammate integration
+
+From the repository root, run `python -m unittest discover -s tests -v` in the studio environment. This covers discovery handoffs, failed alternate renders, creator footage, and saved export recovery. For MCP, run `uv run --locked --directory plugins/cut36 python -m unittest discover -s tests -v`.
+
+For the browser journey, install Playwright into the studio Python environment. Set `CUT36_CHROME` to the executable path of Chrome, or run `python -m playwright install chromium`, then run `python scripts/check_studio_browser.py`. The script uses a temporary film library and offline rendering. The **Studio integration** workflow runs these checks on pull requests and pushes to main.
