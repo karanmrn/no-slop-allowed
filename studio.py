@@ -272,6 +272,10 @@ class StudioHandler(BaseHTTPRequestHandler):
         if not self.local_host():
             self.send_json(403, {"error": "Open the local screening room."})
             return
+        if self.path == "/api/session":
+            mode = "fal connected" if os.environ.get("FAL_KEY", "").strip() else "Local motion graphics"
+            self.send_json(200, {"mode": mode})
+            return
         if self.path == "/api/library":
             self.send_json(200, self.server.history())
             return

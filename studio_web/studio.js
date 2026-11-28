@@ -368,3 +368,7 @@ showExample().catch((error) => {
 library().catch((error) => {
   status.textContent = error.message;
 });
+
+request("/api/session")
+  .then(session => { $(".local").textContent = session.mode; })
+  .catch(() => {});
