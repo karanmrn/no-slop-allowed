@@ -7,20 +7,6 @@ const film = $("#film");
 const caption = $("#caption");
 const xDraft = $("#x-draft");
 const nativeShare = $("#share");
-const exampleBrief =
-  "I open our East London café at seven tomorrow. Make an Instagram Reel that gets people to come in for their first Minor Figures oat flat white.";
-const example = {
-  id: "example",
-  title: "One continuous pour",
-  kind: "Studio example",
-  movie: "/preview.mp4",
-  download: "/preview.mp4",
-  trace: "/preview.json",
-  filename: "Minor Figures.mp4",
-  note: "Minor Figures · 12-second film",
-  caption:
-    "Start with a circle. Draw with oat. Leave a signature. Minor Figures.",
-};
 let selected;
 let shareFile;
 let selection = 0;
@@ -97,8 +83,8 @@ function inspector(open, trigger = $("#show-inspector")) {
   setDrawer(compact.matches && open ? "inspector" : null, open ? trigger : null);
   if (!compact.matches && open && document.activeElement === trigger) $("#close").focus();
 }
-inspector(!compact.matches);
-compact.addEventListener("change", () => inspector(!compact.matches));
+inspector(false);
+compact.addEventListener("change", () => inspector(false));
 $("#export-shortcut").onclick = event => inspector(true, compact.matches ? $("#show-inspector") : event.currentTarget);
 $("#show-inspector").onclick = () => inspector(true);
 $("#close").onclick = () => { inspector(false); $("#show-inspector").focus(); };
@@ -146,7 +132,9 @@ function renderTrace(trace, fallback) {
 function showResult(active) {
   desk.classList.toggle("composing", !active);
   $("#brief-heading").textContent = "Brief";
-  $("#sample-strip").hidden = true;
+  $("#export-shortcut").hidden = !active;
+  $("#show-inspector").hidden = !active;
+  if (!active) inspector(false);
   $("#decisions").hidden = !active;
   $("#result").hidden = !active;
   $("#inspect-content").hidden = !active;
@@ -168,10 +156,9 @@ function newCut() {
   showResult(false);
   $("#kind").textContent = "Workspace";
   $("#cut-title").textContent = "New cut";
-  $("#brief-heading").textContent = "Make your next cut";
-  $("#sample-strip").hidden = false;
-  $("#brief-copy").textContent =
-    "Describe what you want to promote and who should watch it.";
+  $("#brief-heading").textContent = "What are we making?";
+  $("#brief-copy").textContent = "";
+  $(".options").open = false;
   document
     .querySelectorAll(".history-item")
     .forEach((item) => item.removeAttribute("aria-current"));
@@ -371,7 +358,6 @@ async function select(cut, autoplay = false, resumeTime = null, external = false
   function loadMovie(time, play) {
     deferredPlayback = null;
     film.pause();
-    film.poster = cut.id === "example" ? "/preview.jpg" : "";
     if (time !== null) {
       film.addEventListener("loadedmetadata", () => {
         if (version !== selection) return;
@@ -451,16 +437,6 @@ nativeShare.addEventListener("click", async () => {
         "Your share destination could not accept the file. Download the MP4 to share it.";
   }
 });
-$("#try").addEventListener("click", () => {
-  if (brief.value.trim() && brief.value !== exampleBrief) {
-    brief.focus();
-    status.textContent = "Clear your current brief to try the café example.";
-    return;
-  }
-  brief.value = exampleBrief;
-  saveDraft();
-  brief.focus();
-});
 async function openSaved(item, autoplay, finishedJob) {
   const requestVersion = ++selection;
   const base = "/api/jobs/" + item.id;
@@ -495,7 +471,7 @@ async function library() {
   const items = await request("/api/library");
   const list = $("#history");
   list.replaceChildren();
-  for (const item of [...items, example]) {
+  for (const item of items) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "history-item";
@@ -504,15 +480,11 @@ async function library() {
     const title = document.createElement("span");
     title.textContent = item.title;
     const meta = document.createElement("small");
-    meta.textContent =
-      item.id === "example"
-        ? "Example film"
-        : new Date(item.updated * 1000).toLocaleDateString();
+    meta.textContent = new Date(item.updated * 1000).toLocaleDateString();
     button.append(title, meta);
     button.addEventListener("click", async () => {
       try {
-        if (item.id === "example") await showExample();
-        else await openSaved(item, false);
+        await openSaved(item, false);
         $("#result").scrollIntoView({ block: "start" });
       } catch (error) {
         status.textContent = error.message;
@@ -553,9 +525,18 @@ function submission() {
     body: new Blob([metadata, ...files]),
   };
 }
+brief.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    if (brief.value.trim() && !submit.disabled) form.requestSubmit();
+  }
+});
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (!submit.disabled) renderBrief(brief.value);
+  if (!submit.disabled && brief.value.trim()) {
+    $(".options").open = false;
+    renderBrief(brief.value);
+  }
 });
 async function renderBrief(submittedBrief, existingUrl = null, background = false) {
   submittedText = submittedBrief;
@@ -627,17 +608,6 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
     submit.disabled = false;
   }
 }
-async function showExample(play = false) {
-  const version = ++selection;
-  if (!example.record) example.record = await request("/preview.json");
-  if (selection !== version) return;
-  example.note = example.record.steps[0].outputs.rationale;
-  await select(example, play);
-}
-$("#sample-strip").onclick = $("#sample-shortcut").onclick = () =>
-  showExample(true).catch((error) => {
-    status.textContent = error.message;
-  });
 async function restoreWorkspace() {
   let previous;
   try {
@@ -660,8 +630,7 @@ async function restoreWorkspace() {
   }
   const item = items.find((job) => job.id === previous);
   if (item) await openSaved(item, false);
-  else if (previous === "new") newCut();
-  else await showExample();
+  else newCut();
   if (hasPending) await renderBrief(pending.submittedBrief, pending.jobUrl, true);
 }
 restoreWorkspace().catch((error) => {

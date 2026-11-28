@@ -3,26 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Cut36 · Screening room</title>
+    <title>Cut36 · Studio</title>
     <link rel="stylesheet" href="/studio.css" />
     <script src="/studio.js" defer></script>
   </head>
   <body>
-    <div id="desk">
+    <div id="desk" class="composing inspector-off">
       <aside id="library" aria-label="Cuts">
         <div class="brand"><i aria-hidden="true"></i>Cut36</div>
         <div class="shortcuts">
           <button id="new" type="button" aria-label="New cut" title="New cut">
-            ＋ <span>New cut</span></button
-          ><button
-            id="sample-shortcut"
-            type="button"
-            title="Play studio example"
-            aria-label="Play studio example"
-          >
-            Play sample</button
-          ><button
-            id="export-shortcut"
+            ＋ <span>New cut</span>
+          </button>
+          <button
+            hidden id="export-shortcut"
             type="button"
             title="Open export inspector"
             aria-label="Open export inspector"
@@ -44,10 +38,10 @@
             aria-expanded="false"
           >
             Cuts</button
-          ><span id="kind">Example cut</span>
-          <h1 id="cut-title">One continuous pour</h1>
+          ><span id="kind">Workspace</span>
+          <h1 id="cut-title">New cut</h1>
           <button
-            id="show-inspector"
+            hidden id="show-inspector"
             type="button"
             aria-controls="inspector"
             aria-expanded="false"
@@ -57,7 +51,20 @@
         </header>
         <div class="scroll-pane" id="screen">
           <div class="flow">
-            <section id="result">
+            <section aria-label="Creative brief">
+              <h2 id="brief-heading">What are we making?</h2>
+              <p id="brief-copy"></p>
+
+            </section>
+            <section id="decisions" hidden>
+              <h2>Director</h2>
+              <p id="direction"></p>
+              <details id="timeline">
+                <summary>Run activity</summary>
+                <ol id="events"></ol>
+              </details>
+            </section>
+            <section id="result" hidden>
               <h2 id="result-label">Finished cut</h2>
               <div id="opening-picker" hidden>
                 <div id="opening-options" role="group" aria-label="Choose the opening for playback and export"></div>
@@ -70,9 +77,7 @@
                   controls
                   playsinline
                   preload="metadata"
-                  poster="/preview.jpg"
-                  src="/preview.mp4"
-                  aria-label="Example film"
+                  aria-label="Generated film"
                 ></video>
                 </div>
                 <div class="shotlist">
@@ -88,28 +93,12 @@
                   </div>
                   <a
                     id="trace"
-                    href="/preview.json"
+
                     download="decision-trace.json"
                     >Download trace ↓</a
                   >
                 </div>
               </div>
-            </section>
-            <section aria-label="Creative brief">
-              <h2 id="brief-heading">Brief</h2>
-              <p id="brief-copy"></p>
-              <button id="sample-strip" type="button" hidden>
-                <img src="/sample-strip.jpg" alt="" width="726" height="270" />
-                <span>Play sample film <b>One continuous pour ↗</b></span>
-              </button>
-            </section>
-            <section id="decisions">
-              <h2>Director</h2>
-              <p id="direction"></p>
-              <details id="timeline">
-                <summary>Run activity</summary>
-                <ol id="events"></ol>
-              </details>
             </section>
           </div>
         </div>
@@ -121,7 +110,7 @@
               maxlength="4000"
               rows="2"
               required
-              placeholder="What are you promoting, and who should watch?"
+              placeholder="Describe the video you want to make…"
             ></textarea>
             <div class="dock-tools">
               <details class="options">
@@ -159,8 +148,7 @@
                   />
                 </div>
               </details>
-              <button id="try" type="button">Try a brief</button
-              ><button class="primary" type="submit">Make the cut ↑</button>
+              <button class="primary" type="submit" aria-label="Make the cut" title="Make the cut">↑</button>
             </div>
           </div>
           <p id="status" role="status"></p>
@@ -205,8 +193,8 @@
             <div class="actions">
               <a
                 id="download"
-                href="/preview.mp4"
-                download="Cut36-Minor-Figures.mp4"
+
+                download="Cut36.mp4"
                 >Download MP4 ↓</a
               >
               <button type="button" id="share" hidden>Share video…</button>

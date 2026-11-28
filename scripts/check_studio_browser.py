@@ -101,6 +101,21 @@ def exercise(page, origin, folder):
     });""")
     page.goto(origin)
     page.get_by_role("button", name="New cut", exact=True).click()
+    expect(page.get_by_text("What are we making?")).to_be_visible()
+    expect(page.locator("#inspector")).to_be_hidden()
+    assert not any("preview." in url or "sample-strip" in url for url in
+                   page.evaluate("performance.getEntriesByType('resource').map(entry => entry.name)"))
+    page.locator("#brief").focus()
+    assert page.locator("#brief").evaluate("el => getComputedStyle(el).outlineStyle") == "none"
+    page.locator(".options summary").click()
+    page.get_by_label("Reference format").fill("Launch film")
+    page.get_by_label("Reference track").fill("Quiet piano")
+    page.locator("#animate").click()
+    for field in ["#footage", "#audio", "#evidence"]:
+        with page.expect_file_chooser() as picker:
+            page.locator(field).click()
+        picker.value.set_files([])
+    page.locator(".options summary").click()
     job = submit(page, origin, "Make a bakery opening Reel. Dough at dawn. Crust at seven.")
     expect(page.locator("#opening-options button")).to_have_count(2, timeout=RENDER_TIMEOUT_MS)
     state = page.request.get(origin + job).json()
@@ -109,6 +124,16 @@ def exercise(page, origin, folder):
     first_button = page.locator(f'button[data-cut="{first}"]')
     second_button = page.locator(f'button[data-cut="{second}"]')
     wait_for_movie(page, first)
+    page.locator("#show-inspector").click()
+    page.locator("#close").click()
+    page.locator("#export-shortcut").click()
+    page.locator("#play").click()
+    page.locator("#play").click()
+    page.locator("#expand").click()
+    page.evaluate("async () => { if (document.fullscreenElement) await document.exitFullscreen(); }")
+    page.locator("#timeline summary").click()
+    with page.expect_download():
+        page.locator("#trace").click()
     first_bytes = check_download(page, origin, job, first, folder)
     film = page.locator("#film")
     film.evaluate("(f) => { f.pause(); f.currentTime = 2; }")
@@ -119,6 +144,17 @@ def exercise(page, origin, folder):
     second_bytes = check_download(page, origin, job, second, folder)
     assert first_bytes != second_bytes, "Cuts have identical bytes"
     page.get_by_label("Post caption").fill("Fresh bread at seven.")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=origin)
+    page.locator("#copy-caption").click()
+    assert page.evaluate("navigator.clipboard.readText()") == "Fresh bread at seven."
+    for label, host in [("Open Instagram", "www.instagram.com"), ("TikTok upload", "www.tiktok.com"),
+                        ("Draft on X", "twitter.com")]:
+        page.context.route("https://" + host + "/**", lambda route: route.fulfill(body="Test destination"))
+        with page.expect_popup() as popup:
+            page.get_by_role("link", name=label).click()
+        popup.value.wait_for_load_state()
+        assert popup.value.url.startswith("https://" + host + "/")
+        popup.value.close()
     assert "Fresh+bread+at+seven." in page.locator("#x-draft").get_attribute("href")
     page.get_by_role("button", name="Share video").click()
     expect(page.locator("body")).to_have_attribute("data-share-captured", "true")
@@ -136,6 +172,7 @@ def exercise(page, origin, folder):
     # A visible studio tab must converge even if it never loses or regains focus.
     expect(first_button).to_have_attribute("aria-pressed", "true", timeout=12_000)
     assert film.evaluate("(f, id) => !f.paused && f.src.endsWith('/cuts/' + id)", second)
+    page.locator("#export-shortcut").click()
     assert check_download(page, origin, job, first, folder) == first_bytes
     page.get_by_role("button", name="Replay opening").click()
     wait_for_movie(page, first, at=0)
@@ -148,6 +185,10 @@ def exercise(page, origin, folder):
     page.set_viewport_size({"width": 320, "height": 740})
     page.get_by_role("button", name="Cuts", exact=True).click()
     expect(page.locator("#new")).to_be_focused()
+    page.locator("#close-library").click()
+    page.locator("#show-cuts").click()
+    page.locator("#shade").click(position={"x": 310, "y": 200})
+    page.locator("#show-cuts").click()
     page.keyboard.press("Escape")
     expect(page.locator("#show-cuts")).to_be_focused()
     page.locator("#show-cuts").click()
@@ -166,7 +207,10 @@ def exercise(page, origin, folder):
     # The render can finish in the background; its saved result appears in the library.
     pending_id = pending.rsplit("/", 1)[-1]
     expect(page.locator(f'.history-item[data-id="{pending_id}"]')).to_be_visible(timeout=RENDER_TIMEOUT_MS)
-    page.keyboard.press("Escape")
+    page.locator(f'.history-item[data-id="{pending_id}"]').click()
+    expect(page.locator("#result")).to_be_visible()
+    page.locator("#show-cuts").click()
+    page.locator("#new").click()
     expect(page.locator("#cut-title")).to_have_text("New cut")
     expect(page.get_by_role("textbox", name="Creative brief", exact=True)).to_have_value("Keep this next idea in my workspace.")
     expect(page.locator("#result")).to_be_hidden()
