@@ -9031,6 +9031,48 @@
       },
       "duration_ms": 6592,
       "started_at": "2026-11-28T15:31:59.342Z"
+    },
+    {
+      "type": "tool",
+      "name": "editor.remove_dark_dips",
+      "at": "2026-11-28T15:45:42.739Z",
+      "inputs": {
+        "file": "final.mp4 and the 1080p master",
+        "method": "frames far darker than the surrounding 3 seconds are treated as a fade-through-dark at a shot change"
+      },
+      "outputs": {
+        "dips_frames": [
+          [
+            118,
+            127
+          ],
+          [
+            456,
+            463
+          ]
+        ],
+        "fix": "held the last clean frame before and the first clean frame after; length unchanged"
+      }
+    },
+    {
+      "type": "tool",
+      "name": "editor.launch_cut",
+      "at": "2026-11-28T15:45:42.739Z",
+      "inputs": {
+        "picture": "the generated 1080x1920 master (kling/v4/reference-to-video), dips removed",
+        "sound": [
+          "the generated music track at 0.85",
+          "the master's own natural sound at 0.35"
+        ],
+        "ending": "the film's end card, dissolved in over 0.5s",
+        "finish": "fine grain"
+      },
+      "outputs": {
+        "file": "launch-cut-1080p.mp4",
+        "seconds": 29.1,
+        "size": "1080x1920",
+        "note": "a second cut of the same film with no voiceover and no captions: a music-driven launch film"
+      }
     }
   ]
 }
