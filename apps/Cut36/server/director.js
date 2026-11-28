@@ -19,7 +19,7 @@ export const PROMO_TYPES = ['ugc', 'launch', 'motion'];
 
 let blenderTemplates = null;
 export async function catalog() {
-  const motion = (await listMotionTemplates()).filter((t) => !t.broken);
+  const motion = (await listMotionTemplates()).filter((t) => !t.broken && !t.internal && t.id !== 'canvas-film'); // the canvas film is a whole-film engine, not a card the director drops in
   if (blenderTemplates === null) { try { blenderTemplates = (await import('../engines/blender/index.js')).BLENDER_TEMPLATES || []; } catch { blenderTemplates = []; } }
   const looks = await listLooks();
   return { motion, blender: blenderTemplates, looks, styles: Object.values(STYLE_KITS).map((s) => ({ id: s.id, description: s.description })) };

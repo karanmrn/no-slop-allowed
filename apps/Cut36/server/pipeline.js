@@ -8,7 +8,8 @@
 // An unattended run (the brief runner) never waits: it takes its own recommended answer and records that it did.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, DATA_DIR, ensureDir, readJson, writeJson, uid, round, fmtTime } from './util.js';
+import { ROOT, DATA_DIR, ensureDir, readJson, writeJson, uid, round, fmtTime, run as runCmd } from './util.js';
+import { planCanvas, canvasShots } from './playbook.js';
 import { saveProject, projectDir, planFile, mediaUrl, startPrep, getUpload, publicProject } from './store.js';
 import { connectorStates, loadSettings, setConnector } from './connectors.js';
 import { scout, fetchComments, readAudience, urlsIn, recentChoices, rememberChoice } from './scout.js';
@@ -421,6 +422,7 @@ export class Run {
       try {
         if (it.editType === 'launch') plan = await this.launchFilm(ph, mst, { ref, cat, music: voice ? null : await startMusic(), voice, storySlots });
         else if (it.editType === 'ugc' && this.x.ugcScript) plan = await this.ugcFilm(ph, mst, { ref, cat });
+        else if (it.editType === 'motion' && this.x.script && storySlots?.length && process.env.CUT36_MOTION !== 'authored') plan = await this.canvasFilm(ph, mst, { voice, storySlots });
         else plan = await this.treatmentFilm(ph, args);
       } catch (e) {
         if (e instanceof Stopped) throw e;
@@ -525,12 +527,62 @@ export class Run {
     if (type === 'launch' && lastFrame && fs.existsSync(lastFrame)) { variant = 'over'; props.bg = lastFrame; }
     else if (type === 'motion' && screen) { variant = 'screen'; props.screen = screen.path; }
     else if (pack) {
-      try { const cut = await tstep('fal.product_cutout', { inputs: { image: pack.name } }, () => cutout(pack.path, path.join(this.dirs.work, 'product-cutout.png')), (r) => (r ? { coverage: r.coverage } : { clean: false })); if (cut) { variant = 'packshot'; props.product = cut.file; } else if (screen) { variant = 'screen'; props.screen = screen.path; } }
+      try { const cut = await tstep('fal.product_cutout', { inputs: { image: pack.name } }, () => cutout(pack.path, path.join(this.dirs.work, 'product-cutout.png')), (r) => (r ? { coverage: r.coverage } : { clean: false })); if (cut) { variant = 'packshot'; props.product = cut.file; props.cutout = true; } else if (screen) { variant = 'screen'; props.screen = screen.path; } }
       catch { if (lastFrame && fs.existsSync(lastFrame)) { variant = 'over'; props.bg = lastFrame; } }
     }
     props.variant = variant;
     ttool('director.ending', { type, has_logo: !!brand?.logo, has_brand_font: !!brand?.font, pack_shot: !!props.product }, { variant, brand: describeBrand(brand) });
     return props;
+  }
+
+  /**
+   * Motion graphics by the playbook: the whole film is one continuous canvas with a moving camera, laid
+   * out in fixed, finished plays (statement, strike, screen, list, product, end) and dressed in the
+   * brand's own typeface, colours, logo and button. The director decides only what each beat says and
+   * which real picture it shows; nothing is designed from scratch per film.
+   */
+  async canvasFilm(ph, mst, { voice = null, storySlots = null }) {
+    const it = this.x.intake; const script = this.x.script; const research = this.x.research || {}; const brand = research.brand || null;
+    if (!script?.beats?.length || !storySlots?.length) throw new Error('the motion playbook needs the script and its timing');
+    const name = this.x.promo?.name || this.p.title;
+    let handle = ''; try { handle = new URL(research.url).hostname.replace(/^www\./, ''); } catch {}
+    mst.update('Laying the film out on one canvas by the playbook');
+    const pics = this.p.assets.filter((a) => a.kind === 'image' && a.path && fs.existsSync(a.path)).map((a) => ({ id: a.id, path: a.path, role: a.role, note: a.note, width: a.width, height: a.height }));
+    // a physical product is cut out of its photograph, so type can sit behind it and the ending can stand it on the brand colour
+    const pack = pics.find((a) => a.role === 'product image' && /pack shot/i.test(a.note || '')) || pics.find((a) => a.role === 'product image');
+    if (pack) {
+      try { const cut = await tstep('fal.product_cutout', { inputs: { image: pack.id } }, () => cutout(pack.path, path.join(this.dirs.work, 'product-cutout.png')), (r) => (r ? { coverage: r.coverage } : { clean: false })); if (cut) { const m = await probeMedia(cut.file).catch(() => null); pack.path = cut.file; pack.cutout = true; if (m) { pack.width = m.width; pack.height = m.height; } } } catch { /* use the photograph as it is */ }
+    }
+    const st = ph.step('DESIGNER', 'Choosing the playbook and what each beat shows');
+    const plan = await tstep('director.motion_playbook', { inputs: { beats: script.beats.length, pictures: pics.map((a) => `${a.id} (${a.role})`), brand: describeBrand(brand) } },
+      () => planCanvas({ brief: this.brief, intake: it, research, brand, script, slots: storySlots, assets: pics, productName: name, handle }),
+      (pl) => ({ look: pl.look, source: pl.source, sections: pl.sections.map((x) => ({ play: x.play, text: x.text, asset: x.asset || null })), end: pl.end }));
+    const { shots, film } = canvasShots({ plan, script, slots: storySlots, brand, assets: pics, productName: name, handle });
+    this.x.canvas = { look: plan.look, sections: plan.sections.map((x) => ({ play: x.play, text: x.text })), total: film.total };
+    this.x.treatment = { concept: script.angle || '', look: `${plan.look} playbook, set in the brand's own typeface and colours`, note: '' };
+    st.done(`${plan.look} playbook: ${plan.sections.map((x) => x.play).join(' → ')} → end.`);
+    this.say(`**Motion playbook: ${plan.look}.** One continuous canvas with the camera moving beat to beat, set in ${brand?.font ? `${brand.font.family}, the brand's own typeface` : 'the house type'}${brand?.logo ? ', with the real logo' : ''}.\n${plan.sections.map((x, i) => `${i + 1}. ${x.play} — “${String(x.text || '').replace(/\*/g, '')}”`).join('\n')}`);
+    if (voice) { let t = 0; for (const sh of shots) { const start = t; t += sh.dur; if (sh.beat !== 'end-card') sh.layers.unshift({ engine: 'voice', role: 'voice', asset: voice.asset, in: start }); } }
+    this.x.slots = null;
+    const bed = plan.look === 'poster' ? 'punchy modern percussion with tight bass stabs, confident, no vocals' : plan.look === 'blueprint' ? 'precise minimal electronic pulse, clean and technical, no vocals' : 'warm minimal piano and a soft electronic pulse, light and assured, no vocals';
+    return { shots, styleKit: 'pop', music: { prompt: bed, needed: true }, note: script.angle || '', pitch: null, pitchReason: script.angle || '' };
+  }
+
+  /** A drawn frame is made exactly 9:16 with any baked-in black bars cut away, so no bars reach the video model. */
+  async conformFrame(file) {
+    try {
+      const { stderr } = await runCmd('ffmpeg', ['-hide_banner', '-loop', '1', '-i', file, '-frames:v', '3', '-vf', 'cropdetect=limit=28:round=2:reset=0', '-f', 'null', '-'], { allowFail: true });
+      const m = [...String(stderr || '').matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)].pop();
+      const meta = await probeMedia(file);
+      let crop = '';
+      if (m && meta.width && meta.height) { const [w, h, x, y] = m.slice(1).map(Number); if (w >= meta.width * 0.5 && h >= meta.height * 0.5 && (w < meta.width - 6 || h < meta.height - 6)) crop = `crop=${w}:${h}:${x}:${y},`; }
+      const ratio = meta.width / meta.height;
+      if (!crop && Math.abs(ratio - 9 / 16) < 0.012) return file;
+      const out = file.replace(/\.jpg$/i, '.c.jpg');
+      await runFfmpeg(['-i', file, '-frames:v', '1', '-vf', `${crop}scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920`, '-q:v', '2', out]);
+      ttool('storyboard.conform', { file: path.basename(file), size: `${meta.width}x${meta.height}` }, { bars_removed: !!crop, out: path.basename(out) });
+      return out;
+    } catch { return file; }
   }
 
   /**
@@ -552,21 +604,27 @@ export class Run {
     const draw = async (f) => {
       const out = path.join(dir, `${f.id}${f.n ? `-r${f.n}` : ''}.jpg`);
       const prompt = C.storyboardPrompt({ scene: f.scene, plan: lp, productName: name, hasProduct: prods.length > 0 });
-      try { await tstep('fal.storyboard_frame', { inputs: { shot: f.id, model: prods.length ? 'nano-banana/edit on the product photos' : 'nano-banana', redraw: f.n }, prompt }, () => (prods.length ? editImage(prods, prompt, out) : genImage(prompt, out)), () => ({ file: path.basename(out) })); f.path = out; }
+      try { await tstep('fal.storyboard_frame', { inputs: { shot: f.id, model: prods.length ? 'nano-banana/edit on the product photos' : 'nano-banana', redraw: f.n }, prompt }, () => (prods.length ? editImage(prods, prompt, out) : genImage(prompt, out)), () => ({ file: path.basename(out) })); f.path = await this.conformFrame(out); }
       catch (e) { if (!f.path) f.path = null; }
     };
     const pool = async (list) => { const q = [...list]; await Promise.all([0, 1].map(async () => { while (q.length) { this.check(); await draw(q.shift()); } })); };
     await pool(frames);
     let ok = frames.filter((f) => f.path);
     if (ok.length < 2) { st.fail('The image model would not draw the storyboard; directing from the shot list alone.'); return []; }
-    const rounds = this.fast ? 1 : 2; let verdict = '';
+    // review → redraw the weak frames → review again; a frame that is still weak at the last look is left out,
+    // so the video model is never handed a picture the critic rejected (that shot is directed in words alone)
+    const rounds = this.fast ? 1 : 3; let verdict = ''; const dropped = [];
     for (let r = 1; r <= rounds; r++) {
       st.update(`Critic is judging the storyboard${r > 1 ? ' again' : ''}`);
       let rev = null;
       try { const sheet = await assetSheet(ok, path.join(this.dirs.work, `storyboard-r${r}.jpg`)); rev = await C.reviewKeyframes({ sheet, frames: ok, tr: { concept: lp.concept, look: lp.look }, brief: this.brief }); } catch { rev = null; }
       verdict = rev?.verdict || verdict;
-      const weak = (rev?.frames || []).filter((x) => x.ok === false && x.reshoot).slice(0, 4).map((w) => ({ w, f: ok.find((x) => x.id === w.id) })).filter((x) => x.f);
-      ttool('storyboard.review', { round: r, frames: ok.map((f) => f.id) }, { verdict: rev?.verdict || null, redrawn: weak.map(({ w }) => ({ frame: w.id, issue: w.issue })) });
+      const flagged = (rev?.frames || []).filter((x) => x.ok === false).map((w) => ({ w, f: ok.find((x) => x.id === w.id) })).filter((x) => x.f);
+      const last = r === rounds;
+      const weak = last ? [] : flagged.filter((x) => x.w.reshoot).slice(0, 4);
+      const out = last ? flagged.slice(0, Math.max(0, ok.length - 3)) : [];
+      ttool('storyboard.review', { round: r, frames: ok.map((f) => f.id) }, { verdict: rev?.verdict || null, redrawn: weak.map(({ w }) => ({ frame: w.id, issue: w.issue })), left_out: out.map(({ w }) => ({ frame: w.id, issue: w.issue })) });
+      if (out.length) { for (const { f, w } of out) { dropped.push(`${f.id} (${w.issue})`); f.path = null; } ok = frames.filter((f) => f.path); }
       if (!weak.length) break;
       st.update(`Redrawing ${weak.map(({ w }) => w.id).join(', ')}: ${weak[0].w.issue}`);
       for (const { w, f } of weak) { f.scene = String(w.reshoot).slice(0, 420); f.n += 1; shots[f.shot].scene = f.scene; }
@@ -576,7 +634,7 @@ export class Run {
     // the storyboard as one sheet: shown in the thread, kept with the film
     let board = null;
     try { board = await assetSheet(ok, path.join(this.dirs.root, 'storyboard.jpg')); this.x.storyboard = board; this.preview('Storyboard', { image: board, caption: 'drawn from the story before any video is generated — the film is made from these frames' }); } catch {}
-    st.done(`${ok.length} frames. ${verdict}`.trim());
+    st.done(`${ok.length} frames. ${verdict}${dropped.length ? ` Left out: ${dropped.join('; ')}.` : ''}`.trim());
     return ok.map((f) => ({ shot: f.shot, file: f.path, scene: f.scene }));
   }
 
@@ -634,7 +692,9 @@ export class Run {
     if (!master) { pst.fail('The reference-to-video model would not generate this film.'); throw new Error('reference-to-video failed'); }
     const meta = await probeMedia(out);
     if (meta.fps >= 20 && meta.fps <= 60) this.dims.fps = Math.round(meta.fps);
-    const cuts = knownCuts?.length ? knownCuts.filter((c) => c < meta.duration - 0.3) : (await detectCuts(out, { threshold: 0.28, minGap: 0.22 })).map((c) => Math.round(c * this.dims.fps) / this.dims.fps);
+    // the cut points are read off the film itself (a per-shot model treats the asked-for lengths loosely); the asked-for ones are the fallback
+    const seen = (await detectCuts(out, { threshold: 0.28, minGap: 0.22 }).catch(() => [])).map((c) => Math.round(c * this.dims.fps) / this.dims.fps);
+    const cuts = seen.length >= 3 || !knownCuts?.length ? seen : knownCuts.filter((c) => c < meta.duration - 0.3);
     this.p.assets.push({ id: 'm1', uploadId: null, name: 'generated-film.mp4', kind: 'video', path: out, duration: meta.duration, width: meta.width, height: meta.height, hasAudio: meta.hasAudio, thumbFile: null, role: 'generated film', note: lp.concept });
     pst.done(`${meta.duration.toFixed(1)}s, ${cuts.length + 1} shots at ${meta.width}×${meta.height}.`);
     this.preview('The generated take', { video: out, caption: 'straight from the model — before the title, voice, captions and sound' });
@@ -906,7 +966,8 @@ export class Run {
 
   async reviewPhase() {
     const refSheet = await referenceSheet(this.x.ref).catch(() => null);
-    const maxRounds = this.fast ? 1 : 3;
+    // a playbook film is fixed design filled with content: it is reviewed, not redesigned shot by shot
+    const maxRounds = this.fast || this.x.canvas ? 1 : 3;
     for (let round = 1; round <= maxRounds; round++) {
       this.setState('critiquing');
       const v = this.p.versions.length; const file = this.x.versionFiles[v];
