@@ -151,7 +151,8 @@ def _overlay(copy, path, edit, credit=None):
 def render(plan: dict, images: list[Path], destination: Path) -> dict:
     """Encode three concept-directed beats and atomically publish the verified MP4."""
     concept = plan.get("selected_concept")
-    edit = EDITS.get(concept, DEFAULT_EDIT)
+    profile = plan.get("edit_profile", concept)
+    edit = EDITS.get(profile, DEFAULT_EDIT)
     beats = plan["beats"]
     if len(beats) != 3 or len(images) != 3:
         raise ValueError("Expected exactly three beats and three images")
