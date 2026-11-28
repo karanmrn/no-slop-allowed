@@ -1,6 +1,5 @@
 """Run Cut36 on a product brief and retain the complete decision trail."""
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -9,7 +8,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import director, editor, provider
+from cut36 import critic, director, editor, provider
 
 
 def now():
@@ -51,22 +50,44 @@ def main():
         step("Choose creative direction", start, {"brief": brief, "seed": seed}, plan)
         beats = plan["beats"]
 
-        def image(index):
-            image_path = folder / f"shot-{index + 1}.jpg"
-            prompt = beats[index]["image_prompt"]
+        def image(index, prompt, offset=0):
+            suffix = "-alternate" if offset else ""
+            path = folder / f"shot-{index + 1}{suffix}.jpg"
+            shot_seed = (seed + index + offset) % (2**31)
             started = time.monotonic()
-            result = provider.generate(prompt, image_path, (seed + index) % (2**31))
-            return started, image_path, prompt, result
+            for attempt in range(3):
+                try:
+                    receipt = provider.generate(prompt, path, shot_seed)
+                    break
+                except RuntimeError as exc:
+                    if "HTTP 429" not in str(exc) or attempt == 2:
+                        raise
+                    step("Wait for fal capacity", started, {"shot": index + 1},
+                         {"attempt": attempt + 1, "delay_seconds": 2 ** (attempt + 1)})
+                    time.sleep(2 ** (attempt + 1))
+            step("Generate shot", started, {"shot": index + 1}, {"asset": str(path)},
+                 model=receipt["model"], prompt=prompt, calls=[receipt])
+            return path
 
-        images = []
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            futures = [pool.submit(image, i) for i in range(len(beats))]
-            for future in futures:
-                started, path, prompt, result = future.result()
-                images.append(path)
-                step("Generate shot", started, {}, {"asset": str(path)},
-                     model=result.get("model"), prompt=prompt,
-                     calls=[dict(tool="fal", arguments={"prompt": prompt}, result=result)])
+        images = [image(i, beat["image_prompt"]) for i, beat in enumerate(beats)]
+        start = time.monotonic()
+        observation = critic.assess(images)
+        step("Compare generated frames", start, {"frames": images}, observation)
+        for index in observation["retry_indices"]:
+            prompt = beats[index]["image_prompt"] + (
+                " Reshoot this beat from a different distance and camera angle. "
+                "Separate the subject from the background with directional light."
+            )
+            alternative = image(index, prompt, offset=1000)
+            revised = images.copy()
+            revised[index] = alternative
+            start = time.monotonic()
+            comparison = critic.assess(revised)
+            accepted = not comparison["retry_indices"]
+            if accepted:
+                images = revised
+            step("Choose between edits", start, {"original_problem": observation["reason"]},
+                 {"accepted_alternate": accepted, "inspection": comparison, "selected": images})
         start = time.monotonic()
         details = editor.render(plan, images, movie)
         step("Edit selected sequence", start, {"images": list(map(str, images))}, details)
