@@ -8,7 +8,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import adaptive, critic, director, editor, provider, screening, signals, soundtrack
+from cut36 import adaptive, critic, director, discovery, editor, motion, provider, screening, signals, soundtrack
 
 
 def now():
@@ -21,6 +21,9 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("outputs"))
     parser.add_argument("--signals", type=Path, help="Optional reference and audience evidence JSON")
     parser.add_argument("--music-file", type=Path, help="Replace the score with a local audio file")
+    parser.add_argument("--music", default="", help="Find references with this credited track")
+    parser.add_argument("--format", default="", help="Preferred reference format")
+    parser.add_argument("--still", action="store_true", help="Use still imagery and editorial camera moves")
     parser.add_argument("--direction", choices=["adaptive", "catalogue"], default="adaptive")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
@@ -65,11 +68,26 @@ def main():
             start = time.monotonic()
             plan = director.plan(brief, seed)
             step("Choose catalogue direction", start, {"brief": brief, "seed": seed}, plan)
-        if args.signals:
-            start = time.monotonic()
-            plan = signals.apply(plan, json.loads(args.signals.read_text()))
-            step("Apply audience and format evidence", start, {"source": str(args.signals)},
-                 plan["signals"])
+        start = time.monotonic()
+        supplied = json.loads(args.signals.read_text()) if args.signals else {}
+        if not isinstance(supplied, dict) or not isinstance(supplied.get("preferences", {}), dict):
+            raise ValueError("Signal input and preferences must be JSON objects.")
+        preferences = dict(supplied.get("preferences", {}))
+        if args.music:
+            preferences["music"] = args.music
+        if args.format:
+            preferences["format"] = args.format
+        if supplied.get("references"):
+            evidence = dict(supplied, preferences=preferences)
+            source = str(args.signals)
+        else:
+            evidence = discovery.discover(brief, plan, music=preferences.get("music", ""),
+                                          format=preferences.get("format", ""))
+            evidence["audience"] = supplied.get("audience", [])
+            source = evidence["provenance"]
+        plan = signals.apply(plan, evidence)
+        step("Choose reference and audience evidence", start, {"source": source},
+             {"decision": plan["signals"], "reference_candidates": evidence.get("references", [])})
         beats = plan["beats"]
 
         def image(index, prompt, offset=0):
@@ -132,7 +150,22 @@ def main():
             step("Choose between edits", start, {"original_problem": observation["reason"]},
                  {"accepted_alternate": accepted, "inspection": comparison, "selected": images})
         start = time.monotonic()
-        details = editor.render(plan, images, movie)
+        motion_clips = {}
+        if not args.still:
+            hero = folder / "opening-motion.mp4"
+            prompt = ("Animate the physical action in this opening shot. Keep the same subject, "
+                      "setting and composition. One continuous movement. " + beats[0]["image_prompt"])
+            try:
+                call = motion.animate(images[0], prompt, hero)
+            except (RuntimeError, OSError, ValueError) as exc:
+                step("Retain still opening", start, {"shot": 1},
+                     {"reason": str(exc)}, model=motion.MODEL, prompt=prompt)
+            else:
+                motion_clips[0] = hero
+                step("Animate the opening shot", start, {"frame": str(images[0])}, {"clip": str(hero)},
+                     model=call["model"], prompt=prompt, calls=[call])
+        start = time.monotonic()
+        details = editor.render(plan, images, movie, motion_clips=motion_clips)
         step("Edit selected sequence", start, {"images": list(map(str, images))}, details)
         start = time.monotonic()
         if args.music_file:
