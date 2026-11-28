@@ -1,0 +1,125 @@
+{
+  "brief": "briefs/cut36.md",
+  "film": "final.mp4",
+  "seconds": 28.4,
+  "size": "1080x1920",
+  "note": "Made without any generation. The brief asked for a generated surreal cutting-room film; that run (storyboard-first on Kling) was refused by the budget guard because the shared fal balance had fallen below the floor, so this film was built instead from what already existed: real captures of the running studio and shots from the films Cut36 made earlier the same day.",
+  "steps": [
+    {
+      "type": "tool",
+      "name": "studio.capture",
+      "at": "2026-11-28T16:36:22.976Z",
+      "inputs": {
+        "tool": "scripts/app-shot.js at double pixel density",
+        "pages": [
+          "the start screen",
+          "the finished EP-133 project (thread with the critic's notes, the player and the shot timeline)"
+        ]
+      },
+      "outputs": {
+        "pictures": [
+          "ui-start.png",
+          "ui-timeline.png",
+          "ui-review.png"
+        ]
+      }
+    },
+    {
+      "type": "tool",
+      "name": "storyboard.reuse",
+      "at": "2026-11-28T16:36:22.976Z",
+      "inputs": {
+        "source": "six frames of the storyboard drawn for the EP-133 film (nano-banana/edit on the real product photos)"
+      },
+      "outputs": {
+        "picture": "ui-storyboard.png"
+      }
+    },
+    {
+      "type": "tool",
+      "name": "motion.canvas_film",
+      "at": "2026-11-28T16:36:22.976Z",
+      "inputs": {
+        "template": "canvas-film, poster look, the studio's own colours (#0b0b0c, #f4f4f1, #7C6CFF)",
+        "sections": [
+          "statement: One brief in.",
+          "product: Talk to it + start screen",
+          "product: Storyboard + storyboard frames",
+          "product: The cut + player and timeline",
+          "product: It reviews itself + the critic's notes",
+          "statement: One finished film out."
+        ],
+        "timing": "four beats per section at 95.7 BPM",
+        "script": "scripts/cut36-launch-canvas.mjs via scripts/rerender-shots.js"
+      },
+      "outputs": {
+        "seconds": 15.05,
+        "size": "1080x1920"
+      }
+    },
+    {
+      "type": "tool",
+      "name": "editor.montage",
+      "at": "2026-11-28T16:36:22.976Z",
+      "inputs": {
+        "label": "MADE BY CUT36 TODAY, with each film's name and type",
+        "clips": [
+          [
+            "EP-133 launch film (Kling master)",
+            "5.6s"
+          ],
+          [
+            "Louis Vuitton launch film (Seedance master)",
+            "12.2s"
+          ],
+          [
+            "Nike launch film (Seedance master)",
+            "13.0s"
+          ],
+          [
+            "Minor Figures UGC (final)",
+            "8.6s"
+          ],
+          [
+            "Granola motion graphics (final)",
+            "4.3s"
+          ],
+          [
+            "Drake motion graphics (music cut)",
+            "3.3s"
+          ],
+          [
+            "EP-133",
+            "13.4s"
+          ],
+          [
+            "Nike",
+            "17.0s"
+          ],
+          [
+            "Louis Vuitton",
+            "20.2s"
+          ]
+        ],
+        "timing": "two beats per shot, one beat for the two motion-graphics flashes"
+      },
+      "outputs": {
+        "seconds": 10
+      }
+    },
+    {
+      "type": "tool",
+      "name": "editor.assemble",
+      "at": "2026-11-28T16:36:22.976Z",
+      "inputs": {
+        "order": "designed sections, montage, closing statement, last frame held and dimmed under the CUT36 wordmark",
+        "music": "the instrumental generated earlier today for the No Slop Allowed film (elevenlabs/music), reused, started on its first beat",
+        "script": "scripts/cut36-launch-build.sh"
+      },
+      "outputs": {
+        "file": "final.mp4",
+        "seconds": 28.4
+      }
+    }
+  ]
+}
