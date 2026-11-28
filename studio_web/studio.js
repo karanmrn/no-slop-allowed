@@ -313,6 +313,7 @@ async function select(cut, autoplay = false, resumeTime = null, external = false
   nativeShare.disabled = false;
   shareFile = null;
   nativeShare.hidden = true;
+  $("#native-share-tip").hidden = true;
   showResult(true);
   $("#selected-name").textContent = opening?.title || cut.title;
   $("#duration").textContent = "—";
@@ -384,11 +385,22 @@ async function select(cut, autoplay = false, resumeTime = null, external = false
     if (version === selection && navigator.canShare({ files: [file] })) {
       shareFile = file;
       nativeShare.hidden = false;
+      $("#native-share-tip").hidden = false;
     }
   } catch {
     /* The MP4 download and X draft remain available. */
   }
 }
+$("#copy-caption").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(caption.value);
+    $("#share-status").textContent = "Caption copied.";
+  } catch {
+    caption.focus();
+    caption.select();
+    $("#share-status").textContent = "Caption selected. Use Copy on your device.";
+  }
+});
 nativeShare.addEventListener("click", async () => {
   if (!shareFile) return;
   const current = selected;

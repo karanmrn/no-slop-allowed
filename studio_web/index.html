@@ -199,6 +199,10 @@
                 download="Cut36-Minor-Figures.mp4"
                 >Download MP4 ↓</a
               >
+              <button type="button" id="share" hidden>Share video…</button>
+              <button type="button" id="copy-caption">Copy caption</button>
+              <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram ↗</a>
+              <a href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noopener noreferrer">TikTok upload ↗</a>
               <a
                 id="x-draft"
                 target="_blank"
@@ -211,10 +215,10 @@
                   /></svg
                 >Draft on X</a
               >
-              <button type="button" id="share" hidden>Share file ↗</button>
+
             </div>
             <p id="share-tip">
-              X opens with your caption. Attach the downloaded MP4 to the draft.
+              <span id="native-share-tip" hidden>Share video sends this MP4 to an app in your device’s share menu. </span>Download your selected opening and attach it in Instagram, TikTok, or X. X opens a draft with your caption.
             </p>
             <p id="share-status" role="status"></p>
           </div>

@@ -925,3 +925,23 @@ video {
   padding-left: 8px;
   border-left: 2px solid #75664d;
 }
+
+.actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.actions a, .actions button {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  text-align: center;
+}
+.actions #download {
+  grid-column: 1 / -1;
+  background: #e9e7df;
+  color: #191919;
+}
+.actions #x-draft { background: #252525; color: #e4e4e4; border-color: #393939; }
+.actions :is(a, button):focus-visible { outline: 2px solid #d0c5ff; outline-offset: 2px; }
+.actions :is(a, button):hover { border-color: #999; }
+.actions [hidden] { display: none; }
