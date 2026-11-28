@@ -2,6 +2,8 @@
 
 Cut36 accepts a product brief and directs a short portrait film. The director proposes treatments, selects one from the evidence in the brief and plans three shots. The harness generates original frames with fal, checks for flat or repeated imagery, assembles the edit with captions and sound, and writes a decision trace beside the MP4.
 
+[Watch the four starter films and inspect their traces](outputs/README.md).
+
 ## Run a brief
 
 Install Python 3.10 or newer, FFmpeg and FFprobe. Set `FAL_KEY` in the launching environment. On a Mac with Homebrew, `brew install ffmpeg` supplies both media tools.

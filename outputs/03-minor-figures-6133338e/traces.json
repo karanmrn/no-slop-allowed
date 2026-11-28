@@ -1,0 +1,396 @@
+{
+  "brief": "briefs/03-minor-figures.md",
+  "seed": 36,
+  "started_at": "2026-11-28T13:15:25.390196+00:00",
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "Choose creative direction",
+      "model": null,
+      "inputs": {
+        "brief": "# Minor Figures\n\nURL: https://minorfigures.com\n\nAn East London coffee and plant-based drinks company best known for barista oat milk, canned nitro cold brew and chai concentrate, sold across specialty cafes and supermarkets.",
+        "seed": 36
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "title": "Minor Figures",
+        "concepts": [
+          "One continuous pour",
+          "Café opening hour"
+        ],
+        "selected_concept": "One continuous pour",
+        "rationale": "Chose One continuous pour from the brief's cues: oat, barista, milk.",
+        "beats": [
+          {
+            "copy": "Start with a circle.",
+            "image_prompt": "Directly overhead, espresso crema spins in a small ceramic cup. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "Draw with oat.",
+            "image_prompt": "Close side detail of a barista tipping a steel pitcher and laying a white ribbon into that cup. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "Leave a signature.",
+            "image_prompt": "Return overhead to a finished flat white, hand withdrawing, an oat drink carton in the background. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          }
+        ]
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "step-2",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 1
+      },
+      "prompt": "Directly overhead, espresso crema spins in a small ceramic cup. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Directly overhead, espresso crema spins in a small ceramic cup. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 36,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-1.jpg",
+            "bytes": 415672,
+            "sha256": "2f9cce1031a52a9afdd5ec98d754c3d27a775f9fb420062743a46474653afe95"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/03-minor-figures-6133338e/shot-1.jpg"
+      },
+      "duration_ms": 1842
+    },
+    {
+      "id": "step-3",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 2
+      },
+      "prompt": "Close side detail of a barista tipping a steel pitcher and laying a white ribbon into that cup. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Close side detail of a barista tipping a steel pitcher and laying a white ribbon into that cup. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 37,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-2.jpg",
+            "bytes": 452230,
+            "sha256": "934dae028ffb6b41fb31d4d3757363d58a1f69fe282064b4dffacdcb1f4a0ed1"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/03-minor-figures-6133338e/shot-2.jpg"
+      },
+      "duration_ms": 1623
+    },
+    {
+      "id": "step-4",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 3
+      },
+      "prompt": "Return overhead to a finished flat white, hand withdrawing, an oat drink carton in the background. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Return overhead to a finished flat white, hand withdrawing, an oat drink carton in the background. An intimate East London café, natural window light, caramel and oat tones, soft film grain.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 38,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-3.jpg",
+            "bytes": 456953,
+            "sha256": "4b0c6d7ff4733bd0998b957f203beec25374395f32be7890a17b5a21a2b0ef88"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/03-minor-figures-6133338e/shot-3.jpg"
+      },
+      "duration_ms": 2841
+    },
+    {
+      "id": "step-5",
+      "name": "Compare generated frames",
+      "model": null,
+      "inputs": {
+        "frames": [
+          "outputs/03-minor-figures-6133338e/shot-1.jpg",
+          "outputs/03-minor-figures-6133338e/shot-2.jpg",
+          "outputs/03-minor-figures-6133338e/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "sample_size": [
+          32,
+          48
+        ],
+        "frames": [
+          {
+            "index": 0,
+            "file": "shot-1.jpg",
+            "mean_luma": 127.12,
+            "luma_stddev": 60.02,
+            "luma_p95_minus_p05": 172,
+            "luma_histogram_16_bins": [
+              8,
+              61,
+              114,
+              169,
+              102,
+              84,
+              84,
+              84,
+              99,
+              135,
+              142,
+              204,
+              192,
+              24,
+              31,
+              3
+            ],
+            "max_rgb_channel_stddev": 61.4
+          },
+          {
+            "index": 1,
+            "file": "shot-2.jpg",
+            "mean_luma": 66.82,
+            "luma_stddev": 63.07,
+            "luma_p95_minus_p05": 210,
+            "luma_histogram_16_bins": [
+              279,
+              287,
+              253,
+              174,
+              110,
+              69,
+              41,
+              50,
+              47,
+              54,
+              33,
+              34,
+              12,
+              29,
+              32,
+              32
+            ],
+            "max_rgb_channel_stddev": 65.63
+          },
+          {
+            "index": 2,
+            "file": "shot-3.jpg",
+            "mean_luma": 122.09,
+            "luma_stddev": 65.47,
+            "luma_p95_minus_p05": 200,
+            "luma_histogram_16_bins": [
+              60,
+              126,
+              107,
+              73,
+              111,
+              95,
+              85,
+              109,
+              116,
+              109,
+              136,
+              137,
+              136,
+              75,
+              50,
+              11
+            ],
+            "max_rgb_channel_stddev": 66.85
+          }
+        ],
+        "pairs": [
+          {
+            "indices": [
+              0,
+              1
+            ],
+            "mean_absolute_rgb_difference": 88.85,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              0,
+              2
+            ],
+            "mean_absolute_rgb_difference": 77.61,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              1,
+              2
+            ],
+            "mean_absolute_rgb_difference": 79.1,
+            "near_identical": false
+          }
+        ],
+        "retry_indices": [],
+        "reason": "No flat or near-identical shot detected."
+      },
+      "duration_ms": 134
+    },
+    {
+      "id": "step-6",
+      "name": "Edit selected sequence",
+      "model": null,
+      "inputs": {
+        "images": [
+          "outputs/03-minor-figures-6133338e/shot-1.jpg",
+          "outputs/03-minor-figures-6133338e/shot-2.jpg",
+          "outputs/03-minor-figures-6133338e/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 2.0,
+            "mean_rgb": [
+              116.50340277777778,
+              105.196875,
+              81.99118055555556
+            ],
+            "luma_stddev": 65.09980242838895
+          },
+          {
+            "time": 6.5,
+            "mean_rgb": [
+              72.42222222222222,
+              65.59375,
+              55.833125
+            ],
+            "luma_stddev": 67.48188430373072
+          },
+          {
+            "time": 10.5,
+            "mean_rgb": [
+              105.21756944444445,
+              95.61881944444444,
+              80.92166666666667
+            ],
+            "luma_stddev": 61.71606698071183
+          }
+        ],
+        "edit": {
+          "selected_concept": "One continuous pour",
+          "treatment": "pour study",
+          "scene_seconds": [
+            4.0,
+            5.0,
+            3.0
+          ],
+          "movement": [
+            "creep",
+            "drift",
+            "pull"
+          ],
+          "alignment": "center",
+          "typeface": "serif",
+          "accent": "#d6a978",
+          "sound": "warm",
+          "tempo_bpm": 72
+        }
+      },
+      "duration_ms": 1467
+    },
+    {
+      "id": "step-7",
+      "name": "Inspect finished export",
+      "model": null,
+      "inputs": {
+        "video": "outputs/03-minor-figures-6133338e/final.mp4"
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 2.0,
+            "mean_rgb": [
+              116.50340277777778,
+              105.196875,
+              81.99118055555556
+            ],
+            "luma_stddev": 65.09980242838895
+          },
+          {
+            "time": 6.0,
+            "mean_rgb": [
+              72.41125,
+              65.69354166666666,
+              55.935208333333335
+            ],
+            "luma_stddev": 67.58449336067595
+          },
+          {
+            "time": 10.0,
+            "mean_rgb": [
+              106.07722222222222,
+              96.39923611111111,
+              81.55430555555556
+            ],
+            "luma_stddev": 61.85282583576597
+          }
+        ]
+      },
+      "duration_ms": 214
+    }
+  ],
+  "output_video": "outputs/03-minor-figures-6133338e/final.mp4",
+  "status": "complete",
+  "finished_at": "2026-11-28T13:15:33.517378+00:00"
+}

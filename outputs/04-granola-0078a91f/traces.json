@@ -1,0 +1,396 @@
+{
+  "brief": "briefs/04-granola.md",
+  "seed": 36,
+  "started_at": "2026-11-28T13:15:33.607448+00:00",
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "Choose creative direction",
+      "model": null,
+      "inputs": {
+        "brief": "# Granola\n\nURL: https://www.granola.ai\n\nAn AI notepad for people in back-to-back meetings. It transcribes audio straight from your device without joining the call as a bot, then expands your rough jotted notes into structured meeting summaries you can query later.",
+        "seed": 36
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "title": "Granola",
+        "concepts": [
+          "The missing decision",
+          "Back to back"
+        ],
+        "selected_concept": "The missing decision",
+        "rationale": "Chose The missing decision from the brief's cues: meetings, notes, summaries.",
+        "beats": [
+          {
+            "copy": "The meeting ends.",
+            "image_prompt": "A person's hand closes a laptop halfway, leaving a paper scrap with three hurried marks in focus. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "The thought stays.",
+            "image_prompt": "Match cut to the same three marks arranged into an orderly visual outline beside the laptop. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "Ask your notes.",
+            "image_prompt": "Over-shoulder of the person returning to a tidy meeting summary on screen; use abstract interface shapes. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          }
+        ]
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "step-2",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 1
+      },
+      "prompt": "A person's hand closes a laptop halfway, leaving a paper scrap with three hurried marks in focus. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "A person's hand closes a laptop halfway, leaving a paper scrap with three hurried marks in focus. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 36,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-1.jpg",
+            "bytes": 300162,
+            "sha256": "5d990623852225ce33d9df41eecc0c886f9d5a61c183000e7a49c44a416823e8"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/04-granola-0078a91f/shot-1.jpg"
+      },
+      "duration_ms": 2630
+    },
+    {
+      "id": "step-3",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 2
+      },
+      "prompt": "Match cut to the same three marks arranged into an orderly visual outline beside the laptop. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Match cut to the same three marks arranged into an orderly visual outline beside the laptop. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 37,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-2.jpg",
+            "bytes": 319404,
+            "sha256": "2b15f2ecb2ece30b61240979d06312642a57ea3d56c812a66d7eb3e3e54e2c7a"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/04-granola-0078a91f/shot-2.jpg"
+      },
+      "duration_ms": 2840
+    },
+    {
+      "id": "step-4",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 3
+      },
+      "prompt": "Over-shoulder of the person returning to a tidy meeting summary on screen; use abstract interface shapes. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Over-shoulder of the person returning to a tidy meeting summary on screen; use abstract interface shapes. Editorial still life about meetings, soft daylight, blue pencil marks and one warm-white desk.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 38,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-3.jpg",
+            "bytes": 333979,
+            "sha256": "2a9375e378d2faa19fd0784e9a8b8218d21592629d098bee7716dcb49c50ed0c"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/04-granola-0078a91f/shot-3.jpg"
+      },
+      "duration_ms": 2521
+    },
+    {
+      "id": "step-5",
+      "name": "Compare generated frames",
+      "model": null,
+      "inputs": {
+        "frames": [
+          "outputs/04-granola-0078a91f/shot-1.jpg",
+          "outputs/04-granola-0078a91f/shot-2.jpg",
+          "outputs/04-granola-0078a91f/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "sample_size": [
+          32,
+          48
+        ],
+        "frames": [
+          {
+            "index": 0,
+            "file": "shot-1.jpg",
+            "mean_luma": 170.46,
+            "luma_stddev": 57.29,
+            "luma_p95_minus_p05": 174,
+            "luma_histogram_16_bins": [
+              14,
+              44,
+              10,
+              51,
+              49,
+              50,
+              48,
+              59,
+              67,
+              101,
+              151,
+              115,
+              183,
+              495,
+              94,
+              5
+            ],
+            "max_rgb_channel_stddev": 60.67
+          },
+          {
+            "index": 1,
+            "file": "shot-2.jpg",
+            "mean_luma": 162.81,
+            "luma_stddev": 83.75,
+            "luma_p95_minus_p05": 235,
+            "luma_histogram_16_bins": [
+              113,
+              54,
+              61,
+              29,
+              36,
+              116,
+              68,
+              42,
+              94,
+              105,
+              36,
+              32,
+              24,
+              38,
+              80,
+              608
+            ],
+            "max_rgb_channel_stddev": 88.15
+          },
+          {
+            "index": 2,
+            "file": "shot-3.jpg",
+            "mean_luma": 151.11,
+            "luma_stddev": 70.35,
+            "luma_p95_minus_p05": 221,
+            "luma_histogram_16_bins": [
+              55,
+              85,
+              32,
+              44,
+              79,
+              84,
+              87,
+              70,
+              59,
+              166,
+              135,
+              99,
+              66,
+              155,
+              245,
+              75
+            ],
+            "max_rgb_channel_stddev": 71.62
+          }
+        ],
+        "pairs": [
+          {
+            "indices": [
+              0,
+              1
+            ],
+            "mean_absolute_rgb_difference": 63.56,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              0,
+              2
+            ],
+            "mean_absolute_rgb_difference": 74.62,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              1,
+              2
+            ],
+            "mean_absolute_rgb_difference": 76.5,
+            "near_identical": false
+          }
+        ],
+        "retry_indices": [],
+        "reason": "No flat or near-identical shot detected."
+      },
+      "duration_ms": 121
+    },
+    {
+      "id": "step-6",
+      "name": "Edit selected sequence",
+      "model": null,
+      "inputs": {
+        "images": [
+          "outputs/04-granola-0078a91f/shot-1.jpg",
+          "outputs/04-granola-0078a91f/shot-2.jpg",
+          "outputs/04-granola-0078a91f/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 1.75,
+            "mean_rgb": [
+              145.36902777777777,
+              143.58527777777778,
+              135.02034722222223
+            ],
+            "luma_stddev": 73.12812499096536
+          },
+          {
+            "time": 5.25,
+            "mean_rgb": [
+              146.31590277777778,
+              145.1640277777778,
+              139.37951388888888
+            ],
+            "luma_stddev": 94.02042980990193
+          },
+          {
+            "time": 9.5,
+            "mean_rgb": [
+              122.91909722222222,
+              118.47965277777777,
+              110.2923611111111
+            ],
+            "luma_stddev": 73.30711366941091
+          }
+        ],
+        "edit": {
+          "selected_concept": "The missing decision",
+          "treatment": "quiet reveal",
+          "scene_seconds": [
+            3.5,
+            3.5,
+            5.0
+          ],
+          "movement": [
+            "hold",
+            "drift",
+            "creep"
+          ],
+          "alignment": "left",
+          "typeface": "sans",
+          "accent": "#9ec6ff",
+          "sound": "chime",
+          "tempo_bpm": 68
+        }
+      },
+      "duration_ms": 1279
+    },
+    {
+      "id": "step-7",
+      "name": "Inspect finished export",
+      "model": null,
+      "inputs": {
+        "video": "outputs/04-granola-0078a91f/final.mp4"
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 2.0,
+            "mean_rgb": [
+              145.36548611111112,
+              143.58444444444444,
+              135.01791666666668
+            ],
+            "luma_stddev": 73.12903689342475
+          },
+          {
+            "time": 6.0,
+            "mean_rgb": [
+              148.16895833333334,
+              146.91604166666667,
+              141.05708333333334
+            ],
+            "luma_stddev": 93.00588148091212
+          },
+          {
+            "time": 10.0,
+            "mean_rgb": [
+              123.17479166666666,
+              118.7557638888889,
+              110.65159722222222
+            ],
+            "luma_stddev": 73.53339273094201
+          }
+        ]
+      },
+      "duration_ms": 206
+    }
+  ],
+  "output_video": "outputs/04-granola-0078a91f/final.mp4",
+  "status": "complete",
+  "finished_at": "2026-11-28T13:15:43.207896+00:00"
+}

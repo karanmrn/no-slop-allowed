@@ -1,0 +1,396 @@
+{
+  "brief": "briefs/01-ep-133.md",
+  "seed": 36,
+  "started_at": "2026-11-28T13:15:06.963275+00:00",
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "Choose creative direction",
+      "model": null,
+      "inputs": {
+        "brief": "# Teenage Engineering EP-133 K.O. II\n\nURL: https://teenage.engineering/products/ep-133\n\nA portable hardware sampler, sequencer and composer built by Teenage Engineering. It pairs a built-in microphone and speaker with pressure-sensitive pads, punch-in effects and a segmented display in a calculator-sized chassis.",
+        "seed": 36
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "title": "Teenage Engineering EP-133 K.O. II",
+        "concepts": [
+          "The sampled city",
+          "A beat in three gestures"
+        ],
+        "selected_concept": "The sampled city",
+        "rationale": "Chose The sampled city from the brief's cues: sampler, microphone, pads.",
+        "beats": [
+          {
+            "copy": "The city has a beat.",
+            "image_prompt": "A cyclist's bell fills the left of frame as a hand holds the pocket sampler's microphone beside it. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "Catch it.",
+            "image_prompt": "Match cut from the bell's circle to a fingertip striking a pad on the same compact sampler. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "Play it back.",
+            "image_prompt": "Pull wide on the musician's hands performing a pattern on the device, the bicycle just visible behind. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          }
+        ]
+      },
+      "duration_ms": 1
+    },
+    {
+      "id": "step-2",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 1
+      },
+      "prompt": "A cyclist's bell fills the left of frame as a hand holds the pocket sampler's microphone beside it. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "A cyclist's bell fills the left of frame as a hand holds the pocket sampler's microphone beside it. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 36,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-1.jpg",
+            "bytes": 439891,
+            "sha256": "bbbe7a612511c63b282677172aa98fd97fa147806763336b7e1cfd924f9b1d87"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/01-ep-133-f9d9e743/shot-1.jpg"
+      },
+      "duration_ms": 2458
+    },
+    {
+      "id": "step-3",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 2
+      },
+      "prompt": "Match cut from the bell's circle to a fingertip striking a pad on the same compact sampler. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Match cut from the bell's circle to a fingertip striking a pad on the same compact sampler. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 37,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-2.jpg",
+            "bytes": 400385,
+            "sha256": "c275b82e03375aeb82e009be0583c7069ac7715210482848890659f8c504e106"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/01-ep-133-f9d9e743/shot-2.jpg"
+      },
+      "duration_ms": 1739
+    },
+    {
+      "id": "step-4",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 3
+      },
+      "prompt": "Pull wide on the musician's hands performing a pattern on the device, the bicycle just visible behind. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Pull wide on the musician's hands performing a pattern on the device, the bicycle just visible behind. Late-night street photography, amber streetlight, charcoal shadows, tight crops.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 38,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-3.jpg",
+            "bytes": 450550,
+            "sha256": "2d739e4c3a1004d554c874b26e0cfb28306de4e2c97c7f300e706ce248581144"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/01-ep-133-f9d9e743/shot-3.jpg"
+      },
+      "duration_ms": 2764
+    },
+    {
+      "id": "step-5",
+      "name": "Compare generated frames",
+      "model": null,
+      "inputs": {
+        "frames": [
+          "outputs/01-ep-133-f9d9e743/shot-1.jpg",
+          "outputs/01-ep-133-f9d9e743/shot-2.jpg",
+          "outputs/01-ep-133-f9d9e743/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "sample_size": [
+          32,
+          48
+        ],
+        "frames": [
+          {
+            "index": 0,
+            "file": "shot-1.jpg",
+            "mean_luma": 44.55,
+            "luma_stddev": 30.44,
+            "luma_p95_minus_p05": 93,
+            "luma_histogram_16_bins": [
+              188,
+              418,
+              354,
+              270,
+              126,
+              77,
+              45,
+              29,
+              18,
+              2,
+              1,
+              2,
+              2,
+              2,
+              2,
+              0
+            ],
+            "max_rgb_channel_stddev": 44.21
+          },
+          {
+            "index": 1,
+            "file": "shot-2.jpg",
+            "mean_luma": 28.23,
+            "luma_stddev": 27.75,
+            "luma_p95_minus_p05": 78,
+            "luma_histogram_16_bins": [
+              535,
+              593,
+              210,
+              74,
+              35,
+              30,
+              11,
+              19,
+              15,
+              6,
+              2,
+              0,
+              1,
+              2,
+              3,
+              0
+            ],
+            "max_rgb_channel_stddev": 42.53
+          },
+          {
+            "index": 2,
+            "file": "shot-3.jpg",
+            "mean_luma": 60.4,
+            "luma_stddev": 41.71,
+            "luma_p95_minus_p05": 128,
+            "luma_histogram_16_bins": [
+              212,
+              301,
+              180,
+              166,
+              211,
+              131,
+              116,
+              116,
+              44,
+              34,
+              15,
+              8,
+              1,
+              1,
+              0,
+              0
+            ],
+            "max_rgb_channel_stddev": 62.37
+          }
+        ],
+        "pairs": [
+          {
+            "indices": [
+              0,
+              1
+            ],
+            "mean_absolute_rgb_difference": 28.83,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              0,
+              2
+            ],
+            "mean_absolute_rgb_difference": 35.23,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              1,
+              2
+            ],
+            "mean_absolute_rgb_difference": 40.13,
+            "near_identical": false
+          }
+        ],
+        "retry_indices": [],
+        "reason": "No flat or near-identical shot detected."
+      },
+      "duration_ms": 133
+    },
+    {
+      "id": "step-6",
+      "name": "Edit selected sequence",
+      "model": null,
+      "inputs": {
+        "images": [
+          "outputs/01-ep-133-f9d9e743/shot-1.jpg",
+          "outputs/01-ep-133-f9d9e743/shot-2.jpg",
+          "outputs/01-ep-133-f9d9e743/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 1.0,
+            "mean_rgb": [
+              53.644930555555554,
+              39.56472222222222,
+              19.91229166666667
+            ],
+            "luma_stddev": 35.757497263197614
+          },
+          {
+            "time": 3.75,
+            "mean_rgb": [
+              37.84159722222222,
+              26.631527777777777,
+              17.11423611111111
+            ],
+            "luma_stddev": 30.251974069604525
+          },
+          {
+            "time": 8.75,
+            "mean_rgb": [
+              73.80145833333333,
+              50.01208333333334,
+              29.189166666666665
+            ],
+            "luma_stddev": 44.3518572496469
+          }
+        ],
+        "edit": {
+          "selected_concept": "The sampled city",
+          "treatment": "street percussion",
+          "scene_seconds": [
+            2.0,
+            3.5,
+            6.5
+          ],
+          "movement": [
+            "snap",
+            "pull",
+            "drift"
+          ],
+          "alignment": "left",
+          "typeface": "bold",
+          "accent": "#f29739",
+          "sound": "percussion",
+          "tempo_bpm": 120
+        }
+      },
+      "duration_ms": 1316
+    },
+    {
+      "id": "step-7",
+      "name": "Inspect finished export",
+      "model": null,
+      "inputs": {
+        "video": "outputs/01-ep-133-f9d9e743/final.mp4"
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 2.0,
+            "mean_rgb": [
+              39.42951388888889,
+              27.74736111111111,
+              16.853472222222223
+            ],
+            "luma_stddev": 31.166346271671518
+          },
+          {
+            "time": 6.0,
+            "mean_rgb": [
+              73.29743055555555,
+              49.492152777777775,
+              28.622222222222224
+            ],
+            "luma_stddev": 44.18455368907704
+          },
+          {
+            "time": 10.0,
+            "mean_rgb": [
+              73.83736111111111,
+              50.221180555555556,
+              29.237152777777776
+            ],
+            "luma_stddev": 44.217184166044326
+          }
+        ]
+      },
+      "duration_ms": 209
+    }
+  ],
+  "output_video": "outputs/01-ep-133-f9d9e743/final.mp4",
+  "status": "complete",
+  "finished_at": "2026-11-28T13:15:15.587569+00:00"
+}
