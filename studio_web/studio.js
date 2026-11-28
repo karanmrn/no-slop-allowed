@@ -4,6 +4,8 @@ const brief = $("#brief");
 const submit = form.querySelector("[type=submit]");
 const status = $("#status");
 const film = $("#film");
+const studioPreview = $("#studio-preview");
+const studioPreviewPlayer = studioPreview.querySelector("video");
 const caption = $("#caption");
 const xDraft = $("#x-draft");
 const nativeShare = $("#share");
@@ -32,6 +34,24 @@ async function request(url, options) {
   if (!response.ok)
     throw Object.assign(new Error(data.error || "The local studio could not complete the request."), { status: response.status });
   return data;
+}
+function storyboardPreviewUrl(jobUrl, job) {
+  const url = jobUrl + "/storyboard";
+  return job.state === "running" && job.preview === url ? url : null;
+}
+function setPlayerSource(player, url) {
+  if (player.getAttribute("src") === url) return;
+  if (url) {
+    player.src = url;
+  } else {
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+  }
+}
+function showStudioPreview(url) {
+  setPlayerSource(studioPreviewPlayer, url);
+  studioPreview.hidden = !url;
 }
 function loadCaption(cut) {
   try {
@@ -163,6 +183,7 @@ function renderTrace(trace, fallback) {
   $(".sequence-heading").hidden = !plan?.beats?.length;
 }
 function showResult(active) {
+  showStudioPreview(null);
   desk.classList.toggle("composing", !active);
   $("#export-shortcut").hidden = !active;
   $("#show-inspector").hidden = !active;
@@ -641,6 +662,7 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
         delay = Math.min(delay * 2, 10000);
         continue;
       }
+      if (watching()) showStudioPreview(storyboardPreviewUrl(jobUrl, job));
       if ((job.progress || job.step) && watching()) {
         $("#decisions").hidden = false;
         $("#timeline").hidden = true;
@@ -681,6 +703,7 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
     }
     status.textContent = error.message;
   } finally {
+    if (version === selection) showStudioPreview(null);
     try { sessionStorage.removeItem("cut36.pending"); } catch {}
     submit.disabled = false;
   }

@@ -55,6 +55,7 @@
                 <div class="archived-reply">
                   <h2>Cut36</h2>
                   <p class="turn-status" role="status"></p>
+                  <p class="storyboard-preview-label" hidden>Storyboard preview · Final cut is rendering</p>
                   <video class="archived-film" controls playsinline preload="metadata" hidden></video>
                   <div class="result-actions" hidden>
                     <a download="Cut36.mp4">Download video</a>
@@ -94,6 +95,10 @@
               </div>
               <div id="decisions" hidden>
                 <p id="direction"></p>
+                <div id="studio-preview" hidden>
+                  <p class="storyboard-preview-label">Storyboard preview · Final cut is rendering</p>
+                  <video class="archived-film" controls playsinline preload="metadata" aria-label="Storyboard preview"></video>
+                </div>
                 <details id="timeline">
                   <summary>Run activity</summary>
                   <ol id="events"></ol>

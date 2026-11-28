@@ -73,6 +73,24 @@ class ScreeningRoomTest(unittest.TestCase):
                 "state": "running", "step": "Visual screening unavailable", "progress": progress,
             })
 
+    def test_storyboard_is_available_while_final_is_still_rendering(self):
+        job = "a" * 32
+        directory = self.server.jobs_dir / job
+        directory.mkdir(parents=True)
+        self.server.jobs[job] = ("running", None)
+        url = "/api/jobs/" + job
+        with self.request(url) as response:
+            self.assertNotIn("preview", json.load(response))
+        (directory / "storyboard.mp4").write_bytes(b"storyboard")
+        with self.request(url) as response:
+            self.assertEqual(json.load(response), {"state": "running", "preview": url + "/storyboard"})
+        with self.request(url + "/storyboard", headers={"Range": "bytes=0-4"}) as response:
+            self.assertEqual(response.status, 206)
+            self.assertEqual(response.read(), b"story")
+        with self.assertRaises(HTTPError) as pending:
+            self.request(url + "/film")
+        self.assertEqual(pending.exception.code, 404)
+
     def test_submits_a_brief_and_serves_the_cut_download_and_trace(self):
         with self.request("/") as page:
             html = page.read()

@@ -59,6 +59,12 @@
   overflow-wrap: anywhere;
 }
 
+.storyboard-preview-label {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: var(--label);
+}
+
 .cut-reply h2,
 .cut-reply h3,
 .cut-reply h4 {

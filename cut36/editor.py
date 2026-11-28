@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageStat
 
 WIDTH, HEIGHT = 720, 1280
 FPS = 24
+CLIP_SECONDS = 15
 
 
 @dataclass(frozen=True)
@@ -30,27 +31,27 @@ class Edit:
 
 # All timings are integer frames. Cues land on each scene change in the score.
 EDITS = {
-    "The sampled city": Edit("street percussion", (48, 84, 156), ("snap", "pull", "drift"),
+    "The sampled city": Edit("street percussion", (60, 105, 195), ("snap", "pull", "drift"),
                              "left", "bold", "#fff5da", "#f29739", 120, "percussion"),
-    "A beat in three gestures": Edit("pad sequence", (72, 72, 144), ("hold", "snap", "pull"),
+    "A beat in three gestures": Edit("pad sequence", (90, 90, 180), ("hold", "snap", "pull"),
                                      "right", "bold", "#ffffff", "#ff543f", 120, "percussion"),
-    "Before the crowd": Edit("starting line", (96, 48, 144), ("creep", "snap", "pull"),
+    "Before the crowd": Edit("starting line", (120, 60, 180), ("creep", "snap", "pull"),
                              "left", "bold", "#f2f7ff", "#96c4ff", 90, "pulse"),
-    "The extra possession": Edit("court rhythm", (48, 120, 120), ("snap", "drift", "pull"),
+    "The extra possession": Edit("court rhythm", (60, 150, 150), ("snap", "drift", "pull"),
                                  "right", "bold", "#f6ffef", "#c3ed8c", 96, "pulse"),
-    "One continuous pour": Edit("pour study", (96, 120, 72), ("creep", "drift", "pull"),
+    "One continuous pour": Edit("pour study", (120, 150, 90), ("creep", "drift", "pull"),
                                 "center", "serif", "#fff2d8", "#d6a978", 72, "warm"),
-    "Café opening hour": Edit("opening light", (108, 72, 108), ("drift", "hold", "pull"),
+    "Café opening hour": Edit("opening light", (135, 90, 135), ("drift", "hold", "pull"),
                               "left", "serif", "#fff5eb", "#f7c191", 64, "warm"),
-    "The missing decision": Edit("quiet reveal", (84, 84, 120), ("hold", "drift", "creep"),
+    "The missing decision": Edit("quiet reveal", (105, 105, 150), ("hold", "drift", "creep"),
                                  "left", "sans", "#f1f6ff", "#9ec6ff", 68, "chime"),
-    "Back to back": Edit("paper sequence", (60, 96, 132), ("snap", "hold", "pull"),
+    "Back to back": Edit("paper sequence", (75, 120, 165), ("snap", "hold", "pull"),
                          "center", "sans", "#fff4e8", "#e9a6c9", 80, "chime"),
-    "The working detail": Edit("detail study", (78, 108, 102), ("creep", "drift", "pull"),
+    "The working detail": Edit("detail study", (98, 134, 128), ("creep", "drift", "pull"),
                                "left", "sans", "#fffdf6", "#d8d7be", 72, "warm"),
-    "A moment in use": Edit("observational", (96, 96, 96), ("hold", "drift", "hold"),
+    "A moment in use": Edit("observational", (120, 120, 120), ("hold", "drift", "hold"),
                             "left", "serif", "#ffffff", "#e0daca", 68, "warm"),
-    "The visual proof": Edit("match cut", (72, 96, 120), ("hold", "snap", "pull"),
+    "The visual proof": Edit("match cut", (90, 120, 150), ("hold", "snap", "pull"),
                              "center", "bold", "#f5f5f5", "#dbdbdb", 84, "pulse"),
 }
 DEFAULT_EDIT = EDITS["A moment in use"]

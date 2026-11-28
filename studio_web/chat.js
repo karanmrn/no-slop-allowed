@@ -49,21 +49,29 @@
     const movie = archive.querySelector("video");
     const actions = archive.querySelector(".result-actions");
     article.querySelector(".turn-text").textContent = turn.text || "Use the attached brief.";
-    views.set(turn, { article, archive, movie, actions, message: archive.querySelector(".turn-status") });
+    views.set(turn, {
+      article, archive, movie, actions,
+      message: archive.querySelector(".turn-status"),
+      previewLabel: archive.querySelector(".storyboard-preview-label"),
+      preview: null,
+    });
     updateTurn(turn);
     thread.append(article);
   }
 
   function updateTurn(turn) {
-    const { movie, actions, message } = views.get(turn);
+    const { movie, actions, message, preview, previewLabel } = views.get(turn);
     message.textContent = turn.status || "";
-    if (turn.movie && jobPath.test(turn.job) && !movie.hasAttribute("src")) {
-      movie.src = turn.job + "/film";
-      movie.setAttribute("aria-label", "Video for " + (turn.text.slice(0, 100) || "the attached brief"));
-      actions.querySelector("a").href = turn.job + "/download";
-      movie.hidden = false;
-      actions.hidden = false;
-    }
+    const finished = Boolean(turn.movie && jobPath.test(turn.job));
+    const source = finished ? turn.job + "/film" : preview;
+    setPlayerSource(movie, source);
+    movie.setAttribute("aria-label", finished
+      ? "Video for " + (turn.text.slice(0, 100) || "the attached brief")
+      : "Storyboard preview");
+    movie.hidden = !source;
+    previewLabel.hidden = !preview || finished;
+    actions.hidden = !finished;
+    if (finished) actions.querySelector("a").href = turn.job + "/download";
   }
 
   function setTranscript(visible, turn) {
@@ -109,9 +117,11 @@
     return turns.slice(0, end).map(turn => turn.text).filter(Boolean).join("\nRevision: ");
   }
 
-  function setTurnStatus(turn, message) {
-    if (turn.status === message) return;
+  function setTurnStatus(turn, message, preview = views.get(turn).preview) {
+    const view = views.get(turn);
+    if (turn.status === message && view.preview === preview) return;
     turn.status = message;
+    view.preview = preview;
     updateTurn(turn);
     save();
   }
@@ -123,7 +133,7 @@
         const job = await request(turn.job);
         if (job.state !== "running") return job;
         delay = 1000;
-        setTurnStatus(turn, job.progress || "Generating your video…");
+        setTurnStatus(turn, job.progress || "Generating your video…", storyboardPreviewUrl(turn.job, job));
       } catch (error) {
         if (error.status && error.status < 500) throw error;
         delay = Math.min(delay * 2, 10000);
@@ -165,6 +175,7 @@
           turn.status = error.message;
         }
         turn.done = true;
+        views.get(turn).preview = null;
         submissions.delete(turn);
         updateTurn(turn);
         save();

@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import secrets
 import sys
+import threading
 import time
 from uuid import uuid4
 
@@ -50,16 +51,20 @@ def main():
         temp.write_text(json.dumps(trace, indent=2, default=str, ensure_ascii=False))
         temp.replace(trace_path)
 
+    trace_lock = threading.Lock()
+
     def step(name, started, inputs, outputs, model=None, prompt=None, calls=None):
-        trace["steps"].append(dict(id=f"step-{len(trace['steps']) + 1}", name=name,
-                                   model=model, inputs=inputs, prompt=prompt,
-                                   tool_calls=calls or [], outputs=outputs,
-                                   duration_ms=round(1000 * (time.monotonic() - started))))
-        checkpoint()
+        with trace_lock:
+            trace["steps"].append(dict(id=f"step-{len(trace['steps']) + 1}", name=name,
+                                       model=model, inputs=inputs, prompt=prompt,
+                                       tool_calls=calls or [], outputs=outputs,
+                                       duration_ms=round(1000 * (time.monotonic() - started))))
+            checkpoint()
 
     def phase(message):
-        trace["progress"] = message
-        checkpoint()
+        with trace_lock:
+            trace["progress"] = message
+            checkpoint()
 
     phase("Finding references for your brief…")
     try:
@@ -123,7 +128,6 @@ def main():
         beats = plan["beats"]
 
         def image(index, prompt, offset=0):
-            phase(f"Generating storyboard image {index + 1} of {len(beats)}…")
             suffix = "-alternate" if offset else ""
             path = folder / f"shot-{index + 1}{suffix}.jpg"
             shot_seed = (seed + index + offset) % (2**31)
@@ -163,7 +167,13 @@ def main():
             images, motion_clips, receipt = graphics.create(plan, folder)
             step("Animate a product graphic", start, {"concept": plan["selected_concept"]}, receipt)
         else:
-            images = [image(i, beat["image_prompt"]) for i, beat in enumerate(beats)]
+            phase(f"Generating {len(beats)} storyboard images…")
+            images = [None] * len(beats)
+            with ThreadPoolExecutor(max_workers=3) as workers:
+                shots = {workers.submit(image, i, beat["image_prompt"]): i for i, beat in enumerate(beats)}
+                for completed, future in enumerate(as_completed(shots), start=1):
+                    images[shots[future]] = future.result()
+                    phase(f"Generating storyboard images · {completed} of {len(beats)} ready")
         start = time.monotonic()
         observation = critic.assess(images)
         step("Compare generated frames", start, {"frames": images}, observation)
@@ -189,6 +199,7 @@ def main():
                 correction = verdict["correction"]
         for index in ([] if motion_clips else retry):
             prompt = beats[index]["image_prompt"] + " Reshoot direction: " + correction
+            phase(f"Refining storyboard image {index + 1}…")
             alternative = image(index, prompt, offset=1000)
             revised = images.copy()
             revised[index] = alternative

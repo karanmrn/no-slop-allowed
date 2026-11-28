@@ -1,5 +1,6 @@
 """Serve the local Cut36 screening room. Start with python studio.py."""
 
+from concurrent.futures import ThreadPoolExecutor
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -90,7 +91,7 @@ ASSETS = {"/": ("index.html", "text/html"),
           "/preview.jpg": ("preview.jpg", "image/jpeg"),
           "/preview.json": ("preview.json", "application/json")}
 ARTIFACTS = {"film": "final.mp4", "download": "final.mp4", "trace": "traces.json"}
-JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(film|download|trace|cuts/(?:story|signal)))?")
+JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(storyboard|film|download|trace|cuts/(?:story|signal)))?")
 
 
 SELECTION_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})/selection")
@@ -155,6 +156,7 @@ class StudioServer(ThreadingHTTPServer):
         self.jobs_dir = Path(jobs_dir).resolve()
         self.profiles = ProfileStore(self.jobs_dir)
         self.lock = threading.Lock()
+        self.storyboards = ThreadPoolExecutor(max_workers=1)
         self.active = None
         self.jobs = {}
         for directory in self.jobs_dir.glob("*"):
@@ -243,8 +245,21 @@ class StudioServer(ThreadingHTTPServer):
             raise
         with self.lock:
             self.jobs[job] = ("running", None)
+        self.storyboards.submit(self.render_storyboard, brief, directory)
         threading.Thread(target=self.render, args=(job, directory, flags)).start()
         return f"/api/jobs/{job}"
+
+    def server_close(self):
+        super().server_close()
+        self.storyboards.shutdown(wait=True, cancel_futures=True)
+
+    @staticmethod
+    def render_storyboard(brief, directory):
+        try:
+            from cut36.studio_storyboard import render
+            render(brief, directory)
+        except Exception as exc:
+            print(f"Storyboard preview unavailable: {exc}", file=sys.stderr)
 
     def render(self, job, directory, flags):
         state, artifact_dir = "failed", None
@@ -472,6 +487,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                 record = self.server.jobs.get(job)
             if record:
                 state, directory = record
+                storyboard = self.server.jobs_dir / job / "storyboard.mp4"
+                if artifact == "storyboard":
+                    if storyboard.is_symlink():
+                        self.send_json(404, {"error": "File unavailable."})
+                    else:
+                        self.send_file(storyboard, "video/mp4")
+                    return
                 if artifact is None:
                     data = {"state": state}
                     if state == "ready":
@@ -497,6 +519,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                                     data["step"] = steps[-1]["name"]
                             except (ValueError, KeyError, TypeError, OSError):
                                 pass
+                    if storyboard.is_file() and not storyboard.is_symlink():
+                        data["preview"] = f"/api/jobs/{job}/storyboard"
                     self.send_json(200, data)
                     return
                 if directory is not None:
