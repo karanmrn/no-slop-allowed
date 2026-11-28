@@ -1,0 +1,6 @@
+[submodule "firstmate"]
+	path = apps/Cut36/vendor/firstmate
+	url = https://github.com/karanmrn/firstmate.git
+[submodule "video-short"]
+	path = apps/Cut36/vendor/video-short
+	url = https://github.com/petergyang/video-short.git
