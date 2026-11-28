@@ -1,5 +1,16 @@
 const $ = selector => document.querySelector(selector);
 const field = $("textarea");
+const picker = $("#brief-picker");
+let presets = [];
+request("/api/hidden-briefs").then(rows => {
+  presets = rows;
+  rows.forEach((row, index) => picker.add(new Option(row.title + " · " + row.treatment, String(index))));
+  picker.hidden = !!turns.length || !rows.length;
+}).catch(() => {});
+picker.onchange = () => {
+  if (picker.value !== "") field.value = presets[Number(picker.value)].brief;
+  field.focus();
+};
 let turns;
 try { turns = JSON.parse(localStorage.getItem("cut36.chat") || "[]"); } catch { turns = []; }
 let busy = false;
@@ -13,6 +24,7 @@ function bubble(content, user = false) {
 }
 function show() {
   $("#thread").replaceChildren();
+  picker.hidden = !!turns.length || !presets.length;
   $("h1").hidden = !!turns.length;
   $("#fresh").hidden = !turns.length || turns.some(t => !t.done);
   field.placeholder = turns.length ? "What would you like to change?" : "Describe your video…";
@@ -48,7 +60,7 @@ async function render() {
       try {
         if (!turn.job) {
           const brief = turns.slice(0, turns.indexOf(turn) + 1).map(t => t.text).join("\nRevision: ");
-          const result = await request("/api/jobs", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({brief})});
+          const result = await request("/api/jobs", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({brief, treatment:turn.treatment})});
           turn.job = result.status;
           save();
         }
@@ -83,7 +95,8 @@ $("form").onsubmit = event => {
     return;
   }
   $("#note").textContent = "";
-  turns.push({text,status:busy ? "Queued for the next version." : "Starting your video…"});
+  const treatment = turns[0]?.treatment || (picker.value === "" ? undefined : presets[Number(picker.value)]?.treatment);
+  turns.push({text,treatment,status:busy ? "Queued for the next version." : "Starting your video…"});
   field.value = ""; save(); show(); render(); field.focus();
 };
 field.onkeydown = event => {
@@ -91,5 +104,5 @@ field.onkeydown = event => {
     event.preventDefault(); $("form").requestSubmit();
   }
 };
-$("#fresh").onclick = () => { turns = []; save(); show(); field.focus(); };
+$("#fresh").onclick = () => { turns = []; picker.value = ""; field.value = ""; save(); show(); field.focus(); };
 show(); render();
