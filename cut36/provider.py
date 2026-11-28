@@ -28,7 +28,7 @@ def _fetch(request, limit, timeout, stage):
     return data
 
 
-def generate(prompt: str, destination: Path, seed: int) -> dict:
+def generate(prompt: str, destination: Path, seed: int, *, checkpoint=None) -> dict:
     """Write one frame atomically and return traceable, credential-free metadata."""
     key = os.environ.get("FAL_KEY", "").strip()
     if not key:
@@ -49,7 +49,7 @@ def generate(prompt: str, destination: Path, seed: int) -> dict:
         "num_images": 1,
         "output_format": output_format,
     }
-    result = queue_json(MODEL, args)
+    result = queue_json(MODEL, args, checkpoint=checkpoint) if checkpoint else queue_json(MODEL, args)
     try:
         image_url = result["images"][0]["url"]
         if not isinstance(image_url, str) or urlsplit(image_url).scheme != "https":

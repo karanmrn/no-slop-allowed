@@ -21,6 +21,21 @@
     if (Array.isArray(saved)) turns = saved.filter(turn => typeof turn?.text === "string");
     brief.value = sessionStorage.getItem(draftKey) ?? "";
   } catch {}
+  const picker = $("#brief-picker");
+  const presetControl = $("#preset-control");
+  let presets = [];
+  request("/api/hidden-briefs").then(rows => {
+    presets = rows;
+    rows.forEach((row, index) => picker.add(new Option(row.title + " · " + row.treatment, String(index))));
+    presetControl.hidden = !!turns.length || !rows.length;
+  }).catch(() => {});
+  picker.onchange = () => {
+    if (picker.value !== "") {
+      brief.value = presets[Number(picker.value)].brief;
+      brief.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    brief.focus();
+  };
   const initialPlaceholder = brief.placeholder;
   resizeBrief();
 
@@ -34,25 +49,36 @@
     const movie = archive.querySelector("video");
     const actions = archive.querySelector(".result-actions");
     article.querySelector(".turn-text").textContent = turn.text || "Use the attached brief.";
-    views.set(turn, { article, archive, movie, actions, message: archive.querySelector(".turn-status") });
+    views.set(turn, {
+      article, archive, movie, actions,
+      message: archive.querySelector(".turn-status"),
+      previewLabel: archive.querySelector(".storyboard-preview-label"),
+      storyboards: archive.querySelector(".turn-storyboards"),
+      preview: null,
+    });
     updateTurn(turn);
     thread.append(article);
   }
 
   function updateTurn(turn) {
-    const { movie, actions, message } = views.get(turn);
+    const { movie, actions, message, preview, previewLabel, storyboards } = views.get(turn);
     message.textContent = turn.status || "";
-    if (turn.movie && jobPath.test(turn.job) && !movie.hasAttribute("src")) {
-      movie.src = turn.job + "/film";
-      movie.setAttribute("aria-label", "Video for " + (turn.text.slice(0, 100) || "the attached brief"));
-      actions.querySelector("a").href = turn.job + "/download";
-      movie.hidden = false;
-      actions.hidden = false;
-    }
+    const finished = Boolean(turn.movie && jobPath.test(turn.job));
+    const source = finished ? turn.job + "/film" : preview;
+    setPlayerSource(movie, source);
+    movie.setAttribute("aria-label", finished
+      ? "Video for " + (turn.text.slice(0, 100) || "the attached brief")
+      : "Storyboard preview");
+    movie.hidden = !source;
+    previewLabel.hidden = !preview || finished;
+    actions.hidden = !finished;
+    if (finished) actions.querySelector("a").href = turn.job + "/download";
+    showStoryboardChoices(storyboards, turn.job, turn.boards);
   }
 
   function setTranscript(visible, turn) {
     transcript = visible;
+    presetControl.hidden = !!turns.length || !presets.length;
     thread.hidden = !visible || !turns.length;
     workspaceBrief.hidden = !thread.hidden;
     if (visible && turns.length) desk.classList.remove("composing");
@@ -93,9 +119,11 @@
     return turns.slice(0, end).map(turn => turn.text).filter(Boolean).join("\nRevision: ");
   }
 
-  function setTurnStatus(turn, message) {
-    if (turn.status === message) return;
+  function setTurnStatus(turn, message, preview = views.get(turn).preview) {
+    const view = views.get(turn);
+    if (turn.status === message && view.preview === preview) return;
     turn.status = message;
+    view.preview = preview;
     updateTurn(turn);
     save();
   }
@@ -105,9 +133,15 @@
     for (;;) {
       try {
         const job = await request(turn.job);
+        if (job.storyboards && !turn.boards) {
+          turn.boards = job.storyboards;
+          updateTurn(turn);
+          save();
+        }
         if (job.state !== "running") return job;
         delay = 1000;
-        setTurnStatus(turn, job.step ? "Completed · " + job.step : "Generating your video…");
+        const message = job.progress || (job.step ? "Completed · " + job.step : "Generating your video…");
+        setTurnStatus(turn, message, storyboardPreviewUrl(turn.job, job));
       } catch (error) {
         if (error.status && error.status < 500) throw error;
         delay = Math.min(delay * 2, 10000);
@@ -130,12 +164,12 @@
           if (!jobPath.test(turn.job)) {
             setTurnStatus(turn, "Starting your video…");
             const queued = submissions.get(turn);
-            if (!queued && turn.hasAssets)
+            if (!queued && (turn.hasAssets || turn.hasBrand))
               throw new Error("Attach the files again to render this message.");
             const options = queued || {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...turn.settings, brief: context(index + 1) }),
+              body: JSON.stringify({ treatment: turn.treatment, ...turn.settings, brief: context(index + 1) }),
             };
             const accepted = await request("/api/jobs", options);
             if (!jobPath.test(accepted.status)) throw new Error("The studio returned an invalid job.");
@@ -149,6 +183,7 @@
           turn.status = error.message;
         }
         turn.done = true;
+        views.get(turn).preview = null;
         submissions.delete(turn);
         updateTurn(turn);
         save();
@@ -182,7 +217,11 @@
       return;
     }
     const settings = creativeSettings();
-    const hasAssets = ["documents", "audio", "footage", "evidence"].some(id => document.getElementById(id).files.length);
+    const treatment = turns[0]?.settings?.treatment || turns[0]?.treatment ||
+      (picker.value !== "" && !turns.length ? presets[Number(picker.value)]?.treatment : undefined);
+    if (compatibleWithStoryboard(settings))
+      settings.treatment = treatment || (falConnected || $("#brand").files.length ? "editorial" : undefined);
+    const hasAssets = ["documents", "brand", "audio", "footage", "evidence"].some(id => document.getElementById(id).files.length);
     const turn = { text, status: busy ? "Queued for the next version." : "Starting your video…", settings, hasAssets };
     try {
       submissions.set(turn, submission(message, settings));

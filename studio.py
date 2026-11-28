@@ -1,5 +1,6 @@
 """Serve the local Cut36 screening room. Start with python studio.py."""
 
+from concurrent.futures import ThreadPoolExecutor
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -22,7 +23,8 @@ from cut36.studio_profiles import COOKIE, PROFILE_ROUTE, SESSION_SECONDS, Profil
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 48_000
 MAX_BRIEF = 4_000
-UPLOADS = {"audio": ("--music-file", "soundtrack", 12 * 1024**2),
+UPLOADS = {"brand": ("--brand-image", "brand-image", 8 * 1024**2),
+           "audio": ("--music-file", "soundtrack", 12 * 1024**2),
            "footage": ("--footage", "footage", 32 * 1024**2),
            "evidence": ("--signals", "signals.json", 256 * 1024)}
 UPLOAD_TYPE = "application/vnd.cut36.job"
@@ -30,6 +32,12 @@ UPLOAD_TYPE = "application/vnd.cut36.job"
 
 def parse_options(data):
     flags = []
+    treatment = data.get("treatment")
+    if treatment is not None:
+        from cut36.short_film import TREATMENTS
+        if not isinstance(treatment, str) or treatment not in TREATMENTS:
+            raise ValueError("Choose an available film treatment.")
+        flags.append("--treatment=" + treatment)
     for key in ("format", "music"):
         value = data.get(key, "")
         if not isinstance(value, str) or len(value) > 200 or any(ord(ch) < 32 for ch in value):
@@ -84,7 +92,7 @@ ASSETS = {"/": ("index.html", "text/html"),
           "/preview.jpg": ("preview.jpg", "image/jpeg"),
           "/preview.json": ("preview.json", "application/json")}
 ARTIFACTS = {"film": "final.mp4", "download": "final.mp4", "trace": "traces.json"}
-JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(film|download|trace|cuts/(?:story|signal)))?")
+JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(storyboard|board-[ab]|film|download|trace|cuts/(?:story|signal)))?")
 
 
 SELECTION_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})/selection")
@@ -149,8 +157,10 @@ class StudioServer(ThreadingHTTPServer):
         self.jobs_dir = Path(jobs_dir).resolve()
         self.profiles = ProfileStore(self.jobs_dir)
         self.lock = threading.Lock()
+        self.storyboards = ThreadPoolExecutor(max_workers=1)
         self.active = None
         self.jobs = {}
+        pending = []
         for directory in self.jobs_dir.glob("*"):
             if not re.fullmatch(r"[a-f0-9]{32}", directory.name) or directory.is_symlink():
                 continue
@@ -160,9 +170,28 @@ class StudioServer(ThreadingHTTPServer):
                 if manifest:
                     publish_movie(candidate, manifest["selected"])
                 self.jobs[directory.name] = ("ready", candidate)
+            elif (directory / "pending-render.json").is_file():
+                try:
+                    flags = json.loads((directory / "pending-render.json").read_text())
+                    if not isinstance(flags, list) or not all(isinstance(f, str) for f in flags):
+                        continue
+                except (ValueError, OSError):
+                    continue
+                pending.append((directory.name, directory, flags))
+                self.jobs[directory.name] = ("running", None)
         super().__init__(("127.0.0.1", port), StudioHandler)
         self.host = f"127.0.0.1:{self.server_port}"
         self.origin = f"http://{self.host}"
+
+        if pending:
+            self.active = pending[0][0]
+            threading.Thread(target=self._recover, args=(pending,), daemon=True).start()
+
+    def _recover(self, pending):
+        for job, directory, flags in pending:
+            self.render(job, directory, flags, recovering=True)
+        with self.lock:
+            self.active = None
 
     @staticmethod
     def completed_cut(output):
@@ -175,6 +204,14 @@ class StudioServer(ThreadingHTTPServer):
             (candidates[0] / name).is_file() and not (candidates[0] / name).is_symlink()
             and (candidates[0] / name).stat().st_size for name in ("final.mp4", "traces.json")
         ):
+            try:
+                trace = json.loads((candidates[0] / "traces.json").read_text())
+                if not isinstance(trace, dict):
+                    return None
+            except (ValueError, OSError):
+                return None
+            if trace.get("treatment") and trace.get("status") != "complete":
+                return None
             return candidates[0]
         return None
 
@@ -230,6 +267,9 @@ class StudioServer(ThreadingHTTPServer):
             flags.extend(save_uploads(directory, sizes, source))
             brief = studio_documents.extend_brief(brief, documents, source)
             (directory / "brief.txt").write_text(brief, encoding="utf-8")
+            if any(flag.startswith("--treatment=") for flag in flags):
+                flags += ["--resume-folder", f"output/brief-{job[:8]}"]
+                (directory / "pending-render.json").write_text(json.dumps(flags))
         except (ValueError, OSError):
             with self.lock:
                 self.active = None
@@ -237,14 +277,27 @@ class StudioServer(ThreadingHTTPServer):
             raise
         with self.lock:
             self.jobs[job] = ("running", None)
+        self.storyboards.submit(self.render_storyboard, brief, directory)
         threading.Thread(target=self.render, args=(job, directory, flags)).start()
         return f"/api/jobs/{job}"
 
-    def render(self, job, directory, flags):
+    def server_close(self):
+        super().server_close()
+        self.storyboards.shutdown(wait=True, cancel_futures=True)
+
+    @staticmethod
+    def render_storyboard(brief, directory):
+        try:
+            from cut36.studio_storyboard import render
+            render(brief, directory)
+        except Exception as exc:
+            print(f"Storyboard preview unavailable: {exc}", file=sys.stderr)
+
+    def render(self, job, directory, flags, recovering=False):
         state, artifact_dir = "failed", None
         try:
             output = directory / "output"
-            output.mkdir()
+            output.mkdir(exist_ok=True)
             with subprocess.Popen(
                 [sys.executable, str(self.runner), "brief.txt", "--output", "output", *flags],
                 cwd=directory,
@@ -252,7 +305,7 @@ class StudioServer(ThreadingHTTPServer):
                 start_new_session=os.name != "nt",
             ) as process:
                 try:
-                    returncode = process.wait(timeout=RUN_TIMEOUT)
+                    returncode = process.wait(timeout=1100 if any(f.startswith("--treatment=") for f in flags) else RUN_TIMEOUT)
                 except subprocess.TimeoutExpired:
                     try:
                         if os.name == "nt":
@@ -275,7 +328,9 @@ class StudioServer(ThreadingHTTPServer):
         finally:
             with self.lock:
                 self.jobs[job] = (state, artifact_dir)
-                self.active = None
+                if not recovering:
+                    self.active = None
+            (directory / "pending-render.json").unlink(missing_ok=True)
 
 
 class StudioHandler(BaseHTTPRequestHandler):
@@ -439,6 +494,15 @@ class StudioHandler(BaseHTTPRequestHandler):
             except DatabaseError:
                 self.send_json(500, {"error": "Could not access studio profiles."})
             return
+        if self.path == "/api/hidden-briefs":
+            records = []
+            for path in sorted((ROOT / "briefs" / "hidden").glob("*.md")):
+                text = path.read_text(encoding="utf-8").strip()
+                styles = {"01": ["craft", "archive", "editorial"], "02": ["launch", "pov"], "03": ["portrait"]}
+                for style in styles.get(path.name[:2], []):
+                    records.append({"title": text.splitlines()[0].lstrip("# "), "brief": text, "treatment": style})
+            self.send_json(200, records)
+            return
         if self.path == "/api/session":
             mode = "fal connected" if os.environ.get("FAL_KEY", "").strip() else "Local motion graphics"
             self.send_json(200, {"service": "cut36", "mode": mode})
@@ -457,6 +521,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                 record = self.server.jobs.get(job)
             if record:
                 state, directory = record
+                storyboard = self.server.jobs_dir / job / "storyboard.mp4"
+                if artifact == "storyboard":
+                    if storyboard.is_symlink():
+                        self.send_json(404, {"error": "File unavailable."})
+                    else:
+                        self.send_file(storyboard, "video/mp4")
+                    return
                 if artifact is None:
                     data = {"state": state}
                     if state == "ready":
@@ -474,13 +545,33 @@ class StudioHandler(BaseHTTPRequestHandler):
                     elif state == "running":
                         for trace in (self.server.jobs_dir / job / "output").glob("brief-*/traces.json"):
                             try:
-                                steps = json.loads(trace.read_text(encoding="utf-8")).get("steps", [])
+                                record = json.loads(trace.read_text(encoding="utf-8"))
+                                if record.get("progress"):
+                                    data["progress"] = record["progress"]
+                                steps = record.get("steps", [])
                                 if steps:
                                     data["step"] = steps[-1]["name"]
                             except (ValueError, KeyError, TypeError, OSError):
                                 pass
+                    if storyboard.is_file() and not storyboard.is_symlink():
+                        data["preview"] = f"/api/jobs/{job}/storyboard"
+                    output = self.server.jobs_dir / job / "output"
+                    trace = next(output.glob("brief-*/traces.json"), None)
+                    if trace:
+                        try:
+                            choice = json.loads(trace.read_text()).get("storyboard_choice")
+                            if choice:
+                                data["storyboards"] = {"winner": choice["winner"], "reason": choice["reason"]}
+                        except (OSError, ValueError, KeyError):
+                            pass
                     self.send_json(200, data)
                     return
+                if artifact in ("board-a", "board-b"):
+                    output = self.server.jobs_dir / job / "output"
+                    image = next(output.glob("brief-*/storyboard-" + artifact[-1] + ".jpg"), None)
+                    if image:
+                        self.send_file(image, "image/jpeg")
+                        return
                 if directory is not None:
                     extra = {"Content-Disposition": 'attachment; filename="Cut36.mp4"'} if artifact == "download" else {}
                     kind = "application/json" if artifact == "trace" else "video/mp4"
@@ -492,6 +583,9 @@ class StudioHandler(BaseHTTPRequestHandler):
                             self.send_json(404, {"error": "Cut unavailable."})
                             return
                         filename = f"{key}.mp4"
+                    if not filename:
+                        self.send_json(404, {"error": "Artifact unavailable."})
+                        return
                     self.send_file(directory / filename, kind, extra)
                     return
         self.send_json(404, {"error": "Page unavailable."})

@@ -1,10 +1,12 @@
 """Authenticated JSON inference through fal's durable queue."""
 
+import hashlib
 import json
 import os
 import re
 import subprocess
 import time
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 BASE = "https://queue.fal.run"
@@ -52,18 +54,9 @@ def _get(url, key, deadline, limit):
             time.sleep(max(0, min(1, deadline - time.monotonic())))
 
 
-def queue_json(endpoint, arguments, *, timeout=120, limit=1_000_000):
-    """Submit once and return the model result dictionary within timeout seconds."""
-    key = os.environ.get("FAL_KEY", "").strip()
-    if not re.fullmatch(r'[!-~]+', key) or any(c in key for c in '"\\'):
-        raise RuntimeError("Set a valid FAL_KEY.")
-    if not re.fullmatch(PATH, endpoint) or any(p in {".", ".."} for p in endpoint.split("/")):
-        raise ValueError("Invalid fal endpoint.")
-    deadline = time.monotonic() + timeout
-    with NamedTemporaryFile(mode="w") as payload:
-        json.dump(arguments, payload)
-        payload.flush()
-        handle = _request(f"{BASE}/{endpoint}", key, deadline, 65536, payload.name)
+def _validated_handle(handle):
+    if not isinstance(handle, dict):
+        raise RuntimeError("Invalid fal queue handle.")
     request_id = handle.get("request_id")
     if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", request_id):
         raise RuntimeError("fal queue returned an invalid request ID.")
@@ -72,6 +65,66 @@ def queue_json(endpoint, arguments, *, timeout=120, limit=1_000_000):
         pattern = rf"{re.escape(BASE)}/{PATH}/requests/{re.escape(request_id)}{suffix}"
         if not isinstance(url, str) or not re.fullmatch(pattern, url) or {"..", "."}.intersection(url.split("/")):
             raise RuntimeError("fal queue returned an invalid request handle.")
+    # Only persist validated queue URLs and the provider ID.
+    return {field: handle[field] for field in ("request_id", "status_url", "response_url")}
+
+
+def _submit(endpoint, arguments, key, deadline):
+    payload = NamedTemporaryFile(mode="w", encoding="utf-8", delete=False)
+    try:
+        with payload:
+            json.dump(arguments, payload)
+        return _validated_handle(_request(f"{BASE}/{endpoint}", key, deadline, 65536, payload.name))
+    finally:
+        Path(payload.name).unlink(missing_ok=True)
+
+
+def _checkpointed_submit(path, endpoint, arguments, key, deadline):
+    encoded = json.dumps(arguments, sort_keys=True, separators=(",", ":")).encode()
+    signature = {"endpoint": endpoint, "input_sha256": hashlib.sha256(encoded).hexdigest()}
+    # Claim before POST. A worker dying between POST and the response leaves a
+    # pending marker; a later worker cannot safely repeat that billable call.
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            raise RuntimeError("Unable to read the existing fal request checkpoint.") from None
+        if not isinstance(record, dict) or any(record.get(k) != v for k, v in signature.items()):
+            raise RuntimeError("Fal checkpoint belongs to a different request.")
+        if "handle" not in record:
+            raise RuntimeError("Fal submission is pending or unconfirmed. Check the original request in fal history.")
+        return _validated_handle(record["handle"])
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(signature, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    handle = _submit(endpoint, arguments, key, deadline)
+    staged = NamedTemporaryFile("w", dir=path.parent, delete=False)
+    try:
+        with staged:
+            json.dump({**signature, "handle": handle}, staged)
+            staged.flush()
+            os.fsync(staged.fileno())
+        os.replace(staged.name, path)
+    finally:
+        Path(staged.name).unlink(missing_ok=True)
+    return handle
+
+
+def queue_json(endpoint, arguments, *, timeout=120, limit=1_000_000, checkpoint=None):
+    """Use an optional persistent handle to resume an accepted job after a restart."""
+    key = os.environ.get("FAL_KEY", "").strip()
+    if not re.fullmatch(r'[!-~]+', key) or any(c in key for c in '"\\'):
+        raise RuntimeError("Set a valid FAL_KEY.")
+    if not re.fullmatch(PATH, endpoint) or any(p in {".", ".."} for p in endpoint.split("/")):
+        raise ValueError("Invalid fal endpoint.")
+    deadline = time.monotonic() + timeout
+    if checkpoint is None:
+        handle = _submit(endpoint, arguments, key, deadline)
+    else:
+        handle = _checkpointed_submit(Path(checkpoint), endpoint, arguments, key, deadline)
     while True:
         state = _get(handle["status_url"], key, deadline, 65536)
         if state.get("status") == "COMPLETED":

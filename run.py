@@ -29,10 +29,17 @@ def main():
     parser.add_argument("--still", action="store_true", help="Use still imagery and editorial camera moves")
     parser.add_argument("--direction", choices=["adaptive", "catalogue"], default="adaptive")
     parser.add_argument("--seed", type=int, default=None)
+    from cut36 import short_film
+    parser.add_argument("--treatment", choices=short_film.TREATMENTS)
+    parser.add_argument("--resume-folder", type=Path)
+    parser.add_argument("--brand-image", type=Path)
     args = parser.parse_args()
     brief = args.brief.read_text(encoding="utf-8-sig").strip()
     if not brief:
         parser.error("The brief is empty.")
+    if args.treatment:
+        short_film.render(brief, args.treatment, args.resume_folder or args.output / f"{args.brief.stem}-{uuid4().hex[:8]}", args.brand_image)
+        return 0
     seed = args.seed if args.seed is not None else secrets.randbelow(2**30)
     folder = args.output / f"{args.brief.stem}-{uuid4().hex[:8]}"
     folder.mkdir(parents=True)

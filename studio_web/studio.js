@@ -4,6 +4,8 @@ const brief = $("#brief");
 const submit = form.querySelector("[type=submit]");
 const status = $("#status");
 const film = $("#film");
+const studioPreview = $("#studio-preview");
+const studioPreviewPlayer = studioPreview.querySelector("video");
 const caption = $("#caption");
 const xDraft = $("#x-draft");
 const nativeShare = $("#share");
@@ -16,6 +18,7 @@ let displayVersion = 0;
 let refreshVersion = 0;
 let savingOpening = null;
 let deferredPlayback = null;
+let falConnected = false;
 
 function rememberWorkspace(id) {
   if (chatPage) return;
@@ -32,6 +35,44 @@ async function request(url, options) {
   if (!response.ok)
     throw Object.assign(new Error(data.error || "The local studio could not complete the request."), { status: response.status });
   return data;
+}
+function storyboardPreviewUrl(jobUrl, job) {
+  const url = jobUrl + "/storyboard";
+  return job.state === "running" && job.preview === url ? url : null;
+}
+function setPlayerSource(player, url) {
+  if (player.getAttribute("src") === url) return;
+  if (url) {
+    player.src = url;
+  } else {
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+  }
+}
+function showStudioPreview(url) {
+  setPlayerSource(studioPreviewPlayer, url);
+  studioPreview.hidden = !url;
+}
+function showStoryboardChoices(host, jobUrl, choice) {
+  const winner = choice?.winner;
+  if (!/^\/api\/jobs\/[a-f0-9]{32}$/.test(jobUrl) || !["a", "b"].includes(winner)) {
+    if (!host.hidden) host.replaceChildren();
+    host.hidden = true;
+    return;
+  }
+  const note = "Selected storyboard " + winner.toUpperCase() + ". " + (choice.reason || "");
+  if (host.dataset.job === jobUrl && host.querySelector("p")?.textContent === note) return;
+  const comparison = $("#storyboard-comparison").content.firstElementChild.cloneNode(true);
+  for (const [index, image] of Array.from(comparison.querySelectorAll("img")).entries()) {
+    const id = index === 0 ? "a" : "b";
+    image.src = jobUrl + "/board-" + id;
+    if (id === winner) image.nextElementSibling.append(" · Selected");
+  }
+  comparison.querySelector("p").textContent = note;
+  host.replaceChildren(comparison);
+  host.dataset.job = jobUrl;
+  host.hidden = false;
 }
 function loadCaption(cut) {
   try {
@@ -135,6 +176,19 @@ document.addEventListener("keydown", event => {
 });
 function renderTrace(trace, fallback) {
   const steps = trace?.steps || [];
+  const review = steps.find(step => step.name === "Review the exported film")?.review;
+  const reviewDetails = $("#final-review");
+  reviewDetails.hidden = !review;
+  reviewDetails.open = false;
+  if (review) {
+    const reason = review.comparison?.reason || review.first_review?.reason;
+    const outcome = review.selected === "repair"
+      ? "The review moved a middle excerpt to the opening."
+      : "The review kept the original opening.";
+    reviewDetails.querySelector("p").textContent = review.reason
+      ? "Visual review was unavailable. The film keeps its original opening."
+      : [outcome, reason].filter(Boolean).join(" ");
+  }
   const plan = steps.map((s) => s.outputs).find((v) => v?.selected_concept);
   const input = steps.find((s) => s.inputs?.brief)?.inputs.brief || fallback;
   $("#brief-copy").textContent = input
@@ -163,6 +217,8 @@ function renderTrace(trace, fallback) {
   $(".sequence-heading").hidden = !plan?.beats?.length;
 }
 function showResult(active) {
+  showStudioPreview(null);
+  if (!active) showStoryboardChoices($("#studio-storyboards"), null, null);
   desk.classList.toggle("composing", !active);
   $("#export-shortcut").hidden = !active;
   $("#show-inspector").hidden = !active;
@@ -385,6 +441,7 @@ async function select(cut, autoplay = false, resumeTime = null, external = false
   $("#duration").textContent = "—";
   $("#frame-size").textContent = "—";
   renderTrace(cut.record, cut.brief || cut.title);
+  showStoryboardChoices($("#studio-storyboards"), "/api/jobs/" + cut.id, cut.storyboards || cut.record?.storyboard_choice);
   showOpenings(cut, opening);
   if (opening) {
     const rows = (opening.shots || []).map((copy) => {
@@ -550,10 +607,20 @@ function creativeSettings() {
     animate: document.querySelector("#animate").checked,
   };
 }
+function compatibleWithStoryboard(settings) {
+  return !settings.format && !settings.music && settings.animate &&
+    !["audio", "footage", "evidence"].some(id => document.getElementById(id).files.length);
+}
 function submission(text = brief.value, settings = creativeSettings()) {
   const data = { brief: text, ...settings, sizes: {} };
   const files = [];
+  if ($("#brand").files.length) {
+    if (!compatibleWithStoryboard(settings))
+      throw new Error("Remove the brand image to use custom editing controls.");
+    data.treatment ||= "editorial";
+  }
   for (const [id, limit] of [
+    ["brand", 8 * 1024 ** 2],
     ["audio", 12 * 1024 ** 2],
     ["footage", 32 * 1024 ** 2],
     ["evidence", 256 * 1024],
@@ -641,11 +708,13 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
         delay = Math.min(delay * 2, 10000);
         continue;
       }
-      if (job.step && watching()) {
+      if (watching()) showStudioPreview(storyboardPreviewUrl(jobUrl, job));
+      if (watching() && job.storyboards) showStoryboardChoices($("#studio-storyboards"), jobUrl, job.storyboards);
+      if ((job.progress || job.step) && watching()) {
         $("#decisions").hidden = false;
         $("#timeline").hidden = true;
-        $("#direction").textContent = job.step;
-        status.textContent = "Completed · " + job.step;
+        $("#direction").textContent = job.progress || "Generating your video…";
+        status.textContent = "";
       }
     } while (job.state === "running");
     if (job.state !== "ready")
@@ -658,6 +727,7 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
         $("#cut-title").textContent = "New cut";
         $("#brief-copy").textContent = "";
         $("#decisions").hidden = true;
+        showStoryboardChoices($("#studio-storyboards"), null, null);
       }
       status.textContent = "Your previous film is ready in Cuts.";
       return;
@@ -681,6 +751,7 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
     }
     status.textContent = error.message;
   } finally {
+    if (version === selection) showStudioPreview(null);
     try { sessionStorage.removeItem("cut36.pending"); } catch {}
     submit.disabled = false;
   }
@@ -715,5 +786,8 @@ if (!chatPage) restoreWorkspace().catch((error) => {
 });
 
 request("/api/session")
-  .then(session => { $(".local").textContent = session.mode; })
+  .then(session => {
+    $(".local").textContent = session.mode;
+    falConnected = session.mode === "fal connected";
+  })
   .catch(() => {});
