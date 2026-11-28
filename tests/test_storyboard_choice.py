@@ -34,7 +34,7 @@ class StoryboardChoiceTests(unittest.TestCase):
 
         def generate(prompt, path, seed, *, checkpoint):
             attempts.append((path.name, checkpoint))
-            if len(attempts) == 2:
+            if path.name == "storyboard-b.jpg" and sum(x[0] == path.name for x in attempts) == 1:
                 raise RuntimeError("poll interrupted")
             Image.new("RGB", (30, 60), "yellow").save(path)
             return {"model": "test"}
@@ -45,9 +45,10 @@ class StoryboardChoiceTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 boards.choose(*args)
             boards.choose(*args)
-            self.assertEqual([name for name, _ in attempts], ["storyboard-a.jpg", "storyboard-b.jpg", "storyboard-b.jpg"])
-            self.assertEqual(attempts[1][1], attempts[2][1])
-            self.assertNotEqual(attempts[0][1], attempts[1][1])
+            self.assertCountEqual([name for name, _ in attempts], ["storyboard-a.jpg", "storyboard-b.jpg", "storyboard-b.jpg"])
+            retried = [checkpoint for name, checkpoint in attempts if name == "storyboard-b.jpg"]
+            self.assertEqual(retried[0], retried[1])
+            self.assertNotIn(next(checkpoint for name, checkpoint in attempts if name == "storyboard-a.jpg"), retried)
 
     def test_reference_pixels_and_fallback(self):
         with TemporaryDirectory() as tmp:

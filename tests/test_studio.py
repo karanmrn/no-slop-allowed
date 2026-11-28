@@ -58,6 +58,39 @@ class ScreeningRoomTest(unittest.TestCase):
             time.sleep(0.025)
         self.fail("Runner did not finish")
 
+    def test_running_job_reports_active_phase_after_an_optional_screening_failure(self):
+        job_id = "1" * 32
+        directory = self.server.jobs_dir / job_id / "output" / "brief-aabbccdd"
+        directory.mkdir(parents=True)
+        progress = "Animating storyboard shots with Kling · 0 of 3 processed"
+        (directory / "traces.json").write_text(json.dumps({
+            "steps": [{"name": "Visual screening unavailable"}], "progress": progress,
+        }))
+        with self.server.lock:
+            self.server.jobs[job_id] = ("running", None)
+        with self.request("/api/jobs/" + job_id) as response:
+            self.assertEqual(json.load(response), {
+                "state": "running", "step": "Visual screening unavailable", "progress": progress,
+            })
+
+    def test_storyboard_is_available_while_final_is_still_rendering(self):
+        job = "a" * 32
+        directory = self.server.jobs_dir / job
+        directory.mkdir(parents=True)
+        self.server.jobs[job] = ("running", None)
+        url = "/api/jobs/" + job
+        with self.request(url) as response:
+            self.assertNotIn("preview", json.load(response))
+        (directory / "storyboard.mp4").write_bytes(b"storyboard")
+        with self.request(url) as response:
+            self.assertEqual(json.load(response), {"state": "running", "preview": url + "/storyboard"})
+        with self.request(url + "/storyboard", headers={"Range": "bytes=0-4"}) as response:
+            self.assertEqual(response.status, 206)
+            self.assertEqual(response.read(), b"story")
+        with self.assertRaises(HTTPError) as pending:
+            self.request(url + "/film")
+        self.assertEqual(pending.exception.code, 404)
+
     def test_submits_a_brief_and_serves_the_cut_download_and_trace(self):
         with self.request("/") as page:
             html = page.read()

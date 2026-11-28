@@ -2,8 +2,8 @@
 import re
 
 DURATIONS = {
-    "craft": (4, 5, 3), "archive": (4, 4, 4), "editorial": (3, 5, 4),
-    "launch": (3, 5, 4), "pov": (4, 4, 4), "portrait": (5, 4, 3),
+    "craft": (5, 6, 4), "archive": (5, 5, 5), "editorial": (4, 6, 5),
+    "launch": (4, 6, 5), "pov": (5, 5, 5), "portrait": (6, 5, 4),
 }
 
 

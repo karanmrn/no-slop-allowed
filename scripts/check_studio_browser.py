@@ -6,6 +6,7 @@ is the default; CUT36_CHROME can point to an installed Chrome executable.
 
 from contextlib import contextmanager
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -170,7 +171,8 @@ def exercise(page, origin, folder):
     page.locator("#play").click()
     page.locator("#play").click()
     page.locator("#expand").click()
-    page.evaluate("async () => { if (document.fullscreenElement) await document.exitFullscreen(); }")
+    page.wait_for_function("document.fullscreenElement?.id === 'film'")
+    page.evaluate("document.exitFullscreen()")
     page.locator("#timeline summary").click()
     with page.expect_download():
         page.locator("#trace").click()
@@ -254,6 +256,78 @@ def exercise(page, origin, folder):
     expect(page.locator("#cut-title")).to_have_text("New cut")
     expect(page.get_by_role("textbox", name="Creative brief", exact=True)).to_have_value("Keep this next idea in my workspace.")
     expect(page.locator("#result")).to_be_hidden()
+    return job
+
+
+def exercise_storyboard_preview(page, origin, path, job):
+    preview = job + "/storyboard"
+    finishing = False
+    polls = 0
+    choice = {"winner": "b", "reason": "The opening shows the product sooner."}
+    brand = ROOT / "studio_web" / "preview.jpg"
+
+    def accept_job(route):
+        metadata_size = int(route.request.headers["x-cut36-metadata-length"])
+        payload = route.request.post_data_buffer
+        assert json.loads(payload[:metadata_size])["treatment"] == "editorial"
+        assert payload[metadata_size:] == brand.read_bytes()
+        route.fulfill(status=202, json={"status": job})
+
+    def job_status(route):
+        nonlocal polls
+        if finishing:
+            ready = route.fetch()
+            route.fulfill(response=ready, json={**ready.json(), "storyboards": choice})
+        else:
+            polls += 1
+            route.fulfill(json={
+                "state": "running",
+                "progress": f"Rendering the final cut ({polls})",
+                "preview": preview,
+                "storyboards": choice,
+            })
+
+    def show_review(route):
+        trace_response = route.fetch()
+        trace = trace_response.json()
+        trace["steps"].append({
+            "name": "Review the exported film",
+            "review": {"selected": "repair", "comparison": {"reason": "The product is easier to recognize."}},
+        })
+        route.fulfill(response=trace_response, json=trace)
+
+    page.route(origin + "/api/jobs", accept_job)
+    page.route(origin + job, job_status)
+    page.route(origin + preview, lambda route: route.continue_(url=origin + "/preview.mp4"))
+    page.route(origin + job + "/board-*", lambda route: route.continue_(url=origin + "/preview.jpg"))
+    page.route(origin + job + "/trace", show_review)
+    page.goto(origin + path)
+    page.locator("#brand").set_input_files(brand)
+    field = page.get_by_role("textbox", name="Creative brief", exact=True)
+    field.fill("Preview a film while the final cut renders.")
+    field.press("Enter")
+    film = page.locator(f'video[src="{preview}"]')
+    preview_region = page.locator(".archived-reply" if path == "/chat" else "#studio-preview")
+    label = preview_region.get_by_text("Storyboard preview · Final cut is rendering", exact=True)
+    expect(label).to_be_visible()
+    expect(film).to_be_visible()
+    page.get_by_text("Compare storyboard openings", exact=True).click()
+    expect(page.get_by_text("Storyboard B · Selected", exact=True)).to_be_visible()
+    expect(page.get_by_text(choice["reason"], exact=False)).to_be_visible()
+    expect(page.get_by_role("link", name=re.compile("Download"))).to_have_count(0)
+    player = film.element_handle()
+    page.wait_for_function("player => player.readyState >= 1", arg=player)
+    player.evaluate("player => { player.currentTime = 1; }")
+    # The next progress response must leave the same player and its seek position intact.
+    expect(page.get_by_text(f"Rendering the final cut ({polls + 1})", exact=True)).to_be_visible()
+    expect(film).to_be_visible()
+    assert player.evaluate("player => player.isConnected && player.currentTime > 0")
+    finishing = True
+    expect(page.locator("#result")).to_be_visible()
+    expect(page.locator(".storyboard-preview-label:visible")).to_have_count(0)
+    expect(page.locator(f'video[src="{preview}"]')).to_have_count(0)
+    page.get_by_text("Final visual review", exact=True).click()
+    expect(page.get_by_text("The product is easier to recognize.", exact=False)).to_be_visible()
 
 
 def exercise_desktop_chat(page, origin):
@@ -312,13 +386,16 @@ def main():
                     page.set_default_timeout(15_000)
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
-                    exercise(page, origin, folder)
+                    job = exercise(page, origin, folder)
                     page.set_viewport_size({"width": 1280, "height": 800})
                     exercise_desktop_chat(page, origin)
                     assert not errors, errors
+                for path in ("/", "/chat"):
+                    with browser.new_context() as context:
+                        exercise_storyboard_preview(context.new_page(), origin, path, job)
             finally:
                 browser.close()
-    print("PASS: local render, opening comparison, export bytes, restore, external selection and background completion")
+    print("PASS: local render, storyboard previews, opening comparison, exports, restore and background completion")
 
 
 if __name__ == "__main__":
