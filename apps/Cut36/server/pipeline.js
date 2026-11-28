@@ -5,23 +5,33 @@
 //
 // Every state change is timed (project.timing) so slow transitions are visible and fixable.
 // Work that does not depend on an answer keeps going while the run is waiting.
+// An unattended run (the brief runner) never waits: it takes its own recommended answer and records that it did.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ensureDir, readJson, writeJson, uid, round, fmtTime } from './util.js';
+import { ROOT, DATA_DIR, ensureDir, readJson, writeJson, uid, round, fmtTime } from './util.js';
 import { saveProject, projectDir, planFile, mediaUrl, startPrep, getUpload, publicProject } from './store.js';
-import { connectorStates, loadSettings, setConnector, CONNECTOR_DEFS } from './connectors.js';
-import { scout, fetchComments, readAudience, signalScore, urlsIn } from './scout.js';
-import { ensureThumb, analyzeReference, CATEGORIES } from './library.js';
+import { connectorStates, loadSettings, setConnector } from './connectors.js';
+import { scout, fetchComments, readAudience, urlsIn, recentChoices, rememberChoice } from './scout.js';
+import { ensureThumb, analyzeReference, thumbPath } from './library.js';
 import * as D from './director.js';
-import { renderShot, shotEngines, resolveMusic, beatsFor, assembleVersion, resolveStyle } from './producer.js';
+import { renderShot, prepare, shotEngines, resolveMusic, beatsFor, assembleVersion, resolveStyle } from './producer.js';
 import { critique } from './critic.js';
 import { warmMotion } from '../engines/motion/index.js';
+import { Trace, withTrace, step as tstep, tool as ttool, currentTrace } from './trace.js';
+import { parseBrief, researchUrl, assetSheet } from './research.js';
+import { setRunKeyProvider, genSpeech, transcribe, falStats } from './fal.js';
+import { chatJson, MODELS, llmStats } from './llm.js';
+import { spentOn, status as budgetStatus } from './budget.js';
+import { contactSheet } from '../engines/ffmpeg/core.js';
+
+setRunKeyProvider(() => currentTrace()?.runKey);
 
 const runs = new Map();
 export const getRun = (id) => runs.get(id) || null;
 export function ensureRun(project) { let r = runs.get(project.id); if (!r) { r = new Run(project); runs.set(project.id, r); } return r; }
 
 const ENGINE_NAMES = { ffmpeg: 'FFmpeg', motion: 'motion graphics', blender: 'Blender', fal: 'fal' };
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
 class Stopped extends Error {}
 
@@ -36,9 +46,13 @@ export class Run {
     this.busy = false;
     this.stopped = false;
     this.saveTimer = null;
+    this.unattended = !!project.unattended;
+    this.shared = {}; // per-run render state (anchor image for subject-locked sequences)
     const dir = projectDir(project.id);
     this.dirs = { root: dir, layers: ensureDir(path.join(dir, 'layers')), shots: ensureDir(path.join(dir, 'shots')), thumbs: ensureDir(path.join(dir, 'thumbs')), renders: ensureDir(path.join(dir, 'renders')), audio: ensureDir(path.join(dir, 'audio')), work: ensureDir(path.join(dir, 'work')) };
     this.dims = { W: 720, H: 1280, fps: 30 };
+    this.trace = new Trace({ brief: project.briefFile || null });
+    this.trace.runKey = project.id;
   }
 
   // ---- plumbing
@@ -54,7 +68,7 @@ export class Run {
     this.emit({ type: 'item', item: it }); this.save();
     return it;
   }
-  patch(patch) { Object.assign(this.p, patch); this.emit({ type: 'project', patch }); this.save(); }
+  patch(patch) { Object.assign(this.p, patch); this.emit({ type: 'project', patch: 'assets' in patch ? { ...patch, assets: publicProject(this.p).assets } : patch }); this.save(); }
   say(text) { return this.item({ type: 'director', text }); }
   check() { if (this.stopped) throw new Stopped(); }
   setState(state, status = 'running') {
@@ -82,15 +96,21 @@ export class Run {
       close() { it.collapsed = true; run.item(it); },
     };
   }
-  /** Post a waiting item and resolve when the creator answers it. */
+  /** Post a waiting item and resolve when the creator answers it. Unattended runs answer themselves. */
   ask(it) {
+    if (this.unattended) {
+      const value = it.type === 'connectors' ? Object.fromEntries(it.requests.map((r) => [r.connector, true])) : it.type === 'form' ? { surprise: true } : it.type === 'references' ? it.chosen : null;
+      const posted = this.item({ ...it, status: 'answered', answer: value, auto: true });
+      ttool('unattended.auto_answer', { asked: it.type, title: it.title || null }, { answer: value });
+      return Promise.resolve({ item: posted, value });
+    }
     const posted = this.item({ ...it, status: 'waiting', answer: null });
     const prev = this.p.status;
     this.patch({ status: 'waiting' });
     return new Promise((resolve) => { this.waiters.set(posted.id, (value) => { this.waiters.delete(posted.id); this.patch({ status: prev === 'waiting' ? 'running' : prev }); resolve({ item: posted, value }); }); });
   }
   answer(itemId, value) { const w = this.waiters.get(itemId); if (!w) return false; w(value); return true; }
-  stop() { this.stopped = true; for (const [id, w] of this.waiters) w({ stopped: true }); }
+  stop() { this.stopped = true; for (const [, w] of this.waiters) w({ stopped: true }); }
 
   publicShots() {
     let t = 0;
@@ -103,55 +123,99 @@ export class Run {
     });
   }
   pushShots() { this.patch({ shots: this.publicShots() }); }
+  get brief() { return [this.p.brief, this.x.briefAddendum].filter(Boolean).join('\n'); }
+  get video() { return this.p.assets.find((a) => a.kind === 'video'); }
 
   // ---- lifecycle
   async start() {
     if (this.busy) return; this.busy = true;
-    try {
-      await this.intakePhase(); this.check();
-      await this.scoutPhase(); this.check();
-      await this.planPhase(); this.check();
-      await this.connectorPhase(this.x.shots); this.check();
-      await this.producePhase({ note: 'First cut' }); this.check();
-      await this.critiquePhase(); this.check();
-      this.finish();
-    } catch (e) { this.fail(e); } finally { this.busy = false; this.saveNow(); }
+    await withTrace(this.trace, async () => {
+      try {
+        await this.intakePhase(); this.check();
+        await this.scoutPhase(); this.check();
+        await this.planPhase(); this.check();
+        await this.connectorPhase(this.x.shots); this.check();
+        await this.producePhase({ note: 'First cut' }); this.check();
+        await this.critiquePhase(); this.check();
+        this.finish();
+      } catch (e) { this.fail(e); } finally { this.busy = false; this.writeTrace(); this.saveNow(); }
+    });
   }
   fail(e) {
     if (e instanceof Stopped) { this.patch({ status: 'stopped' }); this.say('Stopped. Tell me how to pick it up.'); return; }
     console.error('[run]', this.p.id, e);
     this.item({ type: 'error', text: `I hit a problem while ${this.p.state === 'producing' ? 'rendering' : this.p.state}: ${String(e.message || e).split('\n')[0].slice(0, 220)}`, detail: String(e.stderrTail || e.stack || '').slice(0, 1500) });
     this.patch({ status: 'error' });
+    ttool('run.error', { state: this.p.state }, { error: String(e.message || e).slice(0, 400) });
   }
   finish() {
     this.setState('done', 'done');
-    const t = this.p.timing; const slow = [...t.transitions].sort((a, b) => b.ms - a.ms)[0];
-    this.x.timing = t;
+    this.x.timing = this.p.timing;
     this.say(`That's the cut. Click a shot on the timeline, or drag across any part of it, and tell me what should change.`);
+  }
+  finalFile() { const v = this.x.finalVersion || this.p.versions.length; return this.x.versionFiles?.[v] || null; }
+  writeTrace() {
+    const t = this.trace;
+    t.finished_at = new Date().toISOString();
+    const final = this.finalFile();
+    t.output_video = final ? path.relative(process.cwd(), final) : null;
+    t.meta = {
+      system: 'Cut36', project: this.p.id, title: this.p.title, status: this.p.status,
+      film: { type: this.x.intake?.editType || null, category: this.p.format, duration_s: this.p.versions.find((v) => v.v === (this.x.finalVersion || this.p.versions.length))?.duration ?? null, versions: this.p.versions.map((v) => ({ v: v.v, note: v.note, changed: v.changed })), chosen_version: this.x.finalVersion || this.p.versions.length || null, style: typeof this.x.styleKit === 'string' ? this.x.styleKit : this.x.styleKit?.id || null },
+      reference: this.x.ref ? { id: this.x.ref.id, title: this.x.ref.title, url: this.x.ref.source, format: this.x.ref.analysis?.format?.name || null } : null,
+      shots: (this.x.shots || []).map((s) => ({ id: s.id, start: s.start, dur: s.dur, beat: s.beat, label: s.label, why: s.why, engines: shotEngines(s).engines })),
+      timing: this.p.timing,
+      spend: { generation_usd_estimated: spentOn(this.p.id), reasoning_calls: llmStats.calls },
+    };
+    writeJson(path.join(this.dirs.root, 'traces.json'), t.toJSON());
+    return path.join(this.dirs.root, 'traces.json');
   }
 
   // ---- 1. intake
   async intakePhase() {
     this.setState('intake');
     const ph = this.phase('Reading your material');
-    const video = this.p.assets.find((a) => a.kind === 'video');
-    const st = ph.step('DIRECTOR', video ? 'Watching your clip' : this.p.brief ? 'Reading the brief' : 'Starting from nothing');
-    warmMotion().catch(() => {});
-    let sheet = null, transcript = { text: '', words: [] };
+    const video = this.video;
+    const parsed = parseBrief(this.p.brief);
+    const promo = parsed.isPromo && !video ? parsed : null;
+    this.x.promo = promo;
+    // a promotion brief names a real thing: go and look at it before designing anything
+    if (parsed.url && !video) {
+      const st = ph.step('RESEARCHER', `Opening ${parsed.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}`);
+      const res = await tstep('research.visit_site', { inputs: { url: parsed.url } }, () => researchUrl(parsed.url, path.join(this.dirs.root, 'research'), { onLog: (m) => st.update(cap(m)) }));
+      let n = this.p.assets.length;
+      for (const a of res.assets || []) this.p.assets.push({ id: 'a' + ++n, uploadId: null, name: path.basename(a.file), kind: 'image', path: a.file, duration: null, width: a.width || null, height: a.height || null, hasAudio: false, thumbFile: a.file, role: a.role, note: a.note });
+      this.x.research = { url: parsed.url, title: res.title, description: res.description, headlines: res.headlines, palette: res.palette, blocked: res.blocked };
+      const imgs = (res.assets || []).filter((a) => a.role === 'product image').length, caps = (res.assets || []).filter((a) => a.role.startsWith('site capture')).length;
+      st[res.assets?.length ? 'done' : 'fail'](res.assets?.length ? `${imgs} product image${imgs === 1 ? '' : 's'}, ${caps} site capture${caps === 1 ? '' : 's'}${res.palette?.accent ? `, brand accent ${res.palette.accent}` : ''}.${res.blocked ? ' The site blocked a full visit, so captures are limited.' : ''}` : `Could not read the site (${res.error || 'blocked'}); working from the brief alone.`);
+      this.patch({ assets: this.p.assets });
+    }
+    const st = ph.step('DIRECTOR', video ? 'Watching your clip' : this.p.assets.length ? 'Looking at what I have to work with' : this.p.brief ? 'Reading the brief' : 'Starting from nothing');
+    if (!promo) warmMotion().catch(() => {});
+    let sheet = null, sheetKind = 'footage', transcript = { text: '', words: [] };
     if (video) {
       const job = startPrep(getUpload(video.uploadId) || { ...video, id: video.uploadId });
       sheet = await job.sheet;
-      // do not hold intake hostage to transcription: take it if it is ready within a few seconds
       // never hold intake hostage to transcription: use it only if it has already landed (it started at upload)
       transcript = await Promise.race([job.transcript, new Promise((r) => setTimeout(() => r(null), 250))]) || { text: '', words: [], pending: true };
       this.transcriptJob = job.transcript;
+    } else if (this.p.assets.some((a) => a.kind === 'image')) { sheet = await assetSheet(this.p.assets, path.join(this.dirs.work, 'assets.jpg')).catch(() => null); sheetKind = 'assets'; }
+    const recentTypes = recentChoices().map((h) => h.editType).filter(Boolean).slice(-3);
+    const it = await D.intake({ brief: this.p.brief, assets: this.p.assets, sheet, sheetKind, transcript: transcript.text, autonomous: this.p.autonomous, promo, research: this.x.research, recentTypes });
+    if (this.forceType && D.EDIT_TYPES[this.forceType]) { it.editType = this.forceType; it.format = D.EDIT_TYPES[this.forceType].format; }
+    if (this.forceSeconds) it.targetSeconds = Math.max(6, Math.min(40, this.forceSeconds));
+    // keep only assets the director judged usable, and remember what each one shows
+    if (Array.isArray(it.assets) && it.assets.length) {
+      const notes = Object.fromEntries(it.assets.map((a) => [a.id, a]));
+      this.p.assets = this.p.assets.filter((a) => a.kind !== 'image' || !a.role || notes[a.id]?.usable !== false || a.role === 'logo');
+      for (const a of this.p.assets) if (notes[a.id]?.shows) { a.note = `${notes[a.id].shows}${notes[a.id].best_for && notes[a.id].best_for !== 'skip' ? ` — best for: ${notes[a.id].best_for}` : ''}`; }
+      this.patch({ assets: this.p.assets });
     }
-    const it = await D.intake({ brief: this.p.brief, assets: this.p.assets, sheet, transcript: transcript.text, autonomous: this.p.autonomous });
     this.x.intake = it; this.x.transcript = transcript;
-    st.done(it.read);
+    st.done(`${it.read}${it.typeReason ? ` → ${D.EDIT_TYPES[it.editType].label}: ${it.typeReason}` : ''}`);
     this.patch({ title: it.title || this.p.title, format: it.format, editType: it.editType });
     this.say(it.say || it.read);
-    const needsForm = !this.p.autonomous && video && (!it.specific || !this.p.brief.trim());
+    const needsForm = !this.p.autonomous && !this.unattended && video && (!it.specific || !this.p.brief.trim());
     if (needsForm && it.form?.questions?.length) {
       ph.close();
       this.setState('form', 'waiting');
@@ -163,38 +227,42 @@ export class Run {
       this.patch({ format: next.format, editType: next.editType });
     } else ph.close();
   }
-  get brief() { return [this.p.brief, this.x.briefAddendum].filter(Boolean).join('\n'); }
 
   // ---- 2. scout
   async scoutPhase() {
     this.setState('scouting');
     const it = this.x.intake;
     const ph = this.phase('Finding the reference');
-    let conns = await connectorStates();
+    const conns = await connectorStates();
     let scoutOn = conns.find((c) => c.id === 'scout')?.enabled;
     const scoutInstalled = conns.find((c) => c.id === 'scout')?.installed;
-    const links = urlsIn(this.p.brief);
+    const links = urlsIn(this.x.promo ? '' : this.p.brief); // a promo brief's URL is the product, not a reference post
     if ((it.liveQueries?.length || links.length) && !scoutOn && scoutInstalled) {
       this.setState('connectors', 'waiting');
       const { item, value } = await this.ask({ type: 'connectors', title: 'Can I search for live references?', text: links.length ? `You pasted a link. I'd like to open it, read its numbers and study how it is cut.` : it.song ? `You named “${it.song}”. I'd like to find the edits of it that actually spread, and cut yours to the one that carried furthest.` : `I'd like to look at what is working right now for this format, not just the saved library.`,
         requests: [{ connector: 'scout', name: 'Web scout', role: 'Discovery', reason: links.length ? `Download ${links.length > 1 ? 'those posts' : 'that post'} with ${links.length > 1 ? 'their' : 'its'} views, likes, shares and comments, and measure the cuts.` : `Search ${it.liveQueries.map((q) => `“${q}”`).join(' and ')}, read views, likes, comments and follower counts, and download the strongest edits to study their cuts.`, shots: [], fallback: 'I stay with the ten curated references.', installed: true }] });
       this.check();
       this.item({ ...item, status: 'answered', answer: value });
-      if (value?.scout) { setConnector('scout', true); scoutOn = true; this.emit({ type: 'connectors' }); }
+      if (value?.scout) { if (!this.unattended) setConnector('scout', true); scoutOn = true; this.emit({ type: 'connectors' }); }
       this.setState('scouting');
     }
-    const st = ph.step('SCOUT', scoutOn && links.length ? 'Opening your link' : scoutOn && it.liveQueries?.length ? `Searching live edits: ${it.liveQueries.join(' · ')}` : 'Matching the brief against the reference library');
-    const res = await scout({ brief: this.brief, intake: it, hasFootage: this.p.assets.some((a) => a.kind === 'video'), liveEnabled: scoutOn, onLog: (m) => st.update(m.charAt(0).toUpperCase() + m.slice(1)) });
+    const st = ph.step('SCOUT', scoutOn && links.length ? 'Opening your link' : scoutOn && it.liveQueries?.length ? `Searching live edits: ${it.liveQueries.join(' · ')}` : 'Identifying which reference format this brief needs');
+    const hasFootage = !!this.video;
+    const res = await tstep('scout.discover', { inputs: { edit_type: it.editType, has_footage: hasFootage, live: !!scoutOn, queries: it.liveQueries || [] } }, async () => {
+      const r = await scout({ brief: this.brief, intake: it, hasFootage, liveEnabled: scoutOn, onLog: (m) => st.update(cap(m)) });
+      r.__trace = { pool: r.pool, live_found: r.live, ranked: r.ranked.slice(0, 6).map((x) => ({ id: x.ref.id, title: x.ref.title, format: x.format, fit: x.fit, why: x.why, signal: x.signal.score, signal_coverage: x.signal.coverage, signal_notes: x.signal.notes, metrics: x.ref.metrics, score: x.score })) };
+      return r;
+    });
     const top = res.ranked.slice(0, 4);
     this.x.sound = res.sound || null;
     await Promise.all(top.map((r) => ensureThumb(r.ref)));
-    st.update(`Ranked ${res.ranked.length} references on construction fit, then spread, outlier reach, comments and likes`);
+    st.update(`Ranked ${res.ranked.length} references: format fit first, then spread, outlier reach, comments and likes`);
     st.done(`Pool: ${res.pool}. Best format match: ${top[0].format || top[0].ref.title} — “${top[0].ref.title}” (fit ${top[0].fit}, signal ${top[0].signal.score}).`);
-    const candidates = top.map((r) => ({ id: r.ref.id, title: r.ref.title, creator: r.ref.creator, platform: r.ref.platform, thumb: mediaUrl(path.join(this.dirs.root, '..', '..', 'cache', 'thumbs', r.ref.id + '.jpg')), video: mediaUrl(r.ref.file), duration: r.ref.duration, category: r.ref.category, format: r.format, fit: r.fit, why: r.why, metrics: { views: null, likes: null, comments: null, shares: null, reposts: null, followers: null, ...r.ref.metrics }, signal: { score: r.signal.score, coverage: r.signal.coverage, notes: r.signal.notes, parts: r.signal.parts } }));
-    const reasonFor = (r) => `${r.why} ${r.signal.notes[0] ? r.signal.notes[0].charAt(0).toUpperCase() + r.signal.notes[0].slice(1) + '.' : ''}`.trim();
+    const candidates = top.map((r) => ({ id: r.ref.id, title: r.ref.title, creator: r.ref.creator, platform: r.ref.platform, thumb: mediaUrl(thumbPath(r.ref)), video: mediaUrl(r.ref.file), duration: r.ref.duration, category: r.ref.category, format: r.format, fit: r.fit, why: r.why, metrics: { views: null, likes: null, comments: null, shares: null, reposts: null, followers: null, ...r.ref.metrics }, signal: { score: r.signal.score, coverage: r.signal.coverage, notes: r.signal.notes, parts: r.signal.parts } }));
+    const reasonFor = (r) => `${r.why} ${r.signal.notes[0] ? cap(r.signal.notes[0]) + '.' : ''}`.trim();
     let chosen = top[0];
     const base = { type: 'references', title: 'Reference', pool: res.pool, candidates, chosen: chosen.ref.id, reason: reasonFor(chosen) };
-    if (this.p.autonomous) this.item({ ...base, status: 'auto' });
+    if (this.p.autonomous || this.unattended) this.item({ ...base, status: 'auto' });
     else {
       this.setState('reference', 'waiting');
       const { item, value } = await this.ask(base);
@@ -207,7 +275,8 @@ export class Run {
     const an = ph.step('ANALYST', `Measuring the edit of “${ref.title}”`);
     if (!ref.analysis) ref.analysis = await analyzeReference(ref);
     const a = ref.analysis;
-    an.done(`${a.shotCount} shots, median ${a.pacing.median}s, ${a.pacing.cutsPer10s} cuts per 10s. ${a.layout}.`);
+    an.done(`${a.format?.name ? a.format.name + ': ' : ''}${a.shotCount} shots, median ${a.pacing.median}s, ${a.pacing.cutsPer10s} cuts per 10s. ${cap(a.layout)}.`);
+    ttool('analyst.reference_grammar', { reference: ref.id, file: ref.file }, { format: a.format, layout: a.layout, pacing: a.pacing, shot_count: a.shotCount, engine_mix: a.engineMix, transferable: a.transferable });
     // what did its audience actually react to? (only where comments are readable)
     if (ref.pool === 'live') {
       this.audienceJob = (async () => { const comments = await fetchComments(ref); const aud = await readAudience(ref, comments).catch(() => null); if (aud?.findings?.length) { ref.audienceNotes = aud.findings; ref.metrics.commentSentiment = aud.sentiment; } return aud; })().catch(() => null);
@@ -223,55 +292,91 @@ export class Run {
     const it = this.x.intake; const ref = this.x.ref;
     const ph = this.phase('Planning the film');
     const cat = await D.catalog();
-    const video = this.p.assets.find((a) => a.kind === 'video');
+    const video = this.video;
+    const audioAsset = this.p.assets.find((a) => a.kind === 'audio' && a.role !== 'voiceover');
+    const falOn = (await connectorStates()).find((c) => c.id === 'fal')?.enabled;
+    let voice = null;
+    // UGC: the voiceover comes first — its spoken length sets the length of the film
+    if (it.editType === 'ugc' && !video) {
+      const vst = ph.step('DIRECTOR', 'Writing the voiceover');
+      try {
+        const script = await D.voiceover({ brief: this.brief, intake: it, research: this.x.research });
+        vst.update('Recording the voiceover');
+        const voFile = path.join(this.dirs.audio, 'voiceover.mp3');
+        const vo = await tstep('voice.record', { inputs: { text: script.text, voice: script.voice } }, async () => { const r = await genSpeech(script.text, voFile, { voice: script.voice }); if (!r.words) { const t = await transcribe(voFile, { workDir: this.dirs.audio }); r.words = t.words; } return r; });
+        const dur = vo.words.length ? vo.words[vo.words.length - 1].end : 14;
+        this.p.assets.push({ id: 'vo', uploadId: null, name: 'voiceover.mp3', kind: 'audio', path: voFile, duration: dur, hasAudio: true, role: 'voiceover', note: script.text });
+        voice = { asset: 'vo', kind: 'audio', words: vo.words, start: 0, text: script.text };
+        this.x.voice = voice;
+        it.targetSeconds = round(dur + 0.9, 2);
+        vst.done(`“${script.text}” — ${script.voice}, ${dur.toFixed(1)}s`);
+      } catch (e) { vst.fail(`No voiceover (${String(e.message).slice(0, 100)}); making a launch edit instead.`); it.editType = 'launch'; it.format = D.EDIT_TYPES.launch.format; this.patch({ editType: it.editType, format: it.format }); }
+    }
     // a talking edit can only be as long as what was said: never run the timeline past the footage
     if (video && it.editType === 'talking') {
       const w0 = this.x.transcript?.words?.[0]?.start ?? 0;
       it.targetSeconds = Math.max(4, Math.min(it.targetSeconds, video.duration - Math.max(0, w0 - 0.15) - 0.15));
     }
-    this.x.slots = D.fitSlots(D.slotsFromReference(ref, it.targetSeconds), video && it.editType === 'talking' ? it.targetSeconds : null);
-    const audioAsset = this.p.assets.find((a) => a.kind === 'audio');
-    const pst = ph.step('DIRECTOR', 'Hearing three pitches for this edit');
-    const [pitchList, beats, aud] = await Promise.all([
-      D.pitches({ brief: this.brief, intake: it, ref, slots: this.x.slots }),
+    this.x.music = { prompt: it.musicPrompt || 'understated electronic pulse, confident, mid-tempo', needed: !audioAsset };
+    // the soundtrack is needed before the cut for anything cut to the beat; start it now for everything else
+    const wantsBeat = !video && (it.editType === 'launch' || it.editType === 'motion');
+    const startMusic = () => (this.musicJob ||= resolveMusic({ assets: this.p.assets, plan: { music: this.x.music }, ref, sound: this.x.sound, intake: it, dirs: this.dirs, falOn, duration: it.targetSeconds + 1.5 }).then((m) => { this.x.musicFile = m; return m; }).catch(() => null));
+    if (!video) startMusic();
+
+    let slots = D.slotsFromReference(ref, it.targetSeconds);
+    if (voice || (video && it.editType === 'talking')) slots = D.fitSlots(slots, it.targetSeconds);
+    this.x.slots = slots;
+    const pst = ph.step('DIRECTOR', 'Hearing two pitches for this edit');
+    const [pitchList, beats, aud, music] = await Promise.all([
+      D.pitches({ brief: this.brief, intake: it, ref, slots }),
       audioAsset ? beatsFor(audioAsset.path) : it.song && (ref.songMatch || this.x.sound) ? beatsFor((ref.songMatch ? ref : this.x.sound).file) : null,
       this.audienceJob || null,
+      wantsBeat ? startMusic() : null,
     ]);
     this.check();
-    pst.done(pitchList.map((p) => p.name).join(' · '));
+    pst.done(pitchList.map((p) => p.name).join(' · ') || 'no usable pitch; going with the reference as written');
     const pitchItem = this.item({ type: 'pitches', status: 'running', pitches: pitchList.map((p) => ({ id: p.id, name: p.name, logline: p.logline, moves: p.moves })), chosen: null, reason: null });
     if (aud?.findings?.length) ph.step('ANALYST', 'Reading what its viewers reacted to').done(aud.findings.map((f) => `${f.about}: ${f.editNote}`).join(' · '));
+    // lock the cut to the track
+    let grid = beats;
+    if (wantsBeat && music?.file) { grid = await beatsFor(music.file); if (grid?.bpm) { slots = D.snapSlots(slots, grid); this.x.slots = slots; ph.step('EDITOR', 'Locking the cuts to the track').done(`${grid.bpm} bpm; ${slots.length} cuts moved onto the beat.`); ttool('audio.beat_grid', { file: music.file }, { bpm: grid.bpm, beats: grid.beats.length }); } }
     this.setState('planning');
-    const mst = ph.step('DIRECTOR', `Mapping ${this.x.slots.length} reference slots onto your story`);
+    const mst = ph.step('DIRECTOR', `Mapping ${slots.length} reference slots onto ${this.x.promo ? 'the product' : 'your story'}`);
     let plan;
     const hasMusic = !!audioAsset || !!(it.song && (ref.songMatch || this.x.sound));
     if ((it.editType === 'treatments' || it.editType === 'hype') && video) {
-      const { params } = await D.creativeParams({ brief: this.brief, intake: it, ref, pitchList, cat, count: it.editType === 'treatments' ? 8 : 4 });
-      plan = it.editType === 'treatments' ? await D.planTreatments({ it, asset: video, params, cat, beats, hasMusic }) : await D.planHype({ it, asset: video, slots: this.x.slots, params, cat, beats, hasMusic });
+      const { params } = await D.creativeParams({ brief: this.brief, intake: it, ref, pitchList, cat, count: it.editType === 'treatments' ? 9 : 4 });
+      plan = it.editType === 'treatments' ? await D.planTreatments({ it, asset: video, params, cat, beats, hasMusic }) : await D.planHype({ it, asset: video, slots, params, cat, beats, hasMusic });
       plan.pitch = params.pitch; plan.pitchReason = params.pitchReason;
       // code-planned edits define their own slots (still paced by the reference where it has cuts)
-      this.x.slots = it.editType === 'hype' && this.x.slots.length >= 5 ? this.x.slots.slice(0, plan.shots.length) : null;
+      this.x.slots = it.editType === 'hype' && slots.length >= 5 ? slots.slice(0, plan.shots.length) : null;
+      this.x.music = plan.music;
     } else {
       let tr = this.x.transcript;
-      if (it.editType === 'talking' && tr?.pending && this.transcriptJob) { mst.update('Waiting for the transcript of your clip'); tr = await this.transcriptJob; this.x.transcript = tr; mst.update(`Mapping ${this.x.slots.length} reference slots onto your story`); }
+      if (it.editType === 'talking' && tr?.pending && this.transcriptJob) { mst.update('Waiting for the transcript of your clip'); tr = await this.transcriptJob; this.x.transcript = tr; mst.update(`Mapping ${slots.length} reference slots onto your story`); }
       const words = tr?.words || [];
       const speechStart = words.length ? Math.max(0, words[0].start - 0.15) : 0;
-      const assets = this.p.assets.map((a) => ({ ...a, role: a.kind === 'video' ? (words.length > 5 ? 'talking footage' : 'footage') : a.kind }));
-      const { plan: raw } = await D.planShots({ brief: this.brief, intake: it, ref, slots: this.x.slots, pitchList, assets, transcript: tr?.text, cat, revisionNote: it.burnedInCaptions ? 'The creator\'s footage already has captions burned in — set "captions": false on every shot.' : null });
+      const assets = this.p.assets.map((a) => ({ ...a, role: a.role || (a.kind === 'video' ? (words.length > 5 ? 'talking footage' : 'footage') : a.kind) }));
+      const { plan: raw } = await D.planShots({ brief: this.brief, intake: it, ref, slots, pitchList, assets, transcript: video ? tr?.text : null, cat, research: this.x.research, voice, revisionNote: it.burnedInCaptions ? 'The creator\'s footage already has captions burned in — set "captions": false on every shot.' : null });
       if (it.burnedInCaptions) for (const sh of raw.shots || []) sh.captions = false;
-      plan = D.materializePlan({ plan: raw, slots: this.x.slots, assets: this.p.assets, words, cat, speechStart });
+      this.x.rawPlan = raw;
+      plan = D.materializePlan({ plan: raw, slots, assets: this.p.assets, words, cat, speechStart, voice });
+      if (raw.music?.prompt && !this.musicJob) this.x.music = plan.music;
     }
     this.check();
     plan.shots.forEach((s, i) => { s.id = 's' + (i + 1); });
-    this.x.shots = plan.shots; this.x.styleKit = plan.styleKit; this.x.music = plan.music; this.x.status = {}; this.x.cat = { motion: cat.motion.length, blender: cat.blender.length, looks: cat.looks.length };
+    this.x.shots = plan.shots; this.x.styleKit = plan.styleKit; this.x.status = {}; this.x.cat = { motion: cat.motion.length, blender: cat.blender.length, looks: cat.looks.length };
     const chosenPitch = pitchList.find((p) => p.id === plan.pitch) || pitchList[0];
     this.item({ ...pitchItem, status: 'auto', chosen: chosenPitch?.id || null, reason: plan.pitchReason || null });
     const shots = this.publicShots();
     const mix = {}; for (const s of shots) for (const e of s.engines) mix[e] = (mix[e] || 0) + 1;
     const total = round(shots.reduce((a, s) => a + s.dur, 0), 1);
-    mst.done(`${shots.length} shots, ${total}s — ${Object.entries(mix).map(([k, n]) => `${ENGINE_NAMES[k]} on ${n}`).join(', ')}. Style: ${plan.styleKit}.`);
+    const styleId = typeof plan.styleKit === 'string' ? plan.styleKit : plan.styleKit.id;
+    mst.done(`${shots.length} shots, ${total}s — ${Object.entries(mix).map(([k, n]) => `${ENGINE_NAMES[k]} on ${n}`).join(', ')}. Style: ${styleId}${typeof plan.styleKit === 'object' ? ' in the brand\'s colours' : ''}.`);
+    ttool('director.shot_map_resolved', { slots: slots.length, style: plan.styleKit }, { shots: plan.shots.map((s) => ({ id: s.id, dur: s.dur, beat: s.beat, label: s.label, why: s.why, layers: s.layers.filter((l) => !l.hidden).map((l) => ({ role: l.role, engine: l.engine, template: l.template, look: l.look, image: l.image, prompt: l.prompt, motion: l.motion, keep: l.keep || undefined, asset: l.asset, props: l.props })) })) });
+    rememberChoice({ ref: ref.id, editType: it.editType, style: styleId, project: this.p.id });
     this.patch({ shots });
-    this.item({ type: 'shotmap', title: 'Shot map', styleKit: plan.styleKit, note: plan.note || '' });
+    this.item({ type: 'shotmap', title: 'Shot map', styleKit: styleId, note: plan.note || '' });
     if (plan.note) this.say(plan.note);
     ph.close();
   }
@@ -291,11 +396,11 @@ export class Run {
     if (askable.length) {
       this.setState('connectors', 'waiting');
       // keep working on everything that does not depend on the answer
-      const independent = shots.filter((s) => !D.connectorsNeeded([s]) || Object.keys(D.connectorsNeeded([s])).every((id) => by[id]?.enabled));
-      if (independent.length && !only) this.prerender = this.renderShots(independent, { quiet: true }).catch(() => {});
-      const why = { blender: (n) => `The reference does ${n.shots.length > 1 ? 'these beats' : 'this beat'} in real 3D — depth, rotation, light on a surface. Faking it flat would lose the thing that makes the format work.`, motion: (n) => `Titles, captions and labels need to be animated and typeset frame by frame.`, fal: () => `Some shots need imagery that does not exist yet.` };
+      const independent = shots.filter((s) => Object.keys(D.connectorsNeeded([s])).every((id) => by[id]?.enabled));
+      if (independent.length && !only && !this.unattended) this.prerender = this.renderShots(independent, { quiet: true }).catch(() => {});
+      const why = { blender: () => `The reference does these beats in real 3D — depth, rotation, light on a surface. Faking it flat would lose the thing that makes the format work.`, motion: () => `Titles, captions and labels need to be animated and typeset frame by frame.`, fal: () => `Some shots need imagery that does not exist yet.` };
       const { item, value } = await this.ask({ type: 'connectors', title: askable.length > 1 ? 'I need a couple of apps for this cut' : `Can I turn ${by[askable[0]].name} on?`, text: `I mapped every shot to the tool that should make it. ${askable.length > 1 ? 'These are switched off' : 'This one is switched off'} — I'd rather ask than quietly work around it.`,
-        requests: askable.map((id) => ({ connector: id, name: by[id].name, role: by[id].role, reason: `${why[id]?.(need[id]) || ''} Used for: ${need[id].reasons.slice(0, 3).join('; ')}.`, shots: need[id].shots, fallback: fallbackText[id] || 'Those shots are simplified.', installed: true })) });
+        requests: askable.map((id) => ({ connector: id, name: by[id].name, role: by[id].role, reason: `${why[id]?.() || ''} Used for: ${need[id].reasons.slice(0, 3).join('; ')}.`, shots: need[id].shots, fallback: fallbackText[id] || 'Those shots are simplified.', installed: true })) });
       this.check();
       this.item({ ...item, status: 'answered', answer: value });
       for (const id of askable) { if (value?.[id]) setConnector(id, true); else declined.push(id); }
@@ -305,18 +410,22 @@ export class Run {
   }
 
   // ---- 5. render + assemble
-  renderCtx() { return { ...this.dims, dirs: this.dirs, style: resolveStyle(this.x.styleKit), assets: this.p.assets, quality: loadSettings().quality }; }
-  async renderShots(list, { quiet } = {}) {
+  renderCtx() { return { ...this.dims, dirs: this.dirs, style: resolveStyle(this.x.styleKit), assets: this.p.assets, quality: loadSettings().quality, shared: this.shared }; }
+  async renderShots(list) {
     this.x.status ||= {}; this.x.files ||= {}; this.x.lint ||= {};
     const ctx = this.renderCtx();
     let lastPush = 0;
     const push = (force) => { const now = Date.now(); if (force || now - lastPush > 350) { lastPush = now; this.pushShots(); } };
     const perEngine = {}; const notes = [];
+    for (const s of list) this.x.status[s.id] = { ...(this.x.status[s.id] || {}), status: 'rendering', progress: 0.02 };
+    push(true);
+    // one-off work first: the anchor image and every Blender shot in a single warm process
+    const prepNotes = await tstep('render.prepare', { inputs: { shots: list.map((s) => s.id) } }, () => prepare(list, { ...ctx, onShotProgress: (id, f) => { if (id && this.x.status[id]) { this.x.status[id].progress = Math.max(this.x.status[id].progress, round(f, 2)); push(); } } }));
+    notes.push(...prepNotes);
     await Promise.all(list.map(async (s) => {
-      const st = (this.x.status[s.id] = { ...(this.x.status[s.id] || {}), status: 'rendering', progress: 0.02 });
-      push(true);
+      const st = this.x.status[s.id];
       try {
-        const res = await renderShot(s, { ...ctx, onProgress: (f) => { st.progress = Math.max(st.progress, round(f, 2)); push(); } });
+        const res = await tstep(`render.${s.id}`, { inputs: { shot: s.id, label: s.label, beat: s.beat, duration: s.dur, why: s.why, layers: s.layers.filter((l) => !l.hidden).map((l) => `${l.role}:${l.engine}${l.template ? '/' + l.template : ''}`) } }, async () => { const r = await renderShot(s, { ...ctx, onProgress: (f) => { st.progress = Math.max(st.progress, round(f, 2)); push(); } }); r.__trace = { file: r.file, ms: r.ms, notes: r.notes, lint: r.lint }; return r; });
         this.x.files[s.id] = res.file; this.x.lint[s.id] = res.lint;
         Object.assign(st, { status: 'done', progress: 1, thumb: mediaUrl(res.thumb) });
         for (const [k, ms] of Object.entries(res.perEngine)) perEngine[k] = (perEngine[k] || 0) + ms;
@@ -333,8 +442,9 @@ export class Run {
     const list = changed ? this.x.shots.filter((s) => changed.includes(s.id)) : this.x.shots;
     const duration = round(this.x.shots.reduce((a, s) => a + s.dur, 0), 3);
     const falOn = (await connectorStates()).find((c) => c.id === 'fal')?.enabled;
-    const mst = !this.x.musicFile && !changed ? ph.step('PRODUCER', 'Sorting out the soundtrack') : null;
-    const musicJob = this.x.musicFile ? Promise.resolve(this.x.musicFile) : resolveMusic({ assets: this.p.assets, plan: { music: this.x.music }, ref: this.x.ref, sound: this.x.sound, intake: this.x.intake, dirs: this.dirs, falOn, duration, onNote: (t) => mst?.update(t.charAt(0).toUpperCase() + t.slice(1)) }).then((m) => { this.x.musicFile = m; mst?.done(m ? `Using ${m.source}.` : 'No music: the footage audio carries it.'); return m; }).catch((e) => { mst?.fail(e.message); return null; });
+    const mst = this.x.musicFile === undefined && !changed ? ph.step('PRODUCER', 'Sorting out the soundtrack') : null;
+    const musicJob = this.x.musicFile !== undefined ? Promise.resolve(this.x.musicFile) : (this.musicJob || resolveMusic({ assets: this.p.assets, plan: { music: this.x.music }, ref: this.x.ref, sound: this.x.sound, intake: this.x.intake, dirs: this.dirs, falOn, duration, onNote: (t) => mst?.update(cap(t)) }).then((m) => { this.x.musicFile = m; return m; }).catch(() => null));
+    musicJob.then((m) => mst?.done(m ? `Using ${m.source}.` : 'No music: the footage audio carries it.'));
     const counts = {}; for (const s of list) { const p = shotEngines(s).primary; counts[p] = (counts[p] || 0) + 1; }
     const rst = ph.step('PRODUCER', `Rendering ${list.length} shot${list.length > 1 ? 's' : ''}: ${Object.entries(counts).map(([k, n]) => `${n} in ${ENGINE_NAMES[k]}`).join(', ')}`);
     if (this.prerender) { await this.prerender; this.prerender = null; }
@@ -348,7 +458,7 @@ export class Run {
     const music = await musicJob;
     const ok = this.x.shots.filter((s) => this.x.files[s.id] && fs.existsSync(this.x.files[s.id]));
     const outFile = path.join(this.dirs.renders, `v${v}.mp4`);
-    const out = await assembleVersion({ shots: ok, files: ok.map((s) => this.x.files[s.id]), music, outFile });
+    const out = await tstep('assemble', { inputs: { version: v, shots: ok.map((s) => s.id) } }, () => assembleVersion({ shots: ok, files: ok.map((s) => this.x.files[s.id]), music, outFile }));
     est.done(`${ok.length} shots, ${out.duration.toFixed(1)}s, ${out.width}×${out.height}${music ? `, ${music.source}` : ''}.`);
     const version = { v, url: mediaUrl(outFile) + `?t=${Date.now()}`, duration: round(out.duration, 2), createdAt: new Date().toISOString(), note, changed: changed || [] };
     this.x.versionFiles = { ...(this.x.versionFiles || {}), [v]: outFile };
@@ -358,22 +468,37 @@ export class Run {
     return version;
   }
 
-  // ---- 6. critique → one targeted revision
+  // ---- 6. critique → one targeted revision → keep the stronger cut
   async critiquePhase() {
     this.setState('critiquing');
     const v = this.p.versions.length;
     const file = this.x.versionFiles[v];
     const it = this.item({ type: 'critique', v, status: 'running', verdict: '', measured: [], notes: [] });
     let c;
-    try { c = await critique({ file, shots: this.x.shots, slots: this.x.slots, brief: this.brief, ref: this.x.ref, fps: this.dims.fps, lintByShot: this.x.lint, workDir: this.dirs.work, version: v }); }
+    try { c = await tstep('critic.review_export', { inputs: { version: v, file } }, async () => { const r = await critique({ file, shots: this.x.shots, slots: this.x.slots, brief: this.brief, ref: this.x.ref, fps: this.dims.fps, lintByShot: this.x.lint, workDir: this.dirs.work, version: v }); r.__trace = { verdict: r.verdict, score: r.score, measured: r.measured, notes: r.notes, requested_change: r.change }; return r; }); }
     catch (e) { this.item({ ...it, status: 'done', verdict: `The critic could not review this cut (${String(e.message).slice(0, 80)}).` }); return; }
     this.check();
     this.item({ ...it, status: 'done', verdict: c.verdict, measured: c.measured.map(({ label, value, ok }) => ({ label, value, ok })), notes: c.notes });
+    this.x.critique = { v, score: c.score, verdict: c.verdict };
     if (!c.change) return;
     this.setState('revising');
     const shot = this.x.shots.find((s) => s.id === c.change.shot);
     this.say(`The critic's note on ${shot.id} at ${fmtTime(shot.start)}: ${c.change.instruction} I'm making that one change and keeping v${v} so you can compare.`);
-    await this.revise({ instruction: c.change.instruction, range: c.change.range, source: 'critic' });
+    const before = JSON.stringify(this.x.shots);
+    const revised = await this.revise({ instruction: c.change.instruction, range: c.change.range, source: 'critic' });
+    if (!revised) return;
+    // did the change actually help? compare the two exports and keep the stronger one
+    try {
+      const pick = await tstep('critic.compare_versions', { inputs: { a: v, b: revised.v, changed: revised.changed } }, async () => {
+        const shots = this.x.shots.filter((s) => revised.changed.includes(s.id));
+        const times = shots.flatMap((s) => [round(s.start + s.dur * 0.3, 2), round(s.start + s.dur * 0.75, 2)]).slice(0, 6);
+        const [sa, sb] = await Promise.all([contactSheet(this.x.versionFiles[v], times, path.join(this.dirs.work, `cmp-v${v}.jpg`), { cols: times.length, cellW: 260 }), contactSheet(this.x.versionFiles[revised.v], times, path.join(this.dirs.work, `cmp-v${revised.v}.jpg`), { cols: times.length, cellW: 260 })]);
+        const { data } = await chatJson({ label: 'critic.compare', model: MODELS.vision, images: [sa, sb], maxTokens: 300, temperature: 0.2, system: 'You are a film critic comparing two versions of the same moment in a short vertical video. The first image is version A, the second is version B, same timecodes. Judge only what you see: readability, clarity of the idea, composition.', user: `The change requested was: "${c.change.instruction}"\nWhich version is stronger for a viewer scrolling with sound off? Return JSON: { "pick": "A" | "B", "why": "≤ 22 words" }` });
+        return { pick: data.pick === 'A' ? 'A' : 'B', why: data.why || '', __trace: { pick: data.pick, why: data.why } };
+      });
+      if (pick.pick === 'A') { this.x.finalVersion = v; this.x.shots = JSON.parse(before); this.say(`I compared the two: v${v} is still the stronger cut (${pick.why}), so I'm keeping it as the final and leaving v${revised.v} for reference.`); }
+      else { this.x.finalVersion = revised.v; this.say(`Compared side by side, v${revised.v} is stronger: ${pick.why}`); }
+    } catch { this.x.finalVersion = revised.v; }
   }
 
   async revise({ instruction, range, source }) {
@@ -381,8 +506,9 @@ export class Run {
     const ph = this.phase(source === 'critic' ? 'Acting on the critique' : 'Working on your change');
     const st = ph.step('DIRECTOR', range ? `Rethinking ${fmtTime(range[0])}–${fmtTime(range[1])}` : 'Rethinking the cut');
     this.publicShots(); // refresh start times
-    const { say, changes } = await D.planRevision({ instruction, range, shots: this.x.shots, assets: this.p.assets, cat, brief: this.brief, styleKit: this.x.styleKit, source });
+    const { say, changes } = await D.planRevision({ instruction, range, shots: this.x.shots, assets: this.p.assets, cat, brief: this.brief, styleKit: typeof this.x.styleKit === 'string' ? this.x.styleKit : this.x.styleKit?.id, source });
     const changed = D.applyChanges(this.x.shots, changes, { assets: this.p.assets, cat });
+    ttool('director.apply_revision', { instruction, range, source }, { changed, changes });
     if (!changed.length) { st.done('Nothing to change in that range.'); ph.close(); this.say(say || "I couldn't find a concrete change to make there — tell me a little more about what you want to see."); return null; }
     st.done(`${changed.join(', ')}: ${say}`);
     ph.close();
@@ -398,12 +524,15 @@ export class Run {
     if (this.busy) { this.say("I'm still working on the last thing — I'll take this as soon as it lands."); await new Promise((r) => { const i = setInterval(() => { if (!this.busy) { clearInterval(i); r(); } }, 400); }); }
     this.busy = true; this.stopped = false;
     this.startedAt = Date.now(); this.stateAt = Date.now();
-    try {
-      if (!this.x.shots?.length) { this.p.brief = [this.p.brief, text].filter(Boolean).join('\n'); this.busy = false; return this.start(); }
-      this.setState('revising');
-      await this.revise({ instruction: text, range, source: 'creator' });
-      this.setState('done', 'done');
-    } catch (e) { this.fail(e); } finally { this.busy = false; this.saveNow(); }
+    await withTrace(this.trace, async () => {
+      try {
+        if (!this.x.shots?.length) { this.p.brief = [this.p.brief, text].filter(Boolean).join('\n'); this.busy = false; return this.start(); }
+        this.setState('revising');
+        const v = await this.revise({ instruction: text, range, source: 'creator' });
+        if (v) this.x.finalVersion = v.v;
+        this.setState('done', 'done');
+      } catch (e) { this.fail(e); } finally { this.busy = false; this.writeTrace(); this.saveNow(); }
+    });
   }
 }
 

@@ -54,7 +54,7 @@ export async function critique({ file, shots, slots, brief, ref, fps, lintByShot
   await contactSheet(file, pick.map((s) => round(s.start + s.dur * 0.6, 2)), sheet, { cols: Math.min(6, pick.length), cellW: 230 });
   const shotLines = shots.map((s) => `${s.id} ${s.start.toFixed(2)}–${(s.start + s.dur).toFixed(2)}s [${s.beat}] "${s.label}" — ${s.layers.filter((l) => !l.hidden && l.role !== 'bg').map((l) => `${l.role}:${l.engine}${l.template ? '/' + l.template : ''}${l.look ? '/' + l.look : ''}`).join(', ')}`).join('\n');
   const { data, ms } = await chatJson({
-    model: MODELS.vision, system: CRITIC_SYSTEM, images: [sheet], maxTokens: 1400, temperature: 0.3,
+    label: 'critic.review', model: MODELS.vision, system: CRITIC_SYSTEM, images: [sheet], maxTokens: 1400, temperature: 0.3,
     user: `Brief: ${brief?.trim() || '(footage only — make something striking)'}
 Reference mirrored: "${ref?.title || 'n/a'}" — ${ref?.analysis?.layout || ''}
 Cells shown (in order): ${pick.map((s) => s.id).join(', ')}

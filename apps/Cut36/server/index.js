@@ -10,6 +10,8 @@ import { ensureRun, getRun } from './pipeline.js';
 import { loadLibrary, ensureThumb, CATEGORIES, thumbPath } from './library.js';
 import { signalScore } from './scout.js';
 import { hasKey } from './llm.js';
+import { discover } from './discovery.js';
+import { status as budgetStatus } from './budget.js';
 
 const PORT = Number(process.env.PORT || process.env.CUT36_PORT || 3636);
 const HOST = process.env.CUT36_HOST || '127.0.0.1';
@@ -132,6 +134,9 @@ route('POST', '/api/connectors/:id', async (req, res, { id }) => { const body = 
 route('GET', '/api/connectors', async (req, res) => json(res, 200, { connectors: await connectorStates() }));
 route('POST', '/api/settings', async (req, res) => { const body = await readBody(req); const patch = {}; if (typeof body.autonomous === 'boolean') patch.autonomous = body.autonomous; if (body.quality) patch.quality = body.quality; json(res, 200, { settings: saveSettings(patch) }); });
 route('GET', '/api/library', async (req, res) => json(res, 200, await libraryPayload()));
+// Trend-discovery adapter over HTTP (signal contract v1, see desktop/DESIGN.md)
+route('POST', '/api/discover', async (req, res) => { const b = await readBody(req); json(res, 200, await discover({ brief: b.brief, format: b.format, editType: b.edit_type || b.editType, song: b.recording || b.song, windowDays: b.window_days ?? b.windowDays, live: !!b.live, hasFootage: !!b.has_footage, runId: b.run_id, inputVersion: b.input_version })); });
+route('GET', '/api/budget', async (req, res) => json(res, 200, await budgetStatus()));
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
