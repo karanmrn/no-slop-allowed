@@ -2,136 +2,208 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Cut36 · Screening room</title>
     <link rel="stylesheet" href="/studio.css" />
     <script src="/studio.js" defer></script>
   </head>
   <body>
-    <header>
-      <div class="shell bar">
-        <a class="brand" href="/" aria-label="Cut36 studio"
-          ><i aria-hidden="true"></i>Cut36</a
-        ><span class="desk">Film studio</span
-        ><a href="#library" class="nav"
-          >Your cuts <span aria-hidden="true">↓</span></a
-        >
-      </div>
-    </header>
-    <main class="shell workspace">
-      <div class="composer">
-        <div class="intro">
-          <h1>Direct a<br /><em>short film.</em></h1>
-          <p>
-            Describe your product and the response you want. Get a portrait film
-            with original visuals, captions and sound.
-          </p>
+    <div id="desk">
+      <aside id="library" aria-label="Cuts">
+        <div class="brand"><i aria-hidden="true"></i>Cut36</div>
+        <div class="shortcuts">
+          <button id="new" type="button" aria-label="New cut" title="New cut">
+            ＋ <span>New cut</span></button
+          ><button
+            id="sample-shortcut"
+            type="button"
+            title="Play studio example"
+            aria-label="Play studio example"
+          >
+            ▶</button
+          ><button
+            id="export-shortcut"
+            type="button"
+            title="Open export inspector"
+            aria-label="Open export inspector"
+          >
+            ⇧
+          </button>
+        </div>
+        <h2>Cuts</h2>
+        <div id="history"></div>
+        <span class="local">Local workspace</span>
+      </aside>
+      <main>
+        <header>
+          <button
+            id="show-cuts"
+            type="button"
+            aria-controls="library"
+            aria-expanded="false"
+          >
+            Cuts</button
+          ><span id="kind">Example cut</span>
+          <h1 id="cut-title">One continuous pour</h1>
+          <button
+            id="show-inspector"
+            type="button"
+            aria-controls="inspector"
+            aria-expanded="false"
+          >
+            Inspector
+          </button>
+        </header>
+        <div class="scroll-pane" id="screen">
+          <div class="flow">
+            <section aria-label="Creative brief">
+              <h2>Brief</h2>
+              <p id="brief-copy"></p>
+            </section>
+            <section id="decisions">
+              <h2>Director</h2>
+              <p id="direction"></p>
+              <details id="timeline">
+                <summary>Run activity</summary>
+                <ol id="events"></ol>
+              </details>
+            </section>
+            <section id="result">
+              <h2>Finished cut</h2>
+              <div class="artifact">
+                <video
+                  id="film"
+                  controls
+                  playsinline
+                  preload="metadata"
+                  poster="/preview.jpg"
+                  src="/preview.mp4"
+                  aria-label="Example film"
+                ></video>
+                <div class="shotlist">
+                  <span id="format-summary">Portrait film</span>
+                  <h3>Shot sequence</h3>
+                  <ol id="shots"></ol>
+                  <div class="play-controls">
+                    <button id="play" type="button">Play cut</button
+                    ><button id="expand" type="button">Full screen</button>
+                  </div>
+                  <a
+                    id="trace"
+                    href="/preview.json"
+                    download="decision-trace.json"
+                    >Download trace ↓</a
+                  >
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
         <form id="brief-form">
-          <div class="row">
-            <label for="brief">Creative brief</label
-            ><button type="button" class="text-action" id="try">
-              Try a brief ↗
-            </button>
-          </div>
-          <textarea
-            id="brief"
-            rows="4"
-            maxlength="4000"
-            required
-            placeholder="What are we promoting, and who’s watching?"
-          ></textarea>
-          <details class="options">
-            <summary>Creative controls</summary>
-            <div class="inputs">
-              <label for="format">Reference format</label
-              ><input
-                id="format"
-                maxlength="200"
-                placeholder="e.g. motion graphics"
-              />
-              <label for="music">Reference track</label
-              ><input id="music" maxlength="200" placeholder="Song or artist" />
-              <label for="footage"
-                >Your footage <small>Video · 32 MB</small></label
-              ><input id="footage" type="file" accept="video/*" />
-              <label
-                ><input id="animate" type="checkbox" checked /> Animate opening
-                shot</label
-              >
-              <label for="audio">Soundtrack <small>Audio · 12 MB</small></label
-              ><input id="audio" type="file" accept="audio/*" />
-              <label for="evidence"
-                >Reference evidence <small>JSON · 256 KB</small></label
-              ><input
-                id="evidence"
-                type="file"
-                accept=".json,application/json"
-              />
+          <div class="dock">
+            <label class="sr-only" for="brief">Creative brief</label
+            ><textarea
+              id="brief"
+              maxlength="4000"
+              rows="2"
+              required
+              placeholder="Describe your next cut…"
+            ></textarea>
+            <div class="dock-tools">
+              <details class="options">
+                <summary>Creative controls</summary>
+                <div class="inputs">
+                  <label for="format">Reference format</label
+                  ><input
+                    id="format"
+                    maxlength="200"
+                    placeholder="e.g. motion graphics"
+                  />
+                  <label for="music">Reference track</label
+                  ><input
+                    id="music"
+                    maxlength="200"
+                    placeholder="Song or artist"
+                  />
+                  <label for="footage"
+                    >Your footage <small>Video · 32 MB</small></label
+                  ><input id="footage" type="file" accept="video/*" />
+                  <label
+                    ><input id="animate" type="checkbox" checked /> Animate
+                    opening shot</label
+                  >
+                  <label for="audio"
+                    >Soundtrack <small>Audio · 12 MB</small></label
+                  ><input id="audio" type="file" accept="audio/*" />
+                  <label for="evidence"
+                    >Reference evidence <small>JSON · 256 KB</small></label
+                  ><input
+                    id="evidence"
+                    type="file"
+                    accept=".json,application/json"
+                  />
+                </div>
+              </details>
+              <button id="try" type="button">Try a brief</button
+              ><button class="primary" type="submit">Make the cut ↑</button>
             </div>
-          </details>
-          <button class="primary" type="submit">
-            Make the cut <span aria-hidden="true">↗</span>
-          </button>
+          </div>
           <p id="status" role="status"></p>
         </form>
-        <section id="library" tabindex="-1">
-          <h2>Your cuts</h2>
-          <div id="history"></div>
-        </section>
-      </div>
-      <section id="screen" aria-labelledby="cut-title">
-        <div class="screen-head">
-          <span id="kind">Studio example</span><span>9:16 / Portrait</span>
+      </main>
+      <aside id="inspector" aria-label="Cut inspector">
+        <div class="inspector-head">
+          <h2>Inspector</h2>
+          <button id="close" type="button" aria-label="Close inspector">
+            ×
+          </button>
         </div>
-        <div class="projection">
-          <video
-            id="film"
-            controls
-            playsinline
-            preload="metadata"
-            poster="/preview.jpg"
-            src="/preview.mp4"
-            aria-label="Minor Figures example film"
-          ></video>
-        </div>
-        <div class="film-details">
-          <div class="row">
-            <h2 id="cut-title">One continuous pour</h2>
-            <a id="trace" href="/preview.json" download="decision-trace.json"
-              >Trace ↓</a
-            >
+        <div id="inspect-content">
+          <div class="inspect-group">
+            <h3>Selected film</h3>
+            <p id="selected-name"></p>
+            <dl>
+              <dt>Frame</dt>
+              <dd id="frame-size">—</dd>
+              <dt>Duration</dt>
+              <dd id="duration">—</dd>
+            </dl>
           </div>
-          <p id="direction">Minor Figures · 12-second film</p>
-          <label for="caption">Post caption</label
-          ><textarea id="caption" rows="2" maxlength="2200"></textarea>
-          <div class="actions">
-            <a
-              id="download"
-              href="/preview.mp4"
-              download="Cut36-Minor-Figures.mp4"
-              >Download MP4 ↓</a
-            >
-            <a
-              id="x-draft"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-describedby="share-tip"
-              ><svg aria-hidden="true" viewBox="0 0 24 24">
-                <path
-                  fill="currentColor"
-                  d="M18.9 2h3.7l-8.1 9.3L24 22h-7.4l-5.8-7-6.1 7H1l8.1-9.3L0 2h7.6l5.2 6.4L18.9 2Zm-1.3 18h2L6.5 3.9H4.3L17.6 20Z"
-                /></svg
-              >Draft on X</a
-            >
-            <button type="button" id="share" hidden>Share file ↗</button>
+          <div class="inspect-group">
+            <h3>Share & export</h3>
+            <label for="caption">Post caption</label
+            ><textarea id="caption" rows="2" maxlength="2200"></textarea>
+            <div class="actions">
+              <a
+                id="download"
+                href="/preview.mp4"
+                download="Cut36-Minor-Figures.mp4"
+                >Download MP4 ↓</a
+              >
+              <a
+                id="x-draft"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-describedby="share-tip"
+                ><svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    fill="currentColor"
+                    d="M18.9 2h3.7l-8.1 9.3L24 22h-7.4l-5.8-7-6.1 7H1l8.1-9.3L0 2h7.6l5.2 6.4L18.9 2Zm-1.3 18h2L6.5 3.9H4.3L17.6 20Z"
+                  /></svg
+                >Draft on X</a
+              >
+              <button type="button" id="share" hidden>Share file ↗</button>
+            </div>
+            <p id="share-tip">
+              X opens with your caption. Attach the downloaded MP4 to the draft.
+            </p>
+            <p id="share-status" role="status"></p>
           </div>
-          <p id="share-tip">
-            X opens with your caption. Attach the downloaded MP4 to the draft.
-          </p>
-          <p id="share-status" role="status"></p>
         </div>
-      </section>
-    </main>
+        <p id="inspect-empty" hidden>
+          Select a finished cut to inspect its export.
+        </p>
+      </aside>
+    </div>
   </body>
 </html>

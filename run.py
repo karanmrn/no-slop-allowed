@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import secrets
 import sys
@@ -56,7 +57,8 @@ def main():
         if args.music_file:
             soundtrack.validate(args.music_file)
         plan = None
-        if args.direction == "adaptive":
+        fal_connected = bool(os.environ.get("FAL_KEY", "").strip())
+        if fal_connected and args.direction == "adaptive":
             try:
                 plan, receipt = adaptive.choose(brief, seed)
             except RuntimeError as exc:
@@ -114,6 +116,10 @@ def main():
         source_audio = None
         requested_format = preferences.get("format", "").casefold().strip()
         graphics_requested = requested_format in {"graphics", "motion graphics", "motion-graphics", "motion"}
+        if not fal_connected and not requested_format and not args.footage:
+            graphics_requested = True
+            step("Choose local motion graphics", time.monotonic(), {"brief": brief},
+                 {"reason": "The studio is using its local graphics renderer."})
         if args.footage:
             start = time.monotonic()
             edit = editor.EDITS.get(plan.get("edit_profile", plan["selected_concept"]), editor.DEFAULT_EDIT)
@@ -140,7 +146,7 @@ def main():
                  model=screening.MODEL, prompt=calls[-1]["arguments"]["prompt"], calls=calls)
             return verdict
 
-        verdict = None if args.footage else screen(images)
+        verdict = screen(images) if fal_connected and not args.footage else None
         retry = observation["retry_indices"]
         correction = "Change the camera distance and separate the subject from the background."
         if verdict and min(verdict["scores"]) <= 2:
