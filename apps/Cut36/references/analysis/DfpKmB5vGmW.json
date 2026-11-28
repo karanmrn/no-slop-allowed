@@ -1,0 +1,172 @@
+{
+  "id": "DfpKmB5vGmW",
+  "analyzedAt": "2026-11-28T12:37:26.283Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 12941,
+  "llmMs": 11136,
+  "duration": 19.873,
+  "fps": 29.97,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    1.468,
+    10.21,
+    12.479,
+    13.514
+  ],
+  "shotCount": 5,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 1.468,
+      "dur": 1.468
+    },
+    {
+      "i": 1,
+      "start": 1.468,
+      "end": 10.21,
+      "dur": 8.742
+    },
+    {
+      "i": 2,
+      "start": 10.21,
+      "end": 12.479,
+      "dur": 2.269
+    },
+    {
+      "i": 3,
+      "start": 12.479,
+      "end": 13.514,
+      "dur": 1.035
+    },
+    {
+      "i": 4,
+      "start": 13.514,
+      "end": 19.873,
+      "dur": 6.359
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 2.269,
+    "shortest": 1.035,
+    "longest": 8.742,
+    "cutsPer10s": 2
+  },
+  "category": "motion_graphics",
+  "secondary": [
+    "os-window-frame",
+    "before-after-wipe",
+    "title-per-effect",
+    "grid-outro",
+    "comment-CTA",
+    "nostalgic-wallpaper"
+  ],
+  "grammar": "Every shot uses the same frame: a Windows XP 'Bliss' wallpaper with a small retro app window in the centre and a bold serif title above it. The window holds a single treated still, and the title names the effect (Liquid Chrome, Heat Map, Phosphor Ghost, Risograph). Effects appear in quick succession, with holds ranging from about 1s to 8s. The Risograph shot uses a vertical wipe line that splits the treated and original photo, so the transformation is visible. The final shot swaps the title for a red 'comment' kicker over a large white 'EFFECTS' and shows a 4x3 contact grid of all twelve treatments as the CTA payoff. The set is built from one repeatable template, so only the image and the label change.",
+  "layout": "XP desktop wallpaper, small centred image window, serif title above",
+  "hook": {
+    "seconds": 1.5,
+    "device": "Chrome-treated statue image in a nostalgic XP window with a wipe line showing before/after, under a bold effect name."
+  },
+  "payoff": {
+    "at": 13.5,
+    "device": "12-up grid of all effects with a 'comment EFFECTS' call to action."
+  },
+  "captions": "Bold white serif title centred above the window naming each effect; end card uses a small red serif 'comment' over large white sans 'EFFECTS' in quotes.",
+  "palette": [
+    "#3F7FD8",
+    "#4C8F2A",
+    "#FF7A2B",
+    "#1CC8D8"
+  ],
+  "styleKit": "pop",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 1.468,
+      "dur": 1.468,
+      "kind": "graphic",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Liquid chrome-treated statue image in XP window with a wipe divider line",
+      "text": "Liquid Chrome"
+    },
+    {
+      "i": 1,
+      "start": 1.468,
+      "end": 10.21,
+      "dur": 8.742,
+      "kind": "graphic",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Heat-map thermal portrait of a pointing man, window unchanged, title swapped",
+      "text": "Heat Map"
+    },
+    {
+      "i": 2,
+      "start": 10.21,
+      "end": 12.479,
+      "dur": 2.269,
+      "kind": "graphic",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Cyan phosphor glow duotone of two men on a black background",
+      "text": "Phosphor Ghost"
+    },
+    {
+      "i": 3,
+      "start": 12.479,
+      "end": 13.514,
+      "dur": 1.035,
+      "kind": "split",
+      "engine": "motion",
+      "also": [
+        "ffmpeg"
+      ],
+      "what": "Pink-teal risograph portrait with a wipe line revealing the original photo",
+      "text": "Risograph"
+    },
+    {
+      "i": 4,
+      "start": 13.514,
+      "end": 19.873,
+      "dur": 6.359,
+      "kind": "grid",
+      "engine": "motion",
+      "also": [],
+      "what": "Contact grid of twelve treated images with a comment call-to-action above",
+      "text": "comment \"EFFECTS\""
+    }
+  ],
+  "engineMix": {
+    "motion": 19.88
+  },
+  "software": {
+    "ffmpeg": "Applying the image treatments (colour maps, duotone, grain) to stills and rendering the final reframe if needed.",
+    "motion": "Building the XP wallpaper template, window chrome, title swaps, wipe line animation, 12-up grid and end-card text.",
+    "blender": "",
+    "fal": "Optional: generating or stylising the chrome, phosphor and risograph looks if not done with filters."
+  },
+  "transferable": [
+    "Keep one fixed template and swap only the image and title, so each effect reads instantly.",
+    "Use a nostalgic OS window as a frame to make stills feel like a tool or file browser.",
+    "End on a grid of every variant with a keyword CTA to drive comments and rewatches."
+  ],
+  "whyItWorks": "The consistent frame makes each treatment quick to compare, and the before/after wipe proves the transformation. The grid payoff and comment keyword turn viewers into leads and encourage replays to spot each effect.",
+  "format": {
+    "name": "Retro window treatment carousel",
+    "mechanic": "A fixed XP-wallpaper frame holds a small app window; each shot shows one treated still under a serif effect title, ending on a contact-grid payoff.",
+    "serves": [
+      "treatments"
+    ],
+    "needs": "any footage"
+  }
+}

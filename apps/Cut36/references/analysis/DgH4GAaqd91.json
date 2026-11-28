@@ -1,0 +1,184 @@
+{
+  "id": "DgH4GAaqd91",
+  "analyzedAt": "2026-11-28T12:37:57.133Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 15391,
+  "llmMs": 12092,
+  "duration": 38.975,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [],
+  "shotCount": 1,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 38.975,
+      "dur": 38.975
+    }
+  ],
+  "sampled": true,
+  "pacing": {
+    "median": 38.975,
+    "shortest": 38.975,
+    "longest": 38.975,
+    "cutsPer10s": 0
+  },
+  "category": "motion_graphics",
+  "secondary": [
+    "wireframe-3d",
+    "word-by-word-captions",
+    "continuous-camera",
+    "object-metaphors",
+    "negative-space",
+    "glow-accents"
+  ],
+  "grammar": "One continuous 39s take: a single black vertical canvas where a white-line wireframe object morphs or hands off to the next, so no hard cuts. Each object is a literal metaphor for the narration: typewriter for prompt, easel for guidance, cipher cylinder for 'five custom Claude'. The object sits in the upper or middle frame with generous black space around it, and a small lowercase caption sits in the lower third. Captions change word by word or phrase by phrase, with a few words dimmed or brightened for emphasis. The camera drifts and rotates slowly, with a bright glowing point of light as the focal anchor. Pacing is even, about 5s per idea, and the payoff lands in the final cell, where the roller or typewriter returns with 'to your video'.",
+  "layout": "centered wireframe object, small caption in lower third, black negative space",
+  "hook": {
+    "seconds": 2.4,
+    "device": "Glowing wireframe typewriter with a paper scroll rising out of it, in stark white line on black, with an immediate caption"
+  },
+  "payoff": {
+    "at": 36.5,
+    "device": "Wireframe roller and page resolve into a finished-sheet scene as the caption completes 'to your video.'"
+  },
+  "captions": "Tiny lowercase white sans-serif, centered in the lower third, delivered word by word or in short phrases, with some words dimmed or glowing for emphasis; one label ('ease out') appears in the upper left.",
+  "palette": [
+    "#000000",
+    "#FFFFFF",
+    "#BDBDBD",
+    "#2A2A2A"
+  ],
+  "styleKit": "wire",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 4.8718385,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Wireframe typewriter with a tall text page; the camera drifts while the caption updates.",
+      "text": "most detailed prompt,"
+    },
+    {
+      "i": 1,
+      "start": 4.8718385,
+      "end": 9.743677,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Segmented ring around a glowing radial burst, with particles and light rays.",
+      "text": "details most"
+    },
+    {
+      "i": 2,
+      "start": 9.743677,
+      "end": 14.6155155,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Y-shaped wire object with a distant glowing dot in empty black space.",
+      "text": "Anticipation before movement."
+    },
+    {
+      "i": 3,
+      "start": 14.6155155,
+      "end": 19.487354,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Wireframe easel with a triangular perspective diagram and a glowing apex point.",
+      "text": "that guides"
+    },
+    {
+      "i": 4,
+      "start": 19.487354,
+      "end": 24.3591925,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Ease-out curve ribbon above a flat track while a glowing ball travels.",
+      "text": "ease out / ease"
+    },
+    {
+      "i": 5,
+      "start": 24.3591925,
+      "end": 29.231031,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Cipher cylinder with lettered rings, shown wide and rotating.",
+      "text": "five"
+    },
+    {
+      "i": 6,
+      "start": 29.231031,
+      "end": 34.1028695,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Close view of the lettered cylinder in front of a concentric glowing burst of rods.",
+      "text": "custom Claude"
+    },
+    {
+      "i": 7,
+      "start": 34.1028695,
+      "end": 38.974708,
+      "dur": 4.8718385,
+      "kind": "3d",
+      "engine": "blender",
+      "also": [
+        "motion"
+      ],
+      "what": "Roller above a tilted page with wire outlines, closing the typewriter motif.",
+      "text": "to your video."
+    }
+  ],
+  "engineMix": {
+    "blender": 38.96
+  },
+  "software": {
+    "ffmpeg": "Final vertical assembly, glow/bloom grade and audio sync.",
+    "motion": "Word-by-word caption timing, the 'ease out' label, and caption dimming and glow.",
+    "blender": "All wireframe objects, with freestyle or wire-material line rendering, emissive points, and continuous camera moves between objects.",
+    "fal": ""
+  },
+  "transferable": [
+    "Use one line-art style across unrelated objects so every scene feels like the same world.",
+    "Make each object a literal visual metaphor for the narration beat it accompanies.",
+    "Keep the caption tiny and low with wide black margins so the glowing focal point leads the eye."
+  ],
+  "whyItWorks": "The seamless morphing wireframes feel hypnotic and polished, encouraging full watches and rewatches to catch each metaphor. The monochrome look is distinctive, yet the object-per-idea structure keeps it informative.",
+  "format": {
+    "name": "Wireframe metaphor relay",
+    "mechanic": "One unbroken take where a glowing wireframe object morphs into the next metaphor, with word-by-word captions in the lower third and slow camera drift around a light anchor.",
+    "serves": [
+      "motion"
+    ],
+    "needs": "nothing"
+  }
+}

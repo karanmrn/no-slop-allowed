@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#faf8f3" />
+    <meta
+      name="description"
+      content="Download Cut36, a desktop film studio that turns a creative brief into an edited, shareable video."
+    />
+    <title>Cut36 — Desktop film studio</title>
+    <link rel="stylesheet" href="./site.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./" aria-label="Cut36 home">Cut<span>36</span></a>
+      <nav>
+        <a href="#screening">Screening room</a
+        ><a href="https://github.com/karanmrn/Cut36">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="intro">
+          <p class="eyebrow">Desktop film studio</p>
+          <h1>Make<br />the <em>cut.</em></h1>
+          <p class="lead">
+            Give Cut36 a brief. It finds a reference, directs the shots and
+            edits a short film you can watch, caption and share.
+          </p>
+          <div class="downloads">
+            <a
+              class="button primary"
+              href="https://github.com/karanmrn/Cut36/releases/download/v0.3.0/Cut36-macOS.dmg"
+              >Download for Mac <span aria-hidden="true">↓</span></a
+            ><a
+              class="button"
+              href="https://github.com/karanmrn/Cut36/releases/download/v0.3.0/Cut36-Windows-x64.exe"
+              >Windows x64 <span aria-hidden="true">↓</span></a
+            >
+          </div>
+          <p class="fine">
+            macOS 14+ · Apple silicon and Intel &nbsp;/&nbsp; Windows x64
+          </p>
+          <details>
+            <summary>Install on Mac with Terminal</summary>
+            <div class="command">
+              <code id="cmd"
+                >curl -fsSL
+                https://github.com/karanmrn/Cut36/releases/download/v0.3.0/install.sh
+                | sh</code
+              ><button id="copy">Copy</button>
+            </div>
+            <span id="copy-status" role="status"></span>
+          </details>
+        </div>
+        <figure id="screening">
+          <div class="viewer">
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              poster="media/minor-figures.jpg"
+              aria-label="Minor Figures, a 12-second Cut36 film"
+            >
+              <source src="media/minor-figures.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <figcaption>
+            <span>Minor Figures</span><span>12 sec · Cut36 original</span>
+          </figcaption>
+        </figure>
+      </section>
+      <section class="install">
+        <h2>Your first screening.</h2>
+        <div>
+          <p>
+            <strong>Open the studio.</strong> On Mac, drag Cut36 into
+            Applications. On Windows, run the installer and launch Cut36 from
+            Start.
+          </p>
+          <p>
+            <strong>Play a cut.</strong> Watch the included film before
+            connecting fal. To generate your own, enter your fal key in the app
+            and describe the product and the audience.
+          </p>
+          <p>
+            <strong>Share the result.</strong> Edit the caption beside your
+            film. Save the MP4 or open an X draft and attach the video.
+          </p>
+          <a href="https://github.com/karanmrn/Cut36/releases/tag/v0.3.0"
+            >Release files and checksums ↗</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>Cut36</span
+      ><a href="https://github.com/karanmrn/no-slop-allowed/tree/main/outputs"
+        >More films and decision traces ↗</a
+      >
+    </footer>
+    <script>
+      document.getElementById("copy").addEventListener("click", async () => {
+        const status = document.getElementById("copy-status");
+        try {
+          await navigator.clipboard.writeText(
+            document.getElementById("cmd").textContent.trim().replace(/\s+/g, " "),
+          );
+          status.textContent = "Copied to clipboard.";
+        } catch {
+          status.textContent = "Select the command and copy it.";
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+[submodule "vendor/firstmate"]
+	path = vendor/firstmate
+	url = https://github.com/karanmrn/firstmate.git
+[submodule "vendor/video-short"]
+	path = vendor/video-short
+	url = https://github.com/petergyang/video-short.git

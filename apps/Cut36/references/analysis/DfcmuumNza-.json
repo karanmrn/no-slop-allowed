@@ -1,0 +1,247 @@
+{
+  "id": "DfcmuumNza-",
+  "analyzedAt": "2026-11-28T12:37:13.341Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 21405,
+  "llmMs": 13143,
+  "duration": 146.585,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    12.033,
+    80.3,
+    82.067,
+    86.1,
+    117.567,
+    121.9,
+    127.933,
+    136.7
+  ],
+  "shotCount": 9,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 12.033,
+      "dur": 12.033
+    },
+    {
+      "i": 1,
+      "start": 12.033,
+      "end": 80.3,
+      "dur": 68.267
+    },
+    {
+      "i": 2,
+      "start": 80.3,
+      "end": 82.067,
+      "dur": 1.767
+    },
+    {
+      "i": 3,
+      "start": 82.067,
+      "end": 86.1,
+      "dur": 4.033
+    },
+    {
+      "i": 4,
+      "start": 86.1,
+      "end": 117.567,
+      "dur": 31.467
+    },
+    {
+      "i": 5,
+      "start": 117.567,
+      "end": 121.9,
+      "dur": 4.333
+    },
+    {
+      "i": 6,
+      "start": 121.9,
+      "end": 127.933,
+      "dur": 6.033
+    },
+    {
+      "i": 7,
+      "start": 127.933,
+      "end": 136.7,
+      "dur": 8.767
+    },
+    {
+      "i": 8,
+      "start": 136.7,
+      "end": 146.585,
+      "dur": 9.885
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 8.767,
+    "shortest": 1.767,
+    "longest": 68.267,
+    "cutsPer10s": 0.5
+  },
+  "category": "human_led",
+  "secondary": [
+    "split-screen-proof",
+    "presenter-locked-lower-half",
+    "evidence-upper-half",
+    "word-captions",
+    "screen-recording-demo",
+    "tutorial-walkthrough"
+  ],
+  "grammar": "A vertical split holds the whole video: the presenter sits in a locked medium shot in the lower ~55% and a white evidence panel fills the upper ~45%. The presenter's framing never changes, so the audience stays with the voice while the top panel swaps in tweets, scatter charts, example thumbnails, bar charts, dashboards and AI chat screens that illustrate each point. Pacing is uneven: a couple of very long holds (68s and 31s) carry the main explanations, followed by a burst of quick cuts (about 2-4s) as examples and tool screens pile up. Yellow single-word captions sit on the seam between the two halves, and a small inset of the presenter's reference clip appears in the top-right of the slides. Transitions are hard cuts or a slide swap in the top panel, with no motion on the presenter. The payoff is the tool walkthrough at the end (import, analysis, instructions), where the abstract strategy becomes a concrete workflow.",
+  "layout": "presenter lower half, evidence/slides upper half",
+  "hook": {
+    "seconds": 3,
+    "device": "Tweet screenshot reading '2 Billion view strategy' with a red 'FULL BREAKDOWN' highlight above the presenter, which promises a proven result."
+  },
+  "payoff": {
+    "at": 117.6,
+    "device": "Screen-capture sequence showing the tool workflow: import videos, analysis, instructions."
+  },
+  "captions": "Single bold yellow uppercase words with a dark outline, centred on the seam between the slide panel and the presenter, changing roughly word by word.",
+  "palette": [
+    "#FFFFFF",
+    "#1A1A1A",
+    "#F5D90A",
+    "#2E2E2E"
+  ],
+  "styleKit": "paper",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 12.033,
+      "dur": 12.033,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Tweet screenshot with red highlight box over locked presenter; opening claim and hook.",
+      "text": "2 Billion view strategy / FULL BREAKDOWN"
+    },
+    {
+      "i": 1,
+      "start": 12.033,
+      "end": 80.3,
+      "dur": 68.267,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Long hold on a scatter-plot slide explaining outliers while the presenter talks.",
+      "text": "Spot the outlier"
+    },
+    {
+      "i": 2,
+      "start": 80.3,
+      "end": 82.067,
+      "dur": 1.767,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Quick example slide: the MrBeast cake thumbnail with '$1 vs $X' same-format arrow.",
+      "text": "$1 vs $X same format"
+    },
+    {
+      "i": 3,
+      "start": 82.067,
+      "end": 86.1,
+      "dur": 4.033,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Second '$1 vs $X' example with a new thumbnail and the 'AI / tech' niche label.",
+      "text": "AI / tech; $1 vs $X same format"
+    },
+    {
+      "i": 4,
+      "start": 86.1,
+      "end": 117.567,
+      "dur": 31.467,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Bar-chart slide of hits and the long tail, with a numbered three-step list.",
+      "text": "3. Dominate through scale"
+    },
+    {
+      "i": 5,
+      "start": 117.567,
+      "end": 121.9,
+      "dur": 4.333,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [],
+      "what": "Dark dashboard screen capture of a grid of imported short videos.",
+      "text": "IMPORT"
+    },
+    {
+      "i": 6,
+      "start": 121.9,
+      "end": 127.933,
+      "dur": 6.033,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [],
+      "what": "Post-details analysis panel screen capture, light UI.",
+      "text": "ANALYSIS"
+    },
+    {
+      "i": 7,
+      "start": 127.933,
+      "end": 136.7,
+      "dur": 8.767,
+      "kind": "screen-capture",
+      "engine": "ffmpeg",
+      "also": [],
+      "what": "Dark AI chat transcript screen capture with a prompt and response text.",
+      "text": "TO"
+    },
+    {
+      "i": 8,
+      "start": 136.7,
+      "end": 146.585,
+      "dur": 9.885,
+      "kind": "split",
+      "engine": "ffmpeg",
+      "also": [],
+      "what": "Light-UI instructions page with sample questions; presenter closes out.",
+      "text": "INSTRUCTIONS"
+    }
+  ],
+  "engineMix": {
+    "ffmpeg": 146.58
+  },
+  "software": {
+    "ffmpeg": "Stack the locked presenter on the lower half and the evidence panel on top, trim to the hold lengths, and burn in the captions.",
+    "motion": "Build the slide panels (scatter plot, bar chart, example callouts, tweet highlight) and the word captions.",
+    "blender": "",
+    "fal": ""
+  },
+  "transferable": [
+    "Lock the presenter in the lower half so only the top evidence panel changes, which keeps attention on the voice.",
+    "Put single-word yellow captions on the seam between panels to link the speech to the visuals.",
+    "Mix long explanatory holds with a rapid burst of examples and tool screens near the end to lift the energy."
+  ],
+  "whyItWorks": "The constant face gives trust and continuity while the upper panel gives something new to look at at every beat, so the video feels dense but easy to follow. The concrete tool walkthrough at the end makes it feel actionable and save-worthy.",
+  "format": {
+    "name": "Proof-above presenter",
+    "mechanic": "Locked presenter in the lower half while an evidence panel above swaps illustrations, with long explanation holds broken by bursts of quick example cuts and yellow seam captions.",
+    "serves": [
+      "talking",
+      "launch"
+    ],
+    "needs": "talking footage"
+  }
+}

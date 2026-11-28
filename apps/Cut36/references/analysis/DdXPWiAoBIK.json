@@ -1,0 +1,240 @@
+{
+  "id": "DdXPWiAoBIK",
+  "analyzedAt": "2026-11-28T12:37:02.755Z",
+  "model": "anthropic/claude-sonnet-5.5",
+  "analysisMs": 15027,
+  "llmMs": 13159,
+  "duration": 15.601,
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "cuts": [
+    2.433,
+    3.4,
+    7.833,
+    8.3,
+    13.6,
+    14.067,
+    14.533,
+    15
+  ],
+  "shotCount": 9,
+  "shotsAll": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 2.433,
+      "dur": 2.433
+    },
+    {
+      "i": 1,
+      "start": 2.433,
+      "end": 3.4,
+      "dur": 0.967
+    },
+    {
+      "i": 2,
+      "start": 3.4,
+      "end": 7.833,
+      "dur": 4.433
+    },
+    {
+      "i": 3,
+      "start": 7.833,
+      "end": 8.3,
+      "dur": 0.467
+    },
+    {
+      "i": 4,
+      "start": 8.3,
+      "end": 13.6,
+      "dur": 5.3
+    },
+    {
+      "i": 5,
+      "start": 13.6,
+      "end": 14.067,
+      "dur": 0.467
+    },
+    {
+      "i": 6,
+      "start": 14.067,
+      "end": 14.533,
+      "dur": 0.466
+    },
+    {
+      "i": 7,
+      "start": 14.533,
+      "end": 15,
+      "dur": 0.467
+    },
+    {
+      "i": 8,
+      "start": 15,
+      "end": 15.601,
+      "dur": 0.601
+    }
+  ],
+  "sampled": false,
+  "pacing": {
+    "median": 0.601,
+    "shortest": 0.466,
+    "longest": 5.3,
+    "cutsPer10s": 5.1
+  },
+  "category": "motion_graphics",
+  "secondary": [
+    "presenter-intro",
+    "ui-mockup-demo",
+    "glyph-grid",
+    "rapid-fire-outro",
+    "word-list-typography",
+    "before-after-propagation"
+  ],
+  "grammar": "Opens on a presenter shot with a giant orange-and-black blobby letter overlaid on his lower frame, then cuts to a direct-to-camera talking beat that sets up the premise. The middle is a held screen-style tool UI (about 4.4s on the character set, about 5.3s on the node editor), where the ooze/wobble sliders and a dragged node show a single control changing a whole alphabet. After that the pacing breaks into roughly 0.5s hits: orange poster type, a white-on-black glyph grid, a wordmark lockup, a stacked word list, and a Cyrillic alphabet on white. Everything is high-contrast black, white and orange with the same blob typeface, so the outputs feel like one system. The payoff is the cascade of applications in the last 2s, where the staccato cuts show the one font flexing across layouts and scripts.",
+  "layout": "full-bleed vertical; presenter intro, then full-frame UI and type specimens",
+  "hook": {
+    "seconds": 2.4,
+    "device": "Giant orange-and-black blobby letter L overlaid on the presenter, a bold abstract shape that makes you wonder what it is, then a direct-address cut."
+  },
+  "payoff": {
+    "at": 14.1,
+    "device": "Rapid-fire cascade of the finished typeface across posters, a lockup, a word list and a Cyrillic set, after the tool demo."
+  },
+  "captions": "none; the only text is the typeface specimens and UI labels, in mono small caps on black",
+  "palette": [
+    "#000000",
+    "#ffffff",
+    "#ff4a12",
+    "#4fb8d8"
+  ],
+  "styleKit": "acid",
+  "shots": [
+    {
+      "i": 0,
+      "start": 0,
+      "end": 2.433,
+      "dur": 2.433,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [
+        "motion"
+      ],
+      "what": "Orange-framed black blob L graphic overlaid on presenter holding a product, lower body visible",
+      "text": ""
+    },
+    {
+      "i": 1,
+      "start": 2.433,
+      "end": 3.4,
+      "dur": 0.967,
+      "kind": "presenter",
+      "engine": "ffmpeg",
+      "also": [],
+      "what": "Presenter talks to camera in a bright room, holding a red marker/device",
+      "text": ""
+    },
+    {
+      "i": 2,
+      "start": 3.4,
+      "end": 7.833,
+      "dur": 4.433,
+      "kind": "screen-capture",
+      "engine": "motion",
+      "also": [],
+      "what": "Font tool UI: blobby uppercase, numerals and punctuation grid with sliders along the bottom",
+      "text": "CHARACTER SET UPPERCASE NUMERALS PUNCTUATION"
+    },
+    {
+      "i": 3,
+      "start": 7.833,
+      "end": 8.3,
+      "dur": 0.467,
+      "kind": "split",
+      "engine": "motion",
+      "also": [],
+      "what": "Orange poster type above, white-panel close-up of blob glyph with ooze slider below",
+      "text": "CAN MAKE DIFFERENT WORLD"
+    },
+    {
+      "i": 4,
+      "start": 8.3,
+      "end": 13.6,
+      "dur": 5.3,
+      "kind": "screen-capture",
+      "engine": "motion",
+      "also": [],
+      "what": "Node editor on glyph A with draggable orange node, beside the character set panel",
+      "text": "RESET GLYPH UNDO"
+    },
+    {
+      "i": 5,
+      "start": 13.6,
+      "end": 14.067,
+      "dur": 0.467,
+      "kind": "graphic",
+      "engine": "motion",
+      "also": [],
+      "what": "White blobby glyphs tiled in a grid on black, metaball-like merging",
+      "text": ""
+    },
+    {
+      "i": 6,
+      "start": 14.067,
+      "end": 14.533,
+      "dur": 0.466,
+      "kind": "text-card",
+      "engine": "motion",
+      "also": [],
+      "what": "Two stacked blob wordmarks with a small footer lockup and icons on black",
+      "text": ""
+    },
+    {
+      "i": 7,
+      "start": 14.533,
+      "end": 15,
+      "dur": 0.467,
+      "kind": "text-card",
+      "engine": "motion",
+      "also": [],
+      "what": "Black stacked word list on white in the blob typeface",
+      "text": "LOUDER UGLY STRONG BOLDER GROSS INTENSE WRONG ORGANIC INVALID WEIRD USELESS"
+    },
+    {
+      "i": 8,
+      "start": 15,
+      "end": 15.601,
+      "dur": 0.601,
+      "kind": "end-card",
+      "engine": "motion",
+      "also": [],
+      "what": "Cyrillic alphabet set in the blob font on a white panel",
+      "text": "АБВГДЕЁ ЖЗИЙКАМ НОПРСТУ ФХЧШЩ"
+    }
+  ],
+  "engineMix": {
+    "ffmpeg": 3.4,
+    "motion": 12.21
+  },
+  "software": {
+    "ffmpeg": "Cut and reframe the presenter takes, overlay the graphic on shot 1, and assemble the final timeline.",
+    "motion": "Build the font specimens, tool UI mockups with slider and node animation, poster type, word lists and the Cyrillic card.",
+    "blender": "",
+    "fal": ""
+  },
+  "transferable": [
+    "Open on an unexplained oversized graphic over a human, then cut to direct address to resolve the curiosity.",
+    "Hold the UI demo long enough to show cause and effect, then switch to sub-half-second cuts for the payoff.",
+    "Limit the palette to black, white and one orange accent so every output looks like one system."
+  ],
+  "whyItWorks": "It makes an abstract design rule visible: you see one control change and the whole alphabet follows. The accelerating cut rhythm and varied applications reward rewatching and invite saving as inspiration.",
+  "format": {
+    "name": "Presenter-to-specimen cascade",
+    "mechanic": "Open on a presenter, set the premise in a direct-to-camera beat, hold a single control's UI demo, then break into fast 0.5s specimen hits that end in a flexing application cascade.",
+    "serves": [
+      "launch",
+      "talking"
+    ],
+    "needs": "talking footage"
+  }
+}

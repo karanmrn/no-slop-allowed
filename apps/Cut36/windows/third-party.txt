@@ -1,0 +1,11 @@
+Cut36 for Windows includes the Python Software Foundation embedded CPython 3.12.10 distribution
+(license in runtime/LICENSE.txt), Pillow 11.3.0 (wheel license in runtime/site), and
+Gyan's FFmpeg and FFprobe 8.0.1 essentials build (license in media/LICENSE).
+
+FFmpeg distribution and build information:
+https://github.com/GyanD/codexffmpeg/releases/tag/8.0.1
+FFmpeg corresponding upstream source:
+https://github.com/FFmpeg/FFmpeg/tree/n8.0.1
+
+The studio's exact source revision is recorded in studio/REVISION:
+https://github.com/karanmrn/no-slop-allowed
