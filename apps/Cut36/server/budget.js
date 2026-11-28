@@ -9,9 +9,9 @@ export const RUN_CAP = Number(process.env.CUT36_RUN_CAP || 3.0); // max generati
 
 // Estimated USD per call, from fal's published prices (api.fal.ai/v1/models/pricing).
 export const COST = {
-  image: 0.004,        // flux schnell, ~0.92 MP
+  image: 0.04,         // nano-banana, per image
   imageEdit: 0.04,     // nano-banana edit, per image
-  video: (seconds) => 0.094 * seconds, // kling v4 flash, per second
+  video: (seconds) => 0.05 * seconds, // veo 3.1 lite image-to-video, per second
   music: (seconds) => 0.6 * (seconds / 60),
   tts: (chars) => 0.05 * (chars / 1000),
   stt: 0.02,

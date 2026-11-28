@@ -53,7 +53,7 @@ export function RefPoster({ r, playing, sound = false, children }) {
   return html`<div class="ref-poster" onMouseEnter=${() => setHover(true)} onMouseLeave=${() => setHover(false)}>
     <${Thumb} src=${r.thumb} video=${r.video} alt="" />
     ${live && html`<video class="ref-live" src=${r.video} autoplay loop muted=${!(sound && playing)} playsinline></video>`}
-    <div class="ref-scrim"><b>@${r.creator}</b><span>${r.title}</span></div>
+    <div class="ref-scrim">${r.format && html`<i class="ref-format">${typeof r.format === 'string' ? r.format : r.format.name}</i>`}<b>@${r.creator}</b><span>${r.title}</span></div>
     ${children}
   </div>`;
 }
@@ -191,7 +191,7 @@ function References({ item, act, s }) {
     if (!r) return html`<div class="sum-row"><span class="glyph mute"><${Icon} name="skip" /></span><span class="sum-text">No reference used.</span></div>`;
     return html`<button class="ref-sum" onClick=${() => act.setView('ref')}>
       <${Thumb} src=${r.thumb} video=${r.video} cls="ref-sum-thumb" />
-      <span class="ref-sum-main"><b>Reference · @${r.creator}</b><span>${item.reason || r.why || r.title}</span></span>
+      <span class="ref-sum-main"><b>${r.format ? `${typeof r.format === 'string' ? r.format : r.format.name} · ` : 'Reference · '}@${r.creator}</b><span>${item.reason || r.why || r.title}</span></span>
       <span class="ref-sum-score">${Math.round((r.signal?.score || 0) * 100)}<em>signal</em></span>
     </button>`;
   }

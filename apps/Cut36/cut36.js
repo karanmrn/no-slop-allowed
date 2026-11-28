@@ -6,6 +6,8 @@
 //   node cut36.js "Launch my Dalston bakery like a club opening"
 //   options:  --out <dir>   (default: outputs)      --seconds <n>   (target length)
 //             --type ugc|launch|motion              (force a film type; default: the director chooses)
+//             --ref <reference id>                  (pin the reference edit; default: the scout chooses)
+//             --asset <file>  (repeatable)          (your own images or clips: product shots, interface captures, logo)
 //
 // Runs the whole crew unattended: research the product, identify the reference format, pitch,
 // write the shot map, render each shot in the right tool, assemble, critique, revise, pick the stronger cut.
@@ -13,7 +15,7 @@ process.env.CUT36_UNATTENDED = '1';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, ensureDir, slug } from './server/util.js';
-import { createProject } from './server/store.js';
+import { createProject, saveUpload } from './server/store.js';
 import { ensureRun } from './server/pipeline.js';
 import { closeMotionBrowser } from './engines/motion/index.js';
 import { status as budgetStatus, FLOOR } from './server/budget.js';
@@ -21,7 +23,8 @@ import { contactSheet } from './engines/ffmpeg/core.js';
 
 const argv = process.argv.slice(2);
 const opt = (k, d = null) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
-const valueFlags = new Set(['out', 'seconds', 'type']);
+const valueFlags = new Set(['out', 'seconds', 'type', 'ref', 'asset']);
+const all = (k) => argv.flatMap((a, i) => (a === '--' + k ? [argv[i + 1]] : []));
 const inputs = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && valueFlags.has(argv[i - 1].replace(/^--/, ''))));
 if (!inputs.length) { console.error('usage: node cut36.js <brief.md | "brief text"> [more briefs…] [--out outputs] [--seconds 15] [--type ugc|launch|motion]'); process.exit(2); }
 if (!process.env.FAL_KEY) { console.error('FAL_KEY is not set. Put FAL_KEY=… in .env or the environment.'); process.exit(2); }
@@ -37,12 +40,17 @@ async function runBrief(input) {
   const bud = await budgetStatus();
   console.log(`\n[${stamp()}] ━━ ${name} ━━  fal balance $${bud.balance?.toFixed(2) ?? '?'} (floor $${FLOOR})`);
   if (bud.balance != null && bud.balance - 1 < FLOOR) console.log(`[${stamp()}] balance is at the floor: generated shots will fall back to designed ones`);
-  const project = createProject({ brief: text, uploads: [], autonomous: true });
+  // creator-supplied media goes through the same intake as a dropped file
+  const uploads = [];
+  for (const f of all('asset')) { try { const u = await saveUpload(fs.createReadStream(f), path.basename(f)); uploads.push(u.id); } catch (e) { console.log(`[${stamp()}] could not use asset ${f}: ${e.message}`); } }
+  const project = createProject({ brief: text, uploads, autonomous: true });
+  for (const a of project.assets) if (a.kind === 'image') a.role = 'supplied image';
   project.unattended = true; project.briefFile = briefRef || `inline: ${text.slice(0, 80)}`;
   const run = ensureRun(project);
   run.unattended = true; run.trace.brief = project.briefFile;
   if (opt('seconds')) run.forceSeconds = Number(opt('seconds'));
   if (opt('type')) run.forceType = opt('type');
+  if (opt('ref')) run.forceRef = opt('ref');
   run.item({ type: 'user', text, attachments: [], range: null });
   const seen = new Map();
   run.subscribe((ev) => {
