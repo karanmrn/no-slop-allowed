@@ -194,11 +194,14 @@ def _overlay(copy, path, edit, credit=None):
         draw.text((x, top + i * line_height), line, font=font, fill=edit.ink, anchor=anchor,
                   stroke_width=1, stroke_fill=(18, 20, 20, 160))
     if has_credit:
-        for credit_size in range(28, 11, -2):
+        for credit_size in range(26, 11, -2):
             credit_font = _title_font("sans", credit_size, credit)
-            if credit_font.getlength(credit) <= right - left:
+            credit_lines = _wrap_title(credit, credit_font, right - left)
+            if len(credit_lines) <= 2:
                 break
-        draw.text((x, baseline - 30), credit, font=credit_font, fill=edit.accent, anchor=anchor)
+        for i, line in enumerate(credit_lines):
+            draw.text((x, baseline - (len(credit_lines) - i) * credit_size), line,
+                      font=credit_font, fill=edit.accent, anchor=anchor)
     layer.save(path)
 
 
