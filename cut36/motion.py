@@ -1,4 +1,4 @@
-"""Animate one selected still using the fal Wan 2.2 Turbo image-to-video endpoint."""
+"""Animate one selected still using the fal Kling 3.0 Pro image-to-video endpoint."""
 
 import base64
 import hashlib
@@ -13,9 +13,8 @@ from urllib.parse import urlsplit
 from .fal_queue import queue_json
 
 
-MODEL = "fal-ai/wan/v2.2-a14b/image-to-video/turbo"
-OPTIONS = {"resolution": "480p", "aspect_ratio": "9:16", "acceleration": "regular",
-           "enable_safety_checker": True, "enable_output_safety_checker": True}
+MODEL = "fal-ai/kling-video/v3/pro/image-to-video"
+OPTIONS = {"duration": "5", "generate_audio": False, "enable_safety_checker": True}
 
 
 def _remaining(deadline):
@@ -46,7 +45,7 @@ def _transfer(url, path, deadline, limit):
 
 
 def animate(image: Path, prompt: str, destination: Path) -> dict:
-    deadline = time.monotonic() + 140
+    deadline = time.monotonic() + 360
     key = os.environ.get("FAL_KEY", "").strip()
     if not key or any(c in key for c in '\r\n"\\'):
         raise RuntimeError("Set a valid FAL_KEY to animate a hero shot.")
@@ -67,7 +66,7 @@ def animate(image: Path, prompt: str, destination: Path) -> dict:
         clip = work / "hero.mp4"
         arguments = {**OPTIONS, "prompt": prompt}
         encoded = base64.b64encode(raw).decode("ascii")
-        result = queue_json(MODEL, {**arguments, "image_url": f"data:{mime};base64,{encoded}"},
+        result = queue_json(MODEL, {**arguments, "start_image_url": f"data:{mime};base64,{encoded}"},
                             timeout=_remaining(deadline))
         try:
             url = result["video"]["url"]

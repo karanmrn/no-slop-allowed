@@ -1,5 +1,6 @@
 """Run Cut36 on a product brief and retain the complete decision trail."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
 import os
@@ -191,18 +192,26 @@ def main():
                  {"accepted_alternate": accepted, "inspection": comparison, "selected": images})
         start = time.monotonic()
         if not motion_clips and not args.still:
-            hero = folder / "opening-motion.mp4"
-            prompt = ("Animate the physical action in this opening shot. Keep the same subject, "
-                      "setting and composition. One continuous movement. " + beats[0]["image_prompt"])
-            try:
-                call = motion.animate(images[0], prompt, hero)
-            except (RuntimeError, OSError, ValueError) as exc:
-                step("Retain still opening", start, {"shot": 1},
-                     {"reason": str(exc)}, model=motion.MODEL, prompt=prompt)
-            else:
-                motion_clips[0] = hero
-                step("Animate the opening shot", start, {"frame": str(images[0])}, {"clip": str(hero)},
-                     model=call["model"], prompt=prompt, calls=[call])
+            with ThreadPoolExecutor(max_workers=3) as workers:
+                pending = {}
+                for index, (still, beat) in enumerate(zip(images, beats)):
+                    clip = folder / f"shot-{index + 1}-motion.mp4"
+                    prompt = ("One continuous shot. Animate the physical action while preserving "
+                              "the subject and composition. " + beat["image_prompt"])
+                    started = time.monotonic()
+                    future = workers.submit(motion.animate, still, prompt, clip)
+                    pending[future] = (index, clip, prompt, started)
+                for future in as_completed(pending):
+                    index, clip, prompt, started = pending[future]
+                    try:
+                        call = future.result()
+                    except (RuntimeError, OSError, ValueError) as exc:
+                        step("Retain storyboard frame", started, {"shot": index + 1},
+                             {"reason": str(exc)}, model=motion.MODEL, prompt=prompt)
+                    else:
+                        motion_clips[index] = clip
+                        step("Animate storyboard shot", started, {"shot": index + 1},
+                             {"clip": str(clip)}, model=call["model"], prompt=prompt, calls=[call])
         audio_file = args.music_file or (Path(source_audio) if source_audio else None)
         manifest = variants.publish(plan, images, folder, motion_clips=motion_clips,
                                     audio_file=audio_file, creator_footage=bool(args.footage), step=step)

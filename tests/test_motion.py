@@ -18,7 +18,7 @@ class HeroMotionTests(unittest.TestCase):
             subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=96x128:d=0.25",
                             "-c:v", "libx264", str(sample)], check=True)
             def infer(endpoint, data, **options):
-                self.assertTrue(data["image_url"].startswith("data:image/jpeg;base64,"))
+                self.assertTrue(data["start_image_url"].startswith("data:image/jpeg;base64,"))
                 self.assertEqual(endpoint, motion.MODEL)
                 return {"video": {"url": "https://fal.media/movie?signature=secret"}}
 
