@@ -27,6 +27,7 @@ const real = {
   message: (id, body) => j('POST', `/api/projects/${encodeURIComponent(id)}/messages`, body),
   answer: (id, body) => j('POST', `/api/projects/${encodeURIComponent(id)}/answers`, body),
   stop: (id) => j('POST', `/api/projects/${encodeURIComponent(id)}/stop`),
+  savePlaybook: (id, name) => j('POST', `/api/projects/${encodeURIComponent(id)}/playbook`, { name }),
   rename: (id, title) => j('PATCH', `/api/projects/${encodeURIComponent(id)}`, { title }),
   remove: (id) => j('DELETE', `/api/projects/${encodeURIComponent(id)}`),
   setConnector: (id, enabled) => j('POST', `/api/connectors/${encodeURIComponent(id)}`, { enabled }),

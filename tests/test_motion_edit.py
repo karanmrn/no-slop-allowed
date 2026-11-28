@@ -17,7 +17,7 @@ class MotionEditTest(unittest.TestCase):
             root = Path(folder)
             still = root / 'still.jpg'
             Image.new('RGB', (288, 512), 'green').save(still)
-            # Landscape 0.75s at 12fps loops; tall 6s at 30fps trims to the four-second shot.
+            # Landscape 0.75s at 12fps loops; tall 6s at 30fps trims to the five-second shot.
             clips = {0: root / 'short.mp4', 2: root / 'long.mp4'}
             for index, size, fps, seconds in [(0, '390x220', 12, 0.75), (2, '240x600', 30, 6)]:
                 subprocess.run([
@@ -29,14 +29,14 @@ class MotionEditTest(unittest.TestCase):
             movie = root / 'final.mp4'
             report = render(plan, [still] * 3, movie, motion_clips=clips)
             self.assertEqual((report['width'], report['height']), (720, 1280))
-            self.assertAlmostEqual(report['duration'], 12, places=1)
+            self.assertAlmostEqual(report['duration'], 15, places=1)
             self.assertEqual(report['edit']['motion_clips'],
                              [{'shot': 1, 'filename': 'short.mp4'}, {'shot': 3, 'filename': 'long.mp4'}])
             streams = json.loads(subprocess.check_output([
                 'ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(movie)
             ]))['streams']
             self.assertEqual([stream['codec_type'] for stream in streams], ['video', 'audio'])
-            self.assertEqual(int(streams[0]['nb_frames']), 288)
+            self.assertEqual(int(streams[0]['nb_frames']), 360)
             self.assertEqual(streams[0]['r_frame_rate'], '24/1')
 
             def frame_at(seconds):
@@ -47,7 +47,7 @@ class MotionEditTest(unittest.TestCase):
                 return Image.frombytes('RGB', (72, 128), pixels).crop((0, 0, 72, 64))
 
             # Check source motion well beyond the first clip's original duration.
-            for t in [2, 9]:
+            for t in [2, 11]:
                 difference = ImageChops.difference(frame_at(t), frame_at(t + 0.3))
                 self.assertGreater(sum(ImageStat.Stat(difference).mean), 4)
             red, green, blue = ImageStat.Stat(frame_at(6)).mean

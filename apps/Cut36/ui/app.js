@@ -2,7 +2,7 @@
 import { html, render, useState, useEffect, useRef, useLayoutEffect } from './vendor/preact-htm.js';
 import { loadApi, mockScenario } from './api.js';
 import { Icon, Spinner } from './icons.js';
-import { Thread, Thumb, Switch, SignalBar, RefPoster, Metrics } from './thread.js';
+import { Thread, Thumb, Switch, SignalBar, RefPoster, Metrics, RunCard } from './thread.js';
 import { Panel, panelModel } from './panel.js';
 import { cx, fmtTime, fmtRange, fmtDur, isPrecise, bus, useBus, useDismiss, titleFrom } from './util.js';
 
@@ -117,6 +117,11 @@ const act = {
 
   // ---- composer ----
   setText(text) { set((s) => ({ draft: { ...s.draft, text } })); },
+  async savePlaybook() {
+    const p = get().project; if (!p) return;
+    try { const r = await api.savePlaybook(p.id); set((s) => ({ boot: s.boot ? { ...s.boot, playbooks: r.playbooks || s.boot.playbooks } : s.boot })); toast(`Saved as a playbook: ${r.playbook.name}`); }
+    catch (e) { toast(String(e.message || e)); }
+  },
   addFiles(list) {
     const files = [...list].filter((f) => /^(video|image|audio)\//.test(f.type) || /\.(mp4|mov|webm|mkv|m4v|png|jpe?g|webp|mp3|wav|m4a)$/i.test(f.name));
     if (!files.length) { if ([...list].length) toast('Only video, image and audio files can be attached.'); return; }
@@ -431,6 +436,7 @@ function Library({ s }) {
 
 // ---- app ----------------------------------------------------------------------------------------
 const STARTERS = ['Make it look like a trending reel', 'Cut it to the beat', 'Launch teaser for my product'];
+const COMMANDS = [['/surprise-me ', 'Surprise me'], ['/style claymation ', 'Claymation'], ['/style liquid-chrome ', 'Liquid chrome']];
 const STATUS_TEXT = { intake: 'Reading your footage', form: 'Waiting for your picks', scouting: 'Finding references', reference: 'Choosing a reference', pitching: 'Pitching',
   planning: 'Planning the cut', connectors: 'Waiting for a switch', producing: 'Rendering', assembling: 'Assembling', critiquing: 'Critic is watching', revising: 'Revising', done: '' };
 
@@ -487,12 +493,15 @@ function App() {
             <div class="hero"><h1>What are we cutting?</h1>
               <${Composer} s=${s} centered=${true} />
               <div class="starters">${STARTERS.map((t) => html`<button class="chip quiet" onClick=${() => { act.setText(t); bus.emit('focus-composer'); }}>${t}</button>`)}</div>
+              <div class="starters commands">${COMMANDS.map(([c, label]) => html`<button class="chip quiet cmd" title=${`Starts your brief with ${c.trim()}`} onClick=${() => { act.setText(c + (s.draft.text || '').replace(/^\/\S+( \S+)? /, '')); bus.emit('focus-composer'); }}>${label}</button>`)}
+                ${(s.boot?.playbooks || []).slice(0, 4).map((pb) => html`<button class="chip quiet cmd playbook" title=${`Make it the way “${pb.name}” was made`} onClick=${() => { act.setText(`/playbook ${pb.slug} ` + (s.draft.text || '').replace(/^\/\S+( \S+)? /, '')); bus.emit('focus-composer'); }}>▸ ${pb.name}</button>`)}</div>
             </div></main>`
         : html`<main class="center">
             <${TopBar} s=${s} />
             <${Thread} s=${s} act=${act} />
             <div class="dock">
               ${s.toast && html`<div class="toast" role="status">${s.toast.text}${s.toast.action && html`<button onClick=${() => { const a = s.toast.action; set({ toast: null }); a.run(); }}>${s.toast.action.label}</button>`}</div>`}
+              <${RunCard} p=${s.project} />
               <${Composer} s=${s} centered=${false} /></div>
           </main>`}
       <div class=${cx('panel-wrap', hasPanel && 'open', compare && 'compare')}>${hasPanel && html`<${Panel} s=${s} act=${act} />`}</div>

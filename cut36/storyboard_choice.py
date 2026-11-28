@@ -1,4 +1,5 @@
 """Compare two visually distinct storyboard openings before buying a video render."""
+from concurrent.futures import ThreadPoolExecutor
 import base64
 import hashlib
 import json
@@ -120,8 +121,8 @@ def choose(brief, treatment, direction, folder, *, brand_asset=None):
         ("b", "Story opening", "Begin in extreme close-up on a detail peculiar to the subject. "
          "Follow one action to a human-scale reveal. Show why this subject matters."),
     ]
-    paths, candidates = [], []
-    for identifier, title, note in options:
+    def build(option):
+        identifier, title, note = option
         prompt = (f"Design a vertical three-panel storyboard sheet for this brief:\n{brief}\n"
                   f"Treatment: {treatment}. {direction}\nOpening: {note}\n"
                   "Use only supplied facts. Tell the story through distinct images and hold the final image.")
@@ -142,8 +143,13 @@ def choose(brief, treatment, direction, folder, *, brand_asset=None):
                          "source_url": opening["source_url"] if opening and identifier == "a" else None,
                          "brand_asset": identity, "key": fingerprint, "sha256": _sha(path.read_bytes()), "call": call}
             _json(meta, candidate)
-        paths.append(path)
-        candidates.append(candidate)
+        return path, candidate
+
+    # Each opening has its own cache and durable fal request. Keep A/B order for the judge.
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        pairs = list(workers.map(build, options))
+    paths = [path for path, _ in pairs]
+    candidates = [candidate for _, candidate in pairs]
     decision_path = folder / "storyboard-choice.json"
     decision_key = _sha(json.dumps([[(c["key"], c["sha256"]) for c in candidates], JUDGE]).encode())
     result = _read(decision_path)

@@ -27,9 +27,31 @@ set --
 while IFS= read -r file; do set -- "$@" "$file"; done < "$desktop/distribution/scout-files.txt"
 git -C "$stage/source" archive -o "$stage/runtime.tar" "$ref" -- studio.py run.py requirements.txt \
   'cut36/*.py' cut36/discovery_catalogue.json 'briefs/*.md' \
-  studio_web "$@"
+  studio_web "$@" apps/Cut36/cut36.js apps/Cut36/package-lock.json \
+  apps/Cut36/server apps/Cut36/engines apps/Cut36/references
 mkdir -p "$resources/competition"
 tar -xf "$stage/runtime.tar" -C "$resources/competition"
+# Install the locked JS runtime dependencies into the portable engine tree.
+engine="$resources/competition/apps/Cut36"
+(cd "$engine" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+# Universal app packages include Node for both Mac architectures.
+node_version=22.23.5
+mkdir -p "$engine/bin"
+for arch in arm64 x64; do
+  archive="node-v$node_version-darwin-$arch.tar.gz"
+  case "$arch" in
+    arm64) digest=e7131995759b61a0170b646010d2ad35a5d37b4cb0d471f3e8317eac6f742f3d ;;
+    x64) digest=c53383238206b9ae4db23c5d8a63645e2e753bec8ab51a49cc81939aa64e9422 ;;
+  esac
+  curl --fail --silent --show-error --location --retry 2 "https://nodejs.org/dist/v$node_version/$archive" -o "$stage/$archive"
+  (cd "$stage" && echo "$digest  $archive" | shasum -a 256 -c -)
+  tar -xzf "$stage/$archive" -C "$stage" "node-v$node_version-darwin-$arch/bin/node" "node-v$node_version-darwin-$arch/LICENSE"
+done
+lipo -create "$stage/node-v$node_version-darwin-arm64/bin/node" "$stage/node-v$node_version-darwin-x64/bin/node" -output "$engine/bin/node"
+chmod +x "$engine/bin/node"
+codesign --force --sign - "$engine/bin/node"
+cp "$stage/node-v$node_version-darwin-arm64/LICENSE" "$engine/bin/NODE-LICENSE"
+(cd "$engine" && bin/node --input-type=module -e "await import('./server/pipeline.js')")
 echo "$ref" > "$resources/competition/REVISION"
 cp "$desktop/distribution/prepare-runtime.sh" "$resources/"
 build

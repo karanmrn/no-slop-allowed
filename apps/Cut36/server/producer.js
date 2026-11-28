@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ensureDir, hash, round, createGate, heavy } from './util.js';
 import { composeShot, assemble, toPx } from '../engines/ffmpeg/compose.js';
+import { chooseTransitions, assembleWithTransitions } from '../engines/ffmpeg/transitions.js';
 import { extractFrame, detectBeats, ffmpeg, probe } from '../engines/ffmpeg/core.js';
 import { renderMotion, resolveStyle } from '../engines/motion/index.js';
 import { genImage, genVideo, genMusic, editImage } from './fal.js';
@@ -29,8 +30,9 @@ export function shotEngines(shot) {
   return { engines, primary };
 }
 
-const blenderKey = (layer, D, r, ctx) => hash({ e: 'blender', t: layer.template, p: layer.props, pal: ctx.style.palette, D, w: r.w, h: r.h, fps: ctx.fps, quality: ctx.quality });
-const blenderSpec = (layer, ctx) => ({ template: layer.template, props: { palette: { bg: ctx.style.palette.bg, fg: ctx.style.palette.fg, accent: ctx.style.palette.accent }, ...layer.props } });
+const blenderPalette = (layer, ctx) => { const p = ctx.style.palette; return layer.alpha ? { bg: '#0a0a0a', fg: '#ffffff', accent: p.accent } : { bg: p.bg, fg: p.fg, accent: p.accent }; };
+const blenderKey = (layer, D, r, ctx) => hash({ e: 'blender', t: layer.template, p: layer.props, pal: blenderPalette(layer, ctx), D, w: r.w, h: r.h, fps: ctx.fps, quality: ctx.quality });
+const blenderSpec = (layer, ctx) => ({ template: layer.template, props: { palette: blenderPalette(layer, ctx), ...layer.props } });
 
 /** Fit any still onto a 9:16 canvas (blurred fill behind) so image-to-video keeps the whole product in frame. */
 async function toPortrait(src, out, W, H) {
@@ -60,8 +62,13 @@ async function falStillRaw(layer, ctx) {
 }
 
 /** Render one layer to a compositor source. Returns { src: {type, …}, engine, ms, lint?, note? }. */
+/** Words and 3D type that sit over moving pictures: white, on a dark plate, with the film's accent — whatever the kit's own background is. */
+const lum = (hex) => { const n = parseInt(String(hex || '#000000').slice(1), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+function overFootage(style) { const acc = style.palette.accent; return { ...style, palette: { ...style.palette, bg: '#0a0a0a', fg: '#ffffff', muted: '#d6d6d6', panel: '#141414', accent: lum(acc) > 0.32 ? acc : '#ffffff' } }; }
+
 async function renderLayer(layer, shot, ctx) {
-  const { W, H, fps, dirs, style, assets, quality } = ctx;
+  const { W, H, fps, dirs, assets, quality } = ctx;
+  let { style } = ctx;
   const D = shot.dur;
   const r = toPx(layer.rect, W, H);
   const t0 = Date.now();
@@ -84,6 +91,7 @@ async function renderLayer(layer, shot, ctx) {
   if (layer.engine === 'motion') {
     if (layer.scene && !layer.custom) throw new Error('the authored scene is not available');
     const alpha = !!layer.alpha;
+    if (alpha) style = overFootage(ctx.style);
     const full = !layer.rect || layer.rect === 'full';
     const w = full || alpha ? W : r.w, h = full || alpha ? H : r.h;
     if (D < 1.3 && layer.props && layer.props.exit !== false) layer = { ...layer, props: { ...layer.props, exit: false } }; // a short slot has no time to animate out
@@ -103,13 +111,21 @@ async function renderLayer(layer, shot, ctx) {
   if (layer.engine === 'blender') {
     const B = await blender();
     if (!B?.renderBlender) throw new Error('Blender engine is not available');
-    const out = path.join(dirs.layers, `b-${blenderKey(layer, D, r, ctx)}.mp4`);
+    const out = path.join(dirs.layers, `b-${blenderKey(layer, D, r, ctx)}${layer.alpha ? '-a' : ''}.mp4`);
+    const framesDir = out.replace(/\.mp4$/, '-frames');
     let info = null;
-    if (!fs.existsSync(out)) info = await blenderGate(async () => {
+    if (layer.alpha && fs.existsSync(framesDir) && fs.readdirSync(framesDir).length >= Math.round(D * fps)) return { src: { type: 'frames', src: framesDir, fps, frameStart: 1, ...common }, engine: 'blender', ms: 0, cached: true };
+    if (!fs.existsSync(out) || layer.alpha) info = await blenderGate(async () => {
       const room = await roomFor('blender');
       if (!room.ok) throw new Error(`not enough free memory for Blender right now (${room.snapshot.availMB} MB available)`);
-      return timed('blender.render', { template: layer.template, props: layer.props, width: r.w, height: r.h, fps, duration: D, quality }, () => B.renderBlender(blenderSpec(layer, ctx), { width: r.w, height: r.h, fps, duration: D, outFile: out, quality, workDir: out.replace(/\.mp4$/, '-work'), onProgress: (f) => ctx.onProgress?.(f * 0.9) }), (x) => ({ file: x.file, frames: x.frames, engine: x.engine, render_ms: x.renderMs }));
+      return timed('blender.render', { template: layer.template, props: layer.props, width: r.w, height: r.h, fps, duration: D, quality }, () => B.renderBlender(blenderSpec(layer, ctx), { width: r.w, height: r.h, fps, duration: D, outFile: out, quality, alpha: !!layer.alpha, keepFrames: !!layer.alpha, workDir: out.replace(/\.mp4$/, '-work'), onProgress: (f) => ctx.onProgress?.(f * 0.9) }), (x) => ({ file: x.file, frames: x.frames, engine: x.engine, render_ms: x.renderMs, frames_dir: x.framesDir }));
     });
+    if (layer.alpha && info?.framesDir && fs.existsSync(info.framesDir)) {
+      // normalise to 00000.png… so the compositor can read it like any other alpha sequence
+      fs.rmSync(framesDir, { recursive: true, force: true }); fs.mkdirSync(framesDir, { recursive: true });
+      fs.readdirSync(info.framesDir).filter((f) => f.endsWith('.png')).sort().forEach((f, i) => fs.copyFileSync(path.join(info.framesDir, f), path.join(framesDir, String(i).padStart(5, '0') + '.png')));
+      return { src: { type: 'frames', src: framesDir, fps, ...common }, engine: 'blender', ms: Date.now() - t0, note: info?.engine || null };
+    }
     return { src: { type: 'video', src: out, in: 0, ...common }, engine: 'blender', ms: Date.now() - t0, note: info?.engine || null, cached: !info };
   }
   if (layer.engine === 'fal') {
@@ -133,14 +149,14 @@ export async function prepare(shots, ctx) {
   const notes = [];
   const falLayers = shots.flatMap((s) => s.layers.filter((l) => l.engine === 'fal'));
   if (falLayers.some((l) => l.keep) && !ctx.shared.anchor) {
-    const first = falLayers.find((l) => !l.keep) || falLayers[0];
+    const first = falLayers.find((l) => l.isAnchor) || falLayers.find((l) => !l.keep) || falLayers[0];
     try { ctx.shared.anchor = await falStill({ ...first, keep: false }, ctx); traceTool('anchor.set', { prompt: first.prompt || null, image: first.image || null }, { file: ctx.shared.anchor }); }
     catch (e) { notes.push(`anchor image failed: ${String(e.message).slice(0, 100)}`); }
   }
   const B = await blender();
   if (B?.renderBlenderBatch) {
     const jobs = [];
-    for (const s of shots) for (const l of s.layers) if (l.engine === 'blender') {
+    for (const s of shots) for (const l of s.layers) if (l.engine === 'blender' && !l.alpha) {
       const r = toPx(l.rect, ctx.W, ctx.H); const out = path.join(ctx.dirs.layers, `b-${blenderKey(l, s.dur, r, ctx)}.mp4`);
       if (!fs.existsSync(out) && !jobs.some((j) => j.ctx.outFile === out)) jobs.push({ shot: s.id, spec: blenderSpec(l, ctx), ctx: { width: r.w, height: r.h, fps: ctx.fps, duration: s.dur, outFile: out, quality: ctx.quality, workDir: out.replace(/\.mp4$/, '-work') } });
     }
@@ -176,16 +192,16 @@ export async function renderShot(shot, ctx) {
       // a specialised engine failed (or the budget refused it): use the director's declared alternative
       if ((layer.engine === 'blender' || layer.engine === 'fal' || (layer.engine === 'motion' && layer.scene)) && layer.alt) {
         notes.push(`${layer.engine} unavailable (${String(e.message).slice(0, 110)}); used the 2D alternative`);
-        try { const res = await renderLayer({ engine: 'motion', role: layer.role, template: layer.alt.template, props: layer.alt.props, rect: layer.rect }, shot, ctx); return res.src; } catch (e2) { notes.push(`alternative failed too: ${String(e2.message).slice(0, 80)}`); }
+        try { const res = await renderLayer({ engine: 'motion', role: layer.role, template: layer.alt.template, props: layer.alt.props, rect: layer.rect, alpha: !!layer.alpha || layer.role === 'overlay' }, shot, ctx); return res.src; } catch (e2) { notes.push(`alternative failed too: ${String(e2.message).slice(0, 80)}`); }
       } else notes.push(`${layer.engine}${layer.template ? ':' + layer.template : ''} failed: ${String(e.message).slice(0, 110)}`);
       return layer.role === 'base' ? { type: 'color', color: ctx.style.palette.bg } : null;
     }
   }));
   const layers = sources.filter(Boolean);
-  const key = hash({ layers, D: shot.dur, tr: shot.transition, fo: shot.fadeOut, W: ctx.W, H: ctx.H, fps: ctx.fps });
+  const key = hash({ layers, D: shot.dur, fo: shot.fadeOut, W: ctx.W, H: ctx.H, fps: ctx.fps, v: 3 });
   const file = path.join(ensureDir(ctx.dirs.shots), `${shot.id}-${key}.mov`);
   ctx.onProgress?.(0.85);
-  if (!fs.existsSync(file)) await heavy(() => timed('ffmpeg.compose', { shot: shot.id, duration: shot.dur, transition: shot.transition, layers: layers.map((l) => ({ type: l.type, src: l.src ? path.basename(String(l.src)) : l.color, rect: l.rect || 'full', look: l.look || undefined, zoom: l.zoom || undefined, speed: l.speed && l.speed !== 1 ? l.speed : undefined, fit: l.fit || undefined, audio: l.audio || undefined })) }, () => composeShot({ layers, transition: shot.transition, fadeOut: shot.fadeOut }, { width: ctx.W, height: ctx.H, fps: ctx.fps, duration: shot.dur, outFile: file, workDir: ctx.dirs.layers }), (x) => ({ file: x.file, frames: x.frames, ms: x.ms })));
+  if (!fs.existsSync(file)) await heavy(() => timed('ffmpeg.compose', { shot: shot.id, duration: shot.dur, transition: shot.transition, layers: layers.map((l) => ({ type: l.type, src: l.src ? path.basename(String(l.src)) : l.color, rect: l.rect || 'full', look: l.look || undefined, zoom: l.zoom || undefined, speed: l.speed && l.speed !== 1 ? l.speed : undefined, fit: l.fit || undefined, audio: l.audio || undefined })) }, () => composeShot({ layers, transition: null, fadeOut: shot.fadeOut }, { width: ctx.W, height: ctx.H, fps: ctx.fps, duration: shot.dur, outFile: file, workDir: ctx.dirs.layers }), (x) => ({ file: x.file, frames: x.frames, ms: x.ms })));
   const thumb = path.join(ensureDir(ctx.dirs.thumbs), `${shot.id}-${key}.jpg`);
   if (!fs.existsSync(thumb)) await extractFrame(file, Math.min(shot.dur * 0.55, shot.dur - 0.05), thumb, { width: 240 }).catch(() => null);
   ctx.onProgress?.(1);
@@ -214,11 +230,26 @@ export async function resolveMusic({ assets, plan, ref, sound, intake, dirs, fal
 
 export async function beatsFor(file) { try { return await detectBeats(file); } catch { return null; } }
 
-/** Assemble rendered shots into a numbered version. */
-export async function assembleVersion({ shots, files, music, outFile }) {
-  const duration = round(shots.reduce((a, s) => a + s.dur, 0), 3);
+/** Assemble rendered shots into a numbered version; the transition master decides every join. */
+export async function assembleVersion({ shots, files, music, outFile, fps = 30, type = 'launch', voiceLed = false, finish = 'none' }) {
+  const durations = shots.map((s) => s.dur);
+  const duration = round(durations.reduce((a, b) => a + b, 0), 3);
   const hasVoice = shots.some((s) => s.layers.some((l) => l.audio || l.engine === 'voice'));
-  return timed('ffmpeg.assemble', { shots: files.map((f) => path.basename(f)), music: music ? { source: music.source, file: path.basename(music.file) } : null, duration, duck_music_under_voice: hasVoice }, () => assemble({ shots: files, music: music ? { file: music.file, start: music.start || 0 } : null, outFile, duration, hasVoice }), (x) => ({ file: x.file, duration: x.duration, width: x.width, height: x.height, has_audio: x.hasAudio, bytes: x.size }));
+  const transitions = chooseTransitions(shots, { type, voiceLed: voiceLed || hasVoice });
+  shots.forEach((s, i) => { if (i > 0) s.transition = transitions[i - 1]; });
+  const blended = transitions.some((t) => t !== 'cut') || finish !== 'none';
+  return timed('editor.assemble', { shots: files.map((f) => path.basename(f)), transitions, finish, music: music ? { source: music.source, file: path.basename(music.file) } : null, duration, duck_music_under_voice: hasVoice },
+    async () => {
+      const m = music ? { file: music.file, start: music.start || 0 } : null;
+      if (!blended) return assemble({ shots: files, music: m, outFile, duration, hasVoice });
+      try { return await assembleWithTransitions({ files, durations, transitions, music: m, outFile, hasVoice, fps, finish }); }
+      catch (e) {
+        traceTool('editor.assemble_retry', { reason: String(e.message).slice(0, 200) }, { fallback: 'transitions without the finishing pass, then clean cuts' });
+        try { return await assembleWithTransitions({ files, durations, transitions, music: m, outFile, hasVoice, fps, finish: 'none' }); }
+        catch { shots.forEach((s) => { s.transition = 'cut'; }); return assemble({ shots: files, music: m, outFile, duration, hasVoice }); }
+      }
+    },
+    (x) => ({ file: x.file, duration: x.duration, width: x.width, height: x.height, has_audio: x.hasAudio, bytes: x.size }));
 }
 
 export { resolveStyle, probe };

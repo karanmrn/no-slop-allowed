@@ -10,6 +10,7 @@ import { DATA_DIR, ensureDir, run, round, clamp, hash, readJson, writeJson } fro
 import { ytdlpPath } from './connectors.js';
 import { loadLibrary, saveLiveReference, analyzeReference, CATEGORIES, EDIT_TYPE_MECHANICS } from './library.js';
 import { chatJson, MODELS } from './llm.js';
+import { directoryCandidates } from './directories.js';
 
 export const SIGNAL_WEIGHTS = { spread: 4, outlier: 3.5, comments: 2, likes: 1 };
 
@@ -22,6 +23,7 @@ const band = (v, lo, hi) => clamp((Math.log10(Math.max(v, 1e-9)) - Math.log10(lo
  * Every part records whether it was observed, so the UI can show its working.
  */
 export function signalScore(m = {}) {
+  if (m.platform === 'x') return signalScoreX(m);
   const parts = {}; const notes = [];
   const views = m.views > 0 ? m.views : null;
   const spreadCount = (m.shares ?? null) === null && (m.reposts ?? null) === null ? null : (m.shares || 0) + (m.reposts || 0);
@@ -64,6 +66,25 @@ export function signalScore(m = {}) {
   return { score, parts, coverage: round(coverage, 2), missing, notes };
 }
 
+/**
+ * X counts "views" as impressions, so per-view rates are tiny and misleading there. On X the signal is the
+ * absolute spread: reposts first (the platform's own ranking weights them far above likes), then replies, then likes.
+ */
+function signalScoreX(m) {
+  const parts = {}; const notes = [];
+  const obs = (v, lo, hi, unit) => (v == null ? { observed: false } : { value: band(Math.max(v, 1), lo, hi), raw: v, unit, observed: true });
+  parts.spread = obs(m.reposts ?? m.shares ?? null, 30, 8000, 'reposts');
+  parts.outlier = m.views > 0 && m.followers > 0 ? { value: band(m.views / m.followers, 5, 500), raw: round(m.views / m.followers, 1), unit: '× followers', observed: true } : { observed: false };
+  parts.comments = obs(m.comments, 20, 3000, 'replies');
+  parts.likes = obs(m.likes, 300, 40000, 'likes');
+  if (parts.spread.observed && m.reposts >= 1000) notes.push(`${m.reposts.toLocaleString()} reposts — people chose to pass it on`);
+  if (m.views >= 5e6) notes.push(`${(m.views / 1e6).toFixed(1)}M views on X`);
+  let num = 0, den = 0, seen = 0;
+  for (const [k, w] of Object.entries(SIGNAL_WEIGHTS)) if (parts[k].observed) { num += w * parts[k].value; den += w; seen++; }
+  const coverage = seen / Object.keys(SIGNAL_WEIGHTS).length;
+  return { score: round((den ? num / den : 0) * (0.7 + 0.3 * coverage), 3), parts, coverage: round(coverage, 2), missing: Object.keys(SIGNAL_WEIGHTS).filter((k) => !parts[k].observed), notes };
+}
+
 // ---------- live discovery (yt-dlp) ----------
 const LIVE_FILES = path.join(DATA_DIR, 'library', 'files');
 
@@ -74,7 +95,7 @@ function fromYtdlp(j) {
     id: `${platform}-${j.id}`, title: (j.title || j.description || j.id || '').slice(0, 90), creator: j.uploader_id?.replace(/^@/, '') || j.uploader || j.channel || 'unknown',
     platform, source: j.webpage_url || j.original_url, pool: 'live', audio: j.track ? `${j.artist || ''}•${j.track}` : null, published: up,
     description: (j.description || '').slice(0, 400), duration: j.duration || null, width: j.width || null, height: j.height || null,
-    metrics: { views: j.view_count ?? null, likes: j.like_count ?? null, comments: j.comment_count ?? null, shares: j.share_count ?? null, reposts: j.repost_count ?? null, followers: j.channel_follower_count ?? null, observed: new Date().toISOString().slice(0, 10) },
+    metrics: { platform, views: j.view_count ?? null, likes: j.like_count ?? null, comments: j.comment_count ?? null, shares: j.share_count ?? null, reposts: j.repost_count ?? null, followers: j.channel_follower_count ?? null, observed: new Date().toISOString().slice(0, 10) },
   };
 }
 
@@ -188,7 +209,7 @@ export async function rank({ brief, intake, candidates, hasFootage }) {
     const blockedByFootage = !hasFootage && needsPerson && et !== 'ugc'; // a UGC film supplies the voice itself
     if (blockedByFootage) fit *= 0.45;
     if (r.songMatch) fit = clamp(fit + 0.28, 0, 1);
-    if (r.briefMatch) fit = clamp(fit + 0.14, 0, 1);
+    if (r.briefMatch) fit = clamp(fit + 0.2, 0, 1);   // found for this product's own category
     if (recent.includes(r.id)) fit = clamp(fit - 0.07 * (recent.filter((x) => x === r.id).length), 0, 1); // keep successive films from reusing one format
     const score = round(fit * 0.75 + signal.score * 0.25, 3);
     if (r.songMatch) signal.notes.unshift('uses the track you named, so its cuts already sit on that sound');
@@ -200,6 +221,19 @@ export async function rank({ brief, intake, candidates, hasFootage }) {
   // Retrieval gates ranking: only references that genuinely are the format compete on signal.
   const best = Math.max(...out.map((o) => o.fit));
   return out.sort((a, b) => (Number(b.fit >= best - 0.12) - Number(a.fit >= best - 0.12)) || b.score - a.score);
+}
+
+/** Which of the measured candidates are worth studying for THIS brief (relevance + proof), before any download. */
+async function shortlist({ brief, intake, pool, n = 2 }) {
+  const rows = pool.slice(0, 28).map((r) => { const m = r.metrics; const x = m.views && m.followers ? (m.views / m.followers).toFixed(0) + '×' : '?'; return `${r.id} | ${r.title.slice(0, 70)} | by ${r.creator.slice(0, 22)} | ${Math.round(r.duration || 0)}s | views ${m.views ?? '?'} | followers ${m.followers ?? '?'} (${x}) | likes ${m.likes ?? '?'} | from ${r.directoryName || 'live search'}`; }).join('\n');
+  try {
+    const { data } = await chatJson({ label: 'scout.shortlist', model: MODELS.fast, maxTokens: 400, temperature: 0.2,
+      system: 'You are the scout on a film crew choosing which existing videos to study as the reference for a new film. Prefer real ads and launch films for the same kind of product and the same kind of film; prefer proven reach, especially views far above the channel\'s follower count; reject reviews, reactions, news, tutorials, compilations, long keynotes and anything that is not itself a crafted short film.',
+      user: `New film: ${intake.editType} for — ${String(brief).slice(0, 500)}\n\nCandidates:\n${rows}\n\nReturn JSON: { "picks": [ the ${n} best candidate ids, best first ], "why": "≤ 30 words" }` });
+    const picks = (data.picks || []).map((id) => pool.find((r) => r.id === id)).filter(Boolean);
+    if (picks.length) return { picks: picks.slice(0, n), why: data.why || '' };
+  } catch { /* fall through to signal order */ }
+  return { picks: pool.map((r) => ({ r, s: signalScore(r.metrics).score })).sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.r), why: 'highest signal' };
 }
 
 /** An upload that is just the sound (a still image over the track): useful as a soundtrack source, not as an edit to copy. */
@@ -227,7 +261,7 @@ export async function scout({ brief, intake, hasFootage, brand = false, allowCur
     .filter((r) => !r.soundOnly && !(r.pool === 'live' && SOUND_ONLY.test(r.title)))
     .map((r) => ({ ...r, songMatch: matchesSong(r, intake?.song), briefMatch: false }));
   let pool = 'curated library';
-  let liveFound = []; let sound = null; const pinned = [];
+  let liveFound = []; let sound = null; const pinned = []; let directoryUsed = [];
   const useLive = async (r, tag) => {
     onLog?.(`downloading @${r.creator} (${r.metrics.views != null ? r.metrics.views.toLocaleString() + ' views' : 'views unknown'})`);
     const saved = await downloadReference(r);
@@ -245,11 +279,18 @@ export async function scout({ brief, intake, hasFootage, brand = false, allowCur
       }
       catch (e) { onLog?.(`could not read that link (${String(e.message).slice(0, 70)})`); }
     }
-    // 2) live search
-    if (intake?.liveQueries?.length) {
+    // 2) live search + curated public directories
+    if (intake?.liveQueries?.length || !intake?.song) {
       try {
+        // a named song or creator footage → short-form edits; a brand brief → real ads and launch films of any orientation
         const brandSearch = brand && !intake.song && !hasFootage;
-        liveFound = await searchLive(intake.liveQueries, { onLog, shorts: !brandSearch, maxSeconds: brandSearch ? 130 : 75 });
+        liveFound = intake?.liveQueries?.length ? await searchLive(intake.liveQueries, { onLog, shorts: !brandSearch, maxSeconds: brandSearch ? 130 : 75 }) : [];
+        if (!intake.song && intake.editType) {
+          const fromDirs = (await directoryCandidates({ editType: intake.editType, measure: fetchUrl, onLog })).filter((r) => r.duration && r.duration >= 6 && r.duration <= 150);
+          const have = new Set(liveFound.map((r) => r.id));
+          liveFound = [...liveFound, ...fromDirs.filter((r) => !have.has(r.id))];
+          if (fromDirs.length) directoryUsed = [...new Set(fromDirs.map((r) => r.directoryName))];
+        }
         const edits = liveFound.filter((r) => !SOUND_ONLY.test(r.title));
         const sounds = liveFound.filter((r) => SOUND_ONLY.test(r.title));
         onLog?.(`found ${edits.length} live edits${sounds.length ? ` and ${sounds.length} uploads of the sound` : ''}`);
@@ -258,8 +299,11 @@ export async function scout({ brief, intake, hasFootage, brand = false, allowCur
         const proven = edits.filter((r) => (r.metrics.views || 0) >= floor || (r.metrics.likes || 0) >= floor / 10);
         const known = new Set(candidates.filter((r) => r.analysis).map((c) => c.id));
         // keep the strongest two by signal before paying to download + analyse (both at once)
-        const top = (proven.length ? proven : edits).map((r) => ({ r, s: signalScore(r.metrics) })).sort((a, b) => b.s.score - a.s.score).filter((x) => !known.has(x.r.id)).slice(0, 2);
-        if (top[0]) onLog?.(`strongest: @${top[0].r.creator} — ${top[0].s.notes[0] || `signal ${top[0].s.score}`}`);
+        let top = (proven.length ? proven : edits).map((r) => ({ r, s: signalScore(r.metrics) })).sort((a, b) => b.s.score - a.s.score).filter((x) => !known.has(x.r.id));
+        // for a brand film, relevance to the product matters as much as raw signal: let the scout choose what to study
+        if (!intake.song && top.length > 2) { const sl = await shortlist({ brief, intake, pool: top.map((x) => x.r) }); top = sl.picks.map((r) => ({ r, s: signalScore(r.metrics) })); onLog?.(`studying ${top.map((x) => `“${x.r.title.slice(0, 40)}”`).join(' and ')}: ${sl.why}`); }
+        top = top.slice(0, 2);
+        if (top[0] && intake.song) onLog?.(`strongest: @${top[0].r.creator} — ${top[0].s.notes[0] || `signal ${top[0].s.score}`}`);
         const got = [];
         await Promise.all(top.map(async ({ r }) => {
           try {
@@ -278,7 +322,7 @@ export async function scout({ brief, intake, hasFootage, brand = false, allowCur
         if (got.length) {
           const refreshed = new Set(got.map((r) => r.id));
           candidates = [...got, ...candidates.filter((r) => !refreshed.has(r.id))];
-          pool = 'live search + curated library';
+          pool = `${directoryUsed.length ? directoryUsed.join(', ') + ' + ' : ''}live search + curated library`;
         }
         if (brandSearch && liveFound.length) {
           const found = new Set(liveFound.map((r) => r.id));

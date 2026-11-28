@@ -1,5 +1,7 @@
 """Serve the local Cut36 screening room. Start with python studio.py."""
 
+from concurrent.futures import ThreadPoolExecutor
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -7,10 +9,16 @@ from pathlib import Path
 import re
 import signal
 import shutil
+from sqlite3 import DatabaseError
 import subprocess
 import sys
 import threading
 from uuid import uuid4
+
+from cut36.studio_connectors import ConnectorUnavailable, import_source
+
+from cut36 import studio_documents
+from cut36.studio_profiles import COOKIE, PROFILE_ROUTE, SESSION_SECONDS, ProfileError, ProfileStore
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 48_000
@@ -24,6 +32,11 @@ UPLOAD_TYPE = "application/vnd.cut36.job"
 
 def parse_options(data):
     flags = []
+    engine = data.get("engine")
+    if engine is not None:
+        if engine != "storyboard-first":
+            raise ValueError("Choose an available video engine.")
+        flags.append("--engine=storyboard-first")
     treatment = data.get("treatment")
     if treatment is not None:
         from cut36.short_film import TREATMENTS
@@ -40,6 +53,8 @@ def parse_options(data):
     if not isinstance(animate, bool):
         raise ValueError("Select a valid motion setting.")
     if not animate:
+        if engine == "storyboard-first":
+            raise ValueError("Enable scene animation to use the storyboard-first engine.")
         flags.append("--still")
     return flags
 
@@ -68,18 +83,23 @@ def save_uploads(directory, sizes, source):
     return flags
 
 RUN_TIMEOUT = 600
-ASSETS = {"/chat": ("chat.html", "text/html"),
+ASSETS = {"/": ("index.html", "text/html"),
+          "/settings.js": ("settings.js", "text/javascript"),
+          "/connectors.js": ("connectors.js", "text/javascript"),
+          "/fonts/inter-latin-wght-normal.woff2": ("fonts/inter-latin-wght-normal.woff2", "font/woff2"),
+          "/fonts/inter-latin-ext-wght-normal.woff2": ("fonts/inter-latin-ext-wght-normal.woff2", "font/woff2"),
+          "/conversation.css": ("conversation.css", "text/css"),
+          "/chat": ("index.html", "text/html"),
           "/chat.js": ("chat.js", "text/javascript"),
-          "/chat.css": ("chat.css", "text/css"),
-          "/": ("index.html", "text/html"),
           "/studio.css": ("studio.css", "text/css"),
+          "/profile.js": ("profile.js", "text/javascript"),
           "/studio.js": ("studio.js", "text/javascript"),
           "/preview.mp4": ("preview.mp4", "video/mp4"),
           "/sample-strip.jpg": ("sample-strip.jpg", "image/jpeg"),
           "/preview.jpg": ("preview.jpg", "image/jpeg"),
           "/preview.json": ("preview.json", "application/json")}
 ARTIFACTS = {"film": "final.mp4", "download": "final.mp4", "trace": "traces.json"}
-JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(film|download|trace|board-[ab]|cuts/(?:story|signal)))?")
+JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(storyboard|board-[ab]|film|download|trace|cuts/(?:story|signal)))?")
 
 
 SELECTION_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})/selection")
@@ -142,7 +162,9 @@ class StudioServer(ThreadingHTTPServer):
     def __init__(self, runner, jobs_dir, port=8765):
         self.runner = Path(runner).resolve()
         self.jobs_dir = Path(jobs_dir).resolve()
+        self.profiles = ProfileStore(self.jobs_dir)
         self.lock = threading.Lock()
+        self.storyboards = ThreadPoolExecutor(max_workers=1)
         self.active = None
         self.jobs = {}
         pending = []
@@ -240,7 +262,7 @@ class StudioServer(ThreadingHTTPServer):
                 continue
         return sorted(results, key=lambda item: item["updated"], reverse=True)
 
-    def submit(self, brief, flags, sizes, source):
+    def submit(self, brief, flags, sizes, source, documents=()):
         job = uuid4().hex
         with self.lock:
             if self.active is not None:
@@ -249,9 +271,10 @@ class StudioServer(ThreadingHTTPServer):
         directory = self.jobs_dir / job
         try:
             directory.mkdir(mode=0o700, parents=True)
-            (directory / "brief.txt").write_text(brief, encoding="utf-8")
             flags.extend(save_uploads(directory, sizes, source))
-            if any(flag.startswith("--treatment=") for flag in flags):
+            brief = studio_documents.extend_brief(brief, documents, source)
+            (directory / "brief.txt").write_text(brief, encoding="utf-8")
+            if "--engine=storyboard-first" not in flags and any(flag.startswith("--treatment=") for flag in flags):
                 flags += ["--resume-folder", f"output/brief-{job[:8]}"]
                 (directory / "pending-render.json").write_text(json.dumps(flags))
         except (ValueError, OSError):
@@ -261,8 +284,21 @@ class StudioServer(ThreadingHTTPServer):
             raise
         with self.lock:
             self.jobs[job] = ("running", None)
+        self.storyboards.submit(self.render_storyboard, brief, directory)
         threading.Thread(target=self.render, args=(job, directory, flags)).start()
         return f"/api/jobs/{job}"
+
+    def server_close(self):
+        super().server_close()
+        self.storyboards.shutdown(wait=True, cancel_futures=True)
+
+    @staticmethod
+    def render_storyboard(brief, directory):
+        try:
+            from cut36.studio_storyboard import render
+            render(brief, directory)
+        except Exception as exc:
+            print(f"Storyboard preview unavailable: {exc}", file=sys.stderr)
 
     def render(self, job, directory, flags, recovering=False):
         state, artifact_dir = "failed", None
@@ -276,7 +312,12 @@ class StudioServer(ThreadingHTTPServer):
                 start_new_session=os.name != "nt",
             ) as process:
                 try:
-                    returncode = process.wait(timeout=1100 if any(f.startswith("--treatment=") for f in flags) else RUN_TIMEOUT)
+                    timeout = RUN_TIMEOUT
+                    if "--engine=storyboard-first" in flags:
+                        timeout = 1200
+                    elif any(f.startswith("--treatment=") for f in flags):
+                        timeout = 1100
+                    returncode = process.wait(timeout=timeout)
                 except subprocess.TimeoutExpired:
                     try:
                         if os.name == "nt":
@@ -316,7 +357,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'self'; style-src 'self'; "
-                         "connect-src 'self'; media-src 'self'; img-src 'self'; frame-ancestors 'none'; "
+                         "connect-src 'self'; font-src 'self'; media-src 'self'; img-src 'self'; frame-ancestors 'none'; "
                          "base-uri 'none'; form-action 'self'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -324,33 +365,69 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.end_headers()
 
-    def send_json(self, status, data):
+    def send_json(self, status, data, headers=None):
         body = json.dumps(data).encode()
-        self.respond(status, "application/json", len(body))
+        self.respond(status, "application/json", len(body), headers)
         if self.command != "HEAD":
             self.wfile.write(body)
 
     def local_host(self):
         return self.headers.get_all("Host") == [self.server.host]
 
+    def profile_token(self):
+        try:
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+            if COOKIE in cookies:
+                return cookies[COOKIE].value
+        except CookieError:
+            pass
+        return None
+
+    def update_profile(self, action, data):
+        if not isinstance(data, dict):
+            raise ProfileError("Expected a JSON profile.")
+        token = self.profile_token()
+        profiles = self.server.profiles
+        if action == "sign-in":
+            profile, new_token = profiles.sign_in(data, token)
+        elif action == "register":
+            profile, new_token = profiles.register(data, token)
+        elif action == "sign-out":
+            profiles.sign_out(token)
+            profile, new_token = None, ""
+        else:
+            profile, new_token = profiles.edit(data, token)
+        headers = {}
+        if new_token is not None:
+            max_age = SESSION_SECONDS if new_token else 0
+            headers["Set-Cookie"] = f"{COOKIE}={new_token}; Path=/api/profile; Max-Age={max_age}; HttpOnly; SameSite=Strict"
+        self.send_json(201 if action == "register" else 200, {"profile": profile}, headers)
+
     def do_POST(self):
         if not self.local_host() or self.headers.get_all("Origin") != [self.server.origin]:
             self.send_json(403, {"error": "Submit from the local screening room."})
             return
         selection = SELECTION_ROUTE.fullmatch(self.path)
-        if self.path != "/api/jobs" and not selection:
+        profile = PROFILE_ROUTE.fullmatch(self.path)
+        connector = self.path == "/api/connectors/import"
+        if self.path != "/api/jobs" and not (selection or profile or connector):
             self.send_json(404, {"error": "Page unavailable."})
             return
         upload = self.headers.get_content_type() == UPLOAD_TYPE
-        if (not upload or selection) and self.headers.get_content_type() != "application/json":
-            self.send_json(415, {"error": "Expected a JSON brief."})
+        if (not upload or selection or profile or connector) and self.headers.get_content_type() != "application/json":
+            self.send_json(415, {"error": "Expected a JSON profile." if profile else "Expected a JSON brief."})
             return
         lengths = self.headers.get_all("Content-Length") or []
         if self.headers.get("Transfer-Encoding") or len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,8}", lengths[0]):
             self.send_json(400, {"error": "Invalid request length."})
             return
         length = int(lengths[0])
-        limit = MAX_BODY + sum(entry[2] for entry in UPLOADS.values()) if upload else MAX_BODY
+        limit = MAX_BODY
+        if upload:
+            limit += sum(entry[2] for entry in UPLOADS.values())
+            limit += studio_documents.MAX_FILES * studio_documents.MAX_BYTES
+        if profile or connector:
+            limit = 4096
         if length > limit:
             self.send_json(413, {"error": "This submission exceeds the upload limit."})
             return
@@ -367,7 +444,13 @@ class StudioHandler(BaseHTTPRequestHandler):
             try:
                 data = json.loads(self.rfile.read(metadata_length))
             except ValueError:
-                raise ValueError("Expected a JSON brief.") from None
+                raise ValueError("Expected a JSON profile." if profile else "Expected a JSON brief.") from None
+            if connector:
+                self.send_json(200, import_source(data))
+                return
+            if profile:
+                self.update_profile(profile.group(1), data)
+                return
             if selection:
                 if not isinstance(data, dict):
                     raise ValueError("Choose a cut.")
@@ -375,8 +458,9 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self.send_json(200, result)
                 return
             brief = data.get("brief") if isinstance(data, dict) else None
-            if not isinstance(brief, str) or not 0 < len(brief.strip()) <= MAX_BRIEF:
-                raise ValueError("Enter a brief of 1–4,000 characters.")
+            documents = studio_documents.manifest(data.get("documents", [])) if isinstance(data, dict) else []
+            if not isinstance(brief, str) or len(brief.strip()) > MAX_BRIEF or not (brief.strip() or documents):
+                raise ValueError("Enter a brief of up to 4,000 characters or attach a document.")
             brief.encode("utf-8")
             flags = parse_options(data)
             sizes = data.get("sizes", {})
@@ -385,9 +469,18 @@ class StudioHandler(BaseHTTPRequestHandler):
             for name, size in sizes.items():
                 if type(size) is not int or not 0 < size <= UPLOADS[name][2]:
                     raise ValueError("A file is empty or exceeds the upload limit.")
-            if sum(sizes.values()) + metadata_length != length:
+            if sum(sizes.values()) + sum(item["size"] for item in documents) + metadata_length != length:
                 raise ValueError("Upload sizes must match the request length.")
-            status_url = self.server.submit(brief.strip(), flags, sizes, self.rfile)
+            status_url = self.server.submit(brief.strip(), flags, sizes, self.rfile, documents)
+        except ConnectorUnavailable as exc:
+            self.send_json(502, {"error": str(exc)})
+            return
+        except ProfileError as exc:
+            self.send_json(exc.status, {"error": str(exc)})
+            return
+        except DatabaseError:
+            self.send_json(500, {"error": "Could not access studio profiles."})
+            return
         except (ValueError, TimeoutError, RecursionError) as exc:
             self.send_json(400, {"error": str(exc) if type(exc) is ValueError else "Invalid submission."})
             return
@@ -406,6 +499,12 @@ class StudioHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local_host():
             self.send_json(403, {"error": "Open the local screening room."})
+            return
+        if self.path == "/api/profile":
+            try:
+                self.send_json(200, {"profile": self.server.profiles.current(self.profile_token())})
+            except DatabaseError:
+                self.send_json(500, {"error": "Could not access studio profiles."})
             return
         if self.path == "/api/hidden-briefs":
             records = []
@@ -434,6 +533,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                 record = self.server.jobs.get(job)
             if record:
                 state, directory = record
+                storyboard = self.server.jobs_dir / job / "storyboard.mp4"
+                if artifact == "storyboard":
+                    if storyboard.is_symlink():
+                        self.send_json(404, {"error": "File unavailable."})
+                    else:
+                        self.send_file(storyboard, "video/mp4")
+                    return
                 if artifact is None:
                     data = {"state": state}
                     if state == "ready":
@@ -451,11 +557,16 @@ class StudioHandler(BaseHTTPRequestHandler):
                     elif state == "running":
                         for trace in (self.server.jobs_dir / job / "output").glob("brief-*/traces.json"):
                             try:
-                                steps = json.loads(trace.read_text(encoding="utf-8")).get("steps", [])
+                                record = json.loads(trace.read_text(encoding="utf-8"))
+                                if record.get("progress"):
+                                    data["progress"] = record["progress"]
+                                steps = record.get("steps", [])
                                 if steps:
                                     data["step"] = steps[-1]["name"]
                             except (ValueError, KeyError, TypeError, OSError):
                                 pass
+                    if storyboard.is_file() and not storyboard.is_symlink():
+                        data["preview"] = f"/api/jobs/{job}/storyboard"
                     output = self.server.jobs_dir / job / "output"
                     trace = next(output.glob("brief-*/traces.json"), None)
                     if trace:

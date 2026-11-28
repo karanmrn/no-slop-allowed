@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import secrets
 import sys
+import threading
 import time
 from uuid import uuid4
 
@@ -29,14 +30,25 @@ def main():
     parser.add_argument("--still", action="store_true", help="Use still imagery and editorial camera moves")
     parser.add_argument("--direction", choices=["adaptive", "catalogue"], default="adaptive")
     parser.add_argument("--seed", type=int, default=None)
-    from cut36 import short_film
+    from cut36 import short_film, storyboard_engine
+    parser.add_argument("--engine", choices=["standard", "storyboard-first"], default="standard")
     parser.add_argument("--treatment", choices=short_film.TREATMENTS)
     parser.add_argument("--resume-folder", type=Path)
     parser.add_argument("--brand-image", type=Path)
     args = parser.parse_args()
-    brief = args.brief.read_text().strip()
+    brief = args.brief.read_text(encoding="utf-8-sig").strip()
     if not brief:
         parser.error("The brief is empty.")
+    if args.engine == "storyboard-first":
+        if args.resume_folder or args.still:
+            parser.error("The storyboard crew requires a fresh motion render.")
+        storyboard_engine.render(
+            brief, args.output / f"{args.brief.stem}-{uuid4().hex[:8]}",
+            treatment=short_film.TREATMENTS.get(args.treatment), reference_format=args.format,
+            track=args.music, footage=args.footage, brand_image=args.brand_image,
+            music_file=args.music_file, evidence=args.signals,
+        )
+        return 0
     if args.treatment:
         short_film.render(brief, args.treatment, args.resume_folder or args.output / f"{args.brief.stem}-{uuid4().hex[:8]}", args.brand_image)
         return 0
@@ -52,14 +64,22 @@ def main():
         temp.write_text(json.dumps(trace, indent=2, default=str, ensure_ascii=False))
         temp.replace(trace_path)
 
-    def step(name, started, inputs, outputs, model=None, prompt=None, calls=None):
-        trace["steps"].append(dict(id=f"step-{len(trace['steps']) + 1}", name=name,
-                                   model=model, inputs=inputs, prompt=prompt,
-                                   tool_calls=calls or [], outputs=outputs,
-                                   duration_ms=round(1000 * (time.monotonic() - started))))
-        checkpoint()
+    trace_lock = threading.Lock()
 
-    checkpoint()
+    def step(name, started, inputs, outputs, model=None, prompt=None, calls=None):
+        with trace_lock:
+            trace["steps"].append(dict(id=f"step-{len(trace['steps']) + 1}", name=name,
+                                       model=model, inputs=inputs, prompt=prompt,
+                                       tool_calls=calls or [], outputs=outputs,
+                                       duration_ms=round(1000 * (time.monotonic() - started))))
+            checkpoint()
+
+    def phase(message):
+        with trace_lock:
+            trace["progress"] = message
+            checkpoint()
+
+    phase("Finding references for your brief…")
     try:
         start = time.monotonic()
         if args.music_file:
@@ -101,6 +121,7 @@ def main():
         step("Choose reference and audience evidence", start, {"source": source},
              {"decision": decision, "reference_candidates": evidence.get("references", [])})
         start = time.monotonic()
+        phase("Planning the storyboard…")
         plan = None
         fal_connected = bool(os.environ.get("FAL_KEY", "").strip())
         if fal_connected and args.direction == "adaptive":
@@ -149,15 +170,23 @@ def main():
         if args.footage:
             start = time.monotonic()
             edit = editor.EDITS.get(plan.get("edit_profile", plan["selected_concept"]), editor.DEFAULT_EDIT)
+            phase("Preparing your footage…")
             images, motion_clips, receipt = footage.prepare(args.footage, folder, edit_frames=edit.frames)
             source_audio = receipt["audio"]["path"]
             step("Cut creator footage", start, {"source": args.footage.name}, receipt)
         elif graphics_requested:
             start = time.monotonic()
+            phase("Rendering motion graphics…")
             images, motion_clips, receipt = graphics.create(plan, folder)
             step("Animate a product graphic", start, {"concept": plan["selected_concept"]}, receipt)
         else:
-            images = [image(i, beat["image_prompt"]) for i, beat in enumerate(beats)]
+            phase(f"Generating {len(beats)} storyboard images…")
+            images = [None] * len(beats)
+            with ThreadPoolExecutor(max_workers=3) as workers:
+                shots = {workers.submit(image, i, beat["image_prompt"]): i for i, beat in enumerate(beats)}
+                for completed, future in enumerate(as_completed(shots), start=1):
+                    images[shots[future]] = future.result()
+                    phase(f"Generating storyboard images · {completed} of {len(beats)} ready")
         start = time.monotonic()
         observation = critic.assess(images)
         step("Compare generated frames", start, {"frames": images}, observation)
@@ -172,6 +201,7 @@ def main():
                  model=screening.MODEL, prompt=calls[-1]["arguments"]["prompt"], calls=calls)
             return verdict
 
+        phase("Checking the storyboard…")
         verdict = screen(images) if fal_connected and not args.footage else None
         retry = observation["retry_indices"]
         correction = "Change the camera distance and separate the subject from the background."
@@ -182,6 +212,7 @@ def main():
                 correction = verdict["correction"]
         for index in ([] if motion_clips else retry):
             prompt = beats[index]["image_prompt"] + " Reshoot direction: " + correction
+            phase(f"Refining storyboard image {index + 1}…")
             alternative = image(index, prompt, offset=1000)
             revised = images.copy()
             revised[index] = alternative
@@ -199,6 +230,7 @@ def main():
                  {"accepted_alternate": accepted, "inspection": comparison, "selected": images})
         start = time.monotonic()
         if not motion_clips and not args.still:
+            phase(f"Animating storyboard shots with Kling · 0 of {len(beats)} processed")
             with ThreadPoolExecutor(max_workers=3) as workers:
                 pending = {}
                 for index, (still, beat) in enumerate(zip(images, beats)):
@@ -208,7 +240,7 @@ def main():
                     started = time.monotonic()
                     future = workers.submit(motion.animate, still, prompt, clip)
                     pending[future] = (index, clip, prompt, started)
-                for future in as_completed(pending):
+                for completed, future in enumerate(as_completed(pending), start=1):
                     index, clip, prompt, started = pending[future]
                     try:
                         call = future.result()
@@ -219,6 +251,8 @@ def main():
                         motion_clips[index] = clip
                         step("Animate storyboard shot", started, {"shot": index + 1},
                              {"clip": str(clip)}, model=call["model"], prompt=prompt, calls=[call])
+                    phase(f"Animating storyboard shots with Kling · {completed} of {len(pending)} processed")
+        phase("Editing and exporting your video…")
         audio_file = args.music_file or (Path(source_audio) if source_audio else None)
         manifest = variants.publish(plan, images, folder, motion_clips=motion_clips,
                                     audio_file=audio_file, creator_footage=bool(args.footage), step=step)
@@ -228,6 +262,7 @@ def main():
         trace.update(status="failed", error=str(exc))
         print(f"Run failed: {exc}", file=sys.stderr)
     finally:
+        trace.pop("progress", None)
         trace["finished_at"] = now()
         checkpoint()
         print(trace_path)

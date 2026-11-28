@@ -8,6 +8,9 @@
 //             --type ugc|launch|motion              (force a film type; default: the director chooses)
 //             --ref <reference id>                  (pin the reference edit; default: the scout chooses)
 //             --asset <file>  (repeatable)          (your own images or clips: product shots, interface captures, logo)
+//             --fast                                (one review pass; for a tight deadline)
+//             --surprise | --style <name> | --playbook <name>   (studio direction; see docs/running.md)
+//             --no-voice                            (music-driven, no script or voiceover)
 //
 // Runs the whole crew unattended: research the product, identify the reference format, pitch,
 // write the shot map, render each shot in the right tool, assemble, critique, revise, pick the stronger cut.
@@ -23,7 +26,7 @@ import { contactSheet } from './engines/ffmpeg/core.js';
 
 const argv = process.argv.slice(2);
 const opt = (k, d = null) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
-const valueFlags = new Set(['out', 'seconds', 'type', 'ref', 'asset']);
+const valueFlags = new Set(['out', 'seconds', 'type', 'ref', 'asset', 'style', 'playbook', 'model']);
 const all = (k) => argv.flatMap((a, i) => (a === '--' + k ? [argv[i + 1]] : []));
 const inputs = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && valueFlags.has(argv[i - 1].replace(/^--/, ''))));
 if (!inputs.length) { console.error('usage: node cut36.js <brief.md | "brief text"> [more briefs…] [--out outputs] [--seconds 15] [--type ugc|launch|motion]'); process.exit(2); }
@@ -51,6 +54,12 @@ async function runBrief(input) {
   if (opt('seconds')) run.forceSeconds = Number(opt('seconds'));
   if (opt('type')) run.forceType = opt('type');
   if (opt('ref')) run.forceRef = opt('ref');
+  if (argv.includes('--fast')) run.fast = true;       // one review pass, fewer script drafts: for a tight deadline
+  if (argv.includes('--no-voice')) run.noScript = true; // a silent, music-driven film
+  if (opt('model')) run.filmModel = opt('model');       // seedance (default) | kling — which model turns the storyboard into film
+  if (argv.includes('--surprise')) run.surprise = true; // the director takes the brakes off, in an art style of its choosing
+  if (opt('style')) run.style = opt('style');           // claymation, liquid-chrome, papercraft, infrared, miniature, felt, ink-wash, holographic
+  if (opt('playbook')) run.playbook = opt('playbook');  // make it the way a saved film was made (playbooks/<name>.json)
   run.item({ type: 'user', text, attachments: [], range: null });
   const seen = new Map();
   run.subscribe((ev) => {
@@ -74,8 +83,10 @@ async function runBrief(input) {
   const video = path.join(outDir, 'final.mp4');
   fs.copyFileSync(final, video);
   for (const [v, f] of Object.entries(run.x.versionFiles || {})) if (f !== final && fs.existsSync(f) && fs.statSync(f).size !== fs.statSync(final).size) fs.copyFileSync(f, path.join(outDir, `v${v}-not-chosen.mp4`));
-  // a glanceable storyboard of the export, one frame per shot
-  try { const shots = run.x.shots; await contactSheet(video, shots.map((s) => Math.round((s.start + s.dur * 0.6) * 100) / 100), path.join(outDir, 'storyboard.jpg'), { cols: Math.min(6, shots.length), cellW: 240 }); } catch {}
+  // the storyboard the film was made from (drawn before any video existed), when the route has one
+  try { if (run.x.storyboard && fs.existsSync(run.x.storyboard)) fs.copyFileSync(run.x.storyboard, path.join(outDir, 'storyboard.jpg')); } catch {}
+  // a glanceable sheet of the finished export, one frame per shot
+  try { const shots = run.x.shots; await contactSheet(video, shots.map((s) => Math.round((s.start + s.dur * 0.6) * 100) / 100), path.join(outDir, 'contact-sheet.jpg'), { cols: Math.min(6, shots.length), cellW: 240 }); } catch {}
   run.trace.output_video = path.relative(process.cwd(), video);
   const tp = run.writeTrace();
   const trace = JSON.parse(fs.readFileSync(tp, 'utf8'));

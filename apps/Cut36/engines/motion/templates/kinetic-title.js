@@ -10,6 +10,7 @@ export const meta = {
     kicker: { type: 'string', default: '', description: 'tiny label above the title (e.g. "DALSTON · 7AM")' },
     footnote: { type: 'string', default: '', description: 'small line under the title' },
     align: { type: 'string', default: 'left', description: '"left" or "center"' },
+    position: { type: 'string', default: 'center', description: '"top", "center" or "bottom" — where the block sits; use top or bottom to stay clear of a centred subject' },
     exit: { type: 'boolean', default: true, description: 'animate out in the last 0.3s (set false if the next shot hard-cuts on a held frame)' },
   },
 };
@@ -20,7 +21,9 @@ export default function build({ root, props, tl, duration, h, W, H, alpha }) {
   const emph = String(props.emphasis || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!alpha) root.classList.add('grain');
 
-  const wrap = h.el('div', { class: 'abs', style: { left: 'var(--safe-x)', right: 'var(--safe-x)', top: '0', bottom: '0', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: align === 'center' ? 'center' : 'flex-start', textAlign: align, paddingBottom: '120px' } });
+  const wrap = h.el('div', { class: 'abs', style: { left: 'var(--safe-x)', right: 'var(--safe-x)', top: '0', bottom: '0', display: 'flex', flexDirection: 'column', justifyContent: props.position === 'top' ? 'flex-start' : props.position === 'bottom' ? 'flex-end' : 'center', alignItems: align === 'center' ? 'center' : 'flex-start', textAlign: align, paddingTop: props.position === 'top' ? '250px' : '0', paddingBottom: props.position === 'bottom' ? '470px' : props.position === 'top' ? '0' : '120px' } });
+  // over footage the words need their own separation from the picture
+  if (alpha) wrap.style.filter = 'drop-shadow(0 6px 28px rgba(0,0,0,.55))';
 
   let kicker = null;
   if (props.kicker) kicker = h.el('div', { parent: wrap, class: 'mono', text: props.kicker, style: { fontSize: '30px', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: '44px' } });

@@ -26,6 +26,13 @@ class ScreeningRoomTest(unittest.TestCase):
             "'--music-file','soundtrack','--footage','footage','--signals','signals.json']\n"
             "    assert Path('soundtrack').read_bytes()==b'music' and Path('footage').read_bytes()==b'clip'\n"
             "    assert json.loads(Path('signals.json').read_bytes())=={'references':[]}\n"
+            "if brief == 'storyboard engine':\n"
+            "    assert sys.argv[4:]==['--engine=storyboard-first','--treatment=launch','--format=launch',"
+            "'--brand-image','brand-image','--music-file','soundtrack','--footage','footage']\n"
+            "    assert not Path('pending-render.json').exists()\n"
+            "    assert Path('brand-image').read_bytes() == b'brand'\n"
+            "    assert Path('soundtrack').read_bytes() == b'audio'\n"
+            "    assert Path('footage').read_bytes() == b'clip'\n"
             "time.sleep(0.25)\n"
             "if brief == 'fail': raise SystemExit(1)\n"
             "out = Path(sys.argv[3]) / 'brief-aabbccdd'\n"
@@ -58,9 +65,44 @@ class ScreeningRoomTest(unittest.TestCase):
             time.sleep(0.025)
         self.fail("Runner did not finish")
 
+    def test_running_job_reports_active_phase_after_an_optional_screening_failure(self):
+        job_id = "1" * 32
+        directory = self.server.jobs_dir / job_id / "output" / "brief-aabbccdd"
+        directory.mkdir(parents=True)
+        progress = "Animating storyboard shots with Kling · 0 of 3 processed"
+        (directory / "traces.json").write_text(json.dumps({
+            "steps": [{"name": "Visual screening unavailable"}], "progress": progress,
+        }))
+        with self.server.lock:
+            self.server.jobs[job_id] = ("running", None)
+        with self.request("/api/jobs/" + job_id) as response:
+            self.assertEqual(json.load(response), {
+                "state": "running", "step": "Visual screening unavailable", "progress": progress,
+            })
+
+    def test_storyboard_is_available_while_final_is_still_rendering(self):
+        job = "a" * 32
+        directory = self.server.jobs_dir / job
+        directory.mkdir(parents=True)
+        self.server.jobs[job] = ("running", None)
+        url = "/api/jobs/" + job
+        with self.request(url) as response:
+            self.assertNotIn("preview", json.load(response))
+        (directory / "storyboard.mp4").write_bytes(b"storyboard")
+        with self.request(url) as response:
+            self.assertEqual(json.load(response), {"state": "running", "preview": url + "/storyboard"})
+        with self.request(url + "/storyboard", headers={"Range": "bytes=0-4"}) as response:
+            self.assertEqual(response.status, 206)
+            self.assertEqual(response.read(), b"story")
+        with self.assertRaises(HTTPError) as pending:
+            self.request(url + "/film")
+        self.assertEqual(pending.exception.code, 404)
+
     def test_submits_a_brief_and_serves_the_cut_download_and_trace(self):
         with self.request("/") as page:
-            self.assertIn(b"Screening room", page.read())
+            html = page.read()
+            self.assertIn(b"What would you like to create?", html)
+            self.assertNotIn(b"Play sample", html)
         with self.request("/api/jobs", {"brief": "Portable projector"}) as response:
             self.assertEqual(response.status, 202)
             status_url = json.load(response)["status"]
@@ -159,3 +201,36 @@ class ScreeningRoomTest(unittest.TestCase):
             with self.subTest(sizes=sizes), self.assertRaises(HTTPError) as invalid:
                 self.upload({"brief": "invalid", "sizes": sizes}, blobs)
             self.assertEqual(invalid.exception.code, 400)
+
+
+    def test_storyboard_first_engine_preserves_assets_and_uses_its_own_run(self):
+        payload = [b"brand", b"audio", b"clip"]
+        sizes = dict(zip(("brand", "audio", "footage"), map(len, payload)))
+        options = {"brief": "storyboard engine", "engine": "storyboard-first",
+                   "format": "launch", "treatment": "launch", "sizes": sizes}
+        with self.upload(options, payload) as response:
+            url = json.load(response)["status"]
+        self.assertEqual(self.wait_for(url)["state"], "ready")
+        for invalid in ({"engine": "unknown"}, {"engine": "storyboard-first", "animate": False}):
+            with self.assertRaises(HTTPError) as response:
+                self.request("/api/jobs", {"brief": "Invalid engine request", **invalid})
+            self.assertEqual(response.exception.code, 400)
+
+    def test_document_upload_reaches_runner_and_allows_document_only_brief(self):
+        blobs = [b"# Orbit", b"The launch is Friday at noon."]
+        documents = [{"name": name, "size": len(blob)}
+                     for name, blob in zip(("title.md", "event.txt"), blobs)]
+        with self.upload({"brief": "", "documents": documents}, blobs) as response:
+            url = json.load(response)["status"]
+        job = self.wait_for(url)
+        self.assertEqual(job["state"], "ready")
+        with self.request(job["download"]) as response:
+            self.assertEqual(response.read(), b"# Orbit\n\nThe launch is Friday at noon.")
+
+    def test_unreadable_document_returns_actionable_error_and_releases_render_slot(self):
+        with self.assertRaises(HTTPError) as rejected:
+            self.upload({"brief": "Launch", "documents": [{"name": "bad.docx", "size": 1}]}, [b"x"])
+        self.assertIn("bad.docx", json.load(rejected.exception)["error"])
+        with self.request("/api/jobs", {"brief": "Recovered"}) as response:
+            url = json.load(response)["status"]
+        self.assertEqual(self.wait_for(url)["state"], "ready")

@@ -1,4 +1,6 @@
 // Cut36 local server: JSON API + SSE + media (with Range) + the static studio UI.
+import { parseCommands, ART_STYLES } from './direction.js';
+import { listPlaybooks, savePlaybook } from './playbooks.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -68,7 +70,7 @@ const routes = [];
 const route = (method, pattern, fn) => routes.push({ method, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn });
 
 route('GET', '/api/bootstrap', async (req, res) => {
-  json(res, 200, { settings: loadSettings(), connectors: await connectorStates(), projects: listProjects().map(projectRow), categories: Object.values(CATEGORIES), ready: hasKey(), shareUrl: HOST === '0.0.0.0' ? lanUrl() : null, version: '0.1.0' });
+  json(res, 200, { settings: loadSettings(), connectors: await connectorStates(), projects: listProjects().map(projectRow), categories: Object.values(CATEGORIES), playbooks: listPlaybooks(), styles: Object.entries(ART_STYLES).map(([id, v]) => ({ id, label: v.label })), ready: hasKey(), shareUrl: HOST === '0.0.0.0' ? lanUrl() : null, version: '0.1.0' });
 });
 route('POST', '/api/uploads', async (req, res) => {
   const name = decodeURIComponent(String(req.headers['x-filename'] || 'upload'));
@@ -79,8 +81,13 @@ route('POST', '/api/projects', async (req, res) => {
   if (!hasKey()) return json(res, 400, { error: 'No fal key configured. Add FAL_KEY=… to the .env file next to the app, then restart.' });
   if (!String(body.brief || '').trim() && !(body.uploads || []).length) return json(res, 400, { error: 'Give me a brief, a clip, or both.' });
   if (typeof body.autonomous === 'boolean') saveSettings({ autonomous: body.autonomous });
-  const p = createProject({ brief: body.brief, uploads: body.uploads || [], autonomous: body.autonomous ?? loadSettings().autonomous });
+  // studio commands typed with the brief: /surprise-me, /style <name>, /playbook <name>
+  const cmd = parseCommands(body.brief);
+  if ((cmd.surprise || cmd.style || cmd.playbook) && !cmd.text && !(body.uploads || []).length) return json(res, 400, { error: 'Tell me what the film is for after the command — a product name and its link is enough.' });
+  const p = createProject({ brief: cmd.text || body.brief, uploads: body.uploads || [], autonomous: body.autonomous ?? loadSettings().autonomous });
   const run = ensureRun(p);
+  if (cmd.surprise) run.surprise = true; if (cmd.style) run.style = cmd.style; if (cmd.playbook) run.playbook = cmd.playbook;
+  if (body.surprise) run.surprise = true; if (body.style) run.style = String(body.style); if (body.playbook) run.playbook = String(body.playbook);
   run.item({ type: 'user', text: p.brief, attachments: p.assets.map((a) => ({ name: a.name, kind: a.kind, thumb: mediaUrl(a.thumbFile) })), range: null });
   run.start();
   json(res, 200, { id: p.id });
@@ -120,6 +127,13 @@ route('POST', '/api/projects/:id/answers', async (req, res, { id }) => {
   const body = await readBody(req);
   if (!run || !run.answer(body.itemId, body.value)) return json(res, 409, { error: 'That question is no longer waiting for an answer.' });
   json(res, 200, { ok: true });
+});
+route('GET', '/api/playbooks', async (req, res) => json(res, 200, { playbooks: listPlaybooks(), styles: Object.entries(ART_STYLES).map(([id, v]) => ({ id, label: v.label })) }));
+route('POST', '/api/projects/:id/playbook', async (req, res, { id }) => {
+  const body = await readBody(req); const p = loadProject(id); if (!p) return json(res, 404, { error: 'No such project.' });
+  const run = ensureRun(p); if (!run.x?.shots?.length) return json(res, 400, { error: 'There is no finished film here to learn from yet.' });
+  const pb = savePlaybook(run, body.name); run.say(`Saved the way this film was made as the playbook **${pb.name}**. Start any brief with \`/playbook ${pb.slug}\` to make another film the same way.`);
+  json(res, 200, { playbook: { name: pb.name, slug: pb.slug }, playbooks: listPlaybooks() });
 });
 route('POST', '/api/projects/:id/stop', async (req, res, { id }) => { getRun(id)?.stop(); json(res, 200, { ok: true }); });
 route('PATCH', '/api/projects/:id', async (req, res, { id }) => {

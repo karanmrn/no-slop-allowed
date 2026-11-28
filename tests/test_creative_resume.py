@@ -79,8 +79,8 @@ trace['status'] = 'complete'
         for treatment in DURATIONS:
             with self.subTest(treatment=treatment):
                 edit = plan("# The Coffee Shop\nA brief.", treatment)
-                self.assertEqual(edit["duration"], 12)
-                self.assertEqual(sum(shot["seconds"] for shot in edit["shots"]), 12)
+                self.assertEqual(edit["duration"], 15)
+                self.assertEqual(sum(shot["seconds"] for shot in edit["shots"]), 15)
                 self.assertEqual(edit["shots"][-1]["overlay"], "The Coffee Shop")
         for title in ("A revolutionary night", "A " * 40):
             with self.subTest(title=title):

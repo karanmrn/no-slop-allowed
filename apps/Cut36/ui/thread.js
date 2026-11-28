@@ -272,7 +272,8 @@ function VersionCard({ item, s, act }) {
     <span class="ver-main"><b>v${item.v}<span> — ${item.note || 'New version'}</span></b>
       <span>${fmtDur(item.duration)}${changed ? ` · changed ${changed}` : ''}</span></span>
     ${viewing ? html`<span class="tag">Viewing</span>` : html`<span class="ver-open"><${Icon} name="right" /></span>`}
-  </button>`;
+  </button>
+  ${p && p.status === 'done' && item.v === (p.versions[p.versions.length - 1] || {}).v && act.savePlaybook && html`<button class="link playbook-save" onClick=${() => act.savePlaybook()} title="Keep the way this film was made, to run on any other product">Love it? Save this as a playbook</button>`}`;
 }
 
 function Critique({ item, s }) {
@@ -309,7 +310,57 @@ function ErrorItem({ item, act, last }) {
   </div>`;
 }
 
-const RENDER = { user: UserItem, director: Director, steps: Steps, form: Form, connectors: ConnectorAsk, references: References, pitches: Pitches,
+
+/** Work-in-progress the agent wants you to see as it lands: reference frames, keyframes, authored scenes, the raw generated take. */
+function Preview({ item }) {
+  const [open, setOpen] = useState(false);
+  return html`<div class="preview">
+    <div class="preview-head"><span class="glyph"><${Icon} name="film" size=${14} /></span><b>${item.title}</b>${item.caption && html`<span>${item.caption}</span>`}</div>
+    ${item.video ? html`<video class="preview-video" src=${item.video} controls muted playsinline preload="metadata"></video>`
+      : item.image && html`<button class=${cx('preview-image', open && 'open')} onClick=${() => setOpen(!open)} title=${open ? 'Shrink' : 'Enlarge'}><img src=${item.image} alt=${item.title} loading="lazy" /></button>`}
+  </div>`;
+}
+
+const STAGES = [['research', 'Research'], ['discovery', 'Discovery'], ['script', 'Script'], ['storyboard', 'Storyboard'], ['film', 'Film'], ['edit', 'Edit'], ['review', 'Review']];
+// long steps say how long they usually take, so a wait reads as progress rather than a hang
+const USUAL = [[/^Generating the film|^Filming the creator/i, 'usually 2–4 min'], [/^Drawing the storyboard/i, 'about a minute'], [/^Rendering \d+ shots|^Shooting \d+ keyframes/i, 'a minute or two'], [/^Script draft|^Writing/i, 'under a minute'], [/^Recording the voiceover/i, 'a few seconds']];
+const STAGE_OF = { intake: 'research', form: 'research', scouting: 'discovery', reference: 'discovery', connectors: 'discovery', pitching: 'script', planning: 'script', producing: 'film', assembling: 'edit', critiquing: 'review', revising: 'review', done: 'done' };
+const seenAt = new Map(); // step id → when this client first saw it running
+
+/** Pinned above the composer while the crew is working: which stage, what is happening right now, for how long. */
+export function RunCard({ p }) {
+  const [, tick] = useState(0);
+  const live = p && (p.status === 'running' || p.status === 'waiting');
+  useEffect(() => { if (!live) return; const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, [live]);
+  if (!live) return null;
+  const groups = (p.thread || []).filter((i) => i.type === 'steps');
+  let cur = null;
+  for (const g of groups) for (const st of g.steps) if (st.status === 'running') cur = st;
+  if (cur && !seenAt.has(cur.id)) seenAt.set(cur.id, Date.now());
+  const secs = cur ? Math.round((Date.now() - seenAt.get(cur.id)) / 1000) : 0;
+  const total = Math.round((Date.now() - new Date(p.createdAt).getTime()) / 1000);
+  let stage = STAGE_OF[p.state] || 'research';
+  // the plan state covers writing, drawing and generating: say which one is actually happening
+  if (cur && (p.state === 'planning' || p.state === 'producing')) { if (cur.role === 'ARTIST') stage = 'storyboard'; else if (/^(Generating|Filming|Shooting|Rendering)/i.test(cur.text)) stage = 'film'; else if (cur.role === 'WRITER') stage = 'script'; }
+  const idx = STAGES.findIndex((x) => x[0] === stage);
+  const usual = cur ? (USUAL.find(([re]) => re.test(cur.text)) || [])[1] : null;
+  const shots = p.shots || []; const done = shots.filter((x) => x.status === 'done').length;
+  const fmt = (n) => (n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : `${n}s`);
+  const waiting = p.status === 'waiting';
+  return html`<div class=${cx('runcard', waiting && 'waiting')} role="status">
+    <div class="runcard-stages">${STAGES.map(([k, label], i) => html`<span class=${cx('stage', i < idx && 'done', i === idx && 'now')}>${i < idx ? html`<${Icon} name="check" size=${11} />` : html`<i></i>`}${label}</span>`)}</div>
+    <div class="runcard-now">
+      ${waiting ? html`<i class="dot accent"></i>` : html`<${Spinner} size=${12} />`}
+      <span class="runcard-role">${waiting ? 'YOU' : cur ? cur.role : 'CREW'}</span>
+      <span class="runcard-text">${waiting ? 'Waiting for your answer above' : cur ? cur.text : 'Working'}</span>
+      ${p.state === 'producing' && shots.length > 0 && html`<span class="runcard-count">${done}/${shots.length} shots</span>`}
+      ${usual && !waiting && html`<span class="runcard-usual">${usual}</span>`}
+      <span class="runcard-time" title="this step · whole run">${cur && !waiting ? fmt(secs) + ' · ' : ''}${fmt(total)}</span>
+    </div>
+  </div>`;
+}
+
+const RENDER = { preview: Preview, user: UserItem, director: Director, steps: Steps, form: Form, connectors: ConnectorAsk, references: References, pitches: Pitches,
   shotmap: ShotMap, version: VersionCard, critique: Critique, error: ErrorItem };
 
 export function Thread({ s, act }) {

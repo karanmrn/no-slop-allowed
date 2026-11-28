@@ -3,14 +3,19 @@
 Install Python 3.10 or newer, FFmpeg, and FFprobe. The studio can render motion graphics locally. For generated imagery, set `FAL_KEY` in the launching environment. Start the studio from the repository root.
 
 ```sh
+python -m pip install -r requirements.txt
 python studio.py
 ```
 
 Open `http://127.0.0.1:8765` on the same machine. Enter a brief, choose **Make the cut**, and play the finished film in the browser. **Download MP4** saves the film, and **Decision trace** opens the runner’s JSON record separately.
 
+Use the **+** button beside the message field to attach up to four text-bearing PDFs, Word (.docx), Markdown or UTF-8 text files. Each file can be up to 4 MiB. The director receives their extracted text with your prompt, up to 32,000 characters from attachments combined. Scanned PDFs need OCR first.
+
+Open **Settings** in the sidebar (under **Open sidebar** on a phone) to choose a theme or create a local username and password. Local profiles share the Studio film library. **Connectors** can bring public GitHub README or Google Docs text into the composer. **Lovable** opens your brief in Lovable for you to review and start a project.
+
 For generated visuals, the studio offers two openings from the same source shots. Choose an opening beside the player to save that version for playback and export. Your choice survives a restart. Uploaded creator footage keeps a single synchronized edit. If the alternate render fails, the finished story cut remains available.
 
-Open **Creative controls** to guide the cut. A reference format and track name guide discovery. Upload a recording to replace the score (12 MiB), a creator video to edit (32 MiB), or a reference evidence JSON file (256 KiB). Files are saved in the job directory on this computer. Hero animation starts enabled. Uncheck it to use still frames for generated shots.
+Open **Tools** to guide the cut. A reference format and track name guide discovery. Upload a recording to replace the score (12 MiB), a creator video to edit (32 MiB), or a reference evidence JSON file (256 KiB). Files are saved in the job directory on this computer. Hero animation starts enabled. Uncheck it to use still frames for generated shots.
 
 The evidence upload accepts Div’s `cut36.signal/v1` export or the existing [flat signal input](docs/signals.example.json). The studio uses the highest-ranked eligible discovery reference, respects a recording or format filter, and retains source links, observation dates, unavailable sources, and per-metric attribution in the decision trace. An unavailable discovery run leaves the story opening selected.
 
