@@ -8,7 +8,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import critic, director, editor, provider
+from cut36 import critic, director, editor, provider, signals
 
 
 def now():
@@ -19,6 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("brief", type=Path)
     parser.add_argument("--output", type=Path, default=Path("outputs"))
+    parser.add_argument("--signals", type=Path, help="Optional reference and audience evidence JSON")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
     brief = args.brief.read_text().strip()
@@ -48,6 +49,11 @@ def main():
         start = time.monotonic()
         plan = director.plan(brief, seed)
         step("Choose creative direction", start, {"brief": brief, "seed": seed}, plan)
+        if args.signals:
+            start = time.monotonic()
+            plan = signals.apply(plan, json.loads(args.signals.read_text()))
+            step("Apply audience and format evidence", start, {"source": str(args.signals)},
+                 plan["signals"])
         beats = plan["beats"]
 
         def image(index, prompt, offset=0):

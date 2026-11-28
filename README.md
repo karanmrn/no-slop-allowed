@@ -14,6 +14,8 @@ python3 -m venv .venv
 
 The command prints the paths to the video and trace. Runs use separate folders under `outputs/`. Use `--seed 36` to replay the direction and requested generation seeds, or `--output /path/to/folder` to choose another destination. A failed run exits nonzero and leaves its partial trace for diagnosis.
 
+Supply optional evidence with `--signals path/to/signals.json`. Div can provide observed metrics and an edit note for each reference. Ved can provide relevant audience questions with confidence and a source. See [the synthetic input example](docs/signals.example.json). A music preference filters incoming references by track.
+
 ## Official hackathon brief
 
 **36 Labs × fal**
