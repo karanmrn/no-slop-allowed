@@ -15,8 +15,8 @@
     <header>
       <a class="brand" href="./" aria-label="Cut36 home">Cut<span>36</span></a>
       <nav>
-        <a href="#screening">Screening room</a
-        ><a href="https://github.com/karanmrn/no-slop-allowed">GitHub ↗</a>
+        <a href="#screening">Try the openings</a>
+        <a class="nav-download mac" href="https://github.com/karanmrn/no-slop-allowed/releases/latest/download/Cut36-macOS.dmg">Download for Mac ↓</a>
       </nav>
     </header>
     <main>
@@ -28,19 +28,11 @@
             Watch the same idea open two ways. Compare the shots, choose your opening, and share the finished film.
           </p>
           <div class="downloads">
-            <a
-              class="button primary"
-              href="https://github.com/karanmrn/no-slop-allowed/releases/latest/download/Cut36-macOS.dmg"
-              >Download for Mac <span aria-hidden="true">↓</span></a
-            ><a
-              class="button"
-              href="https://github.com/karanmrn/no-slop-allowed/releases/latest/download/Cut36-Windows-x64.exe"
-              >Windows x64 <span aria-hidden="true">↓</span></a
-            >
+            <a class="button primary mac" href="https://github.com/karanmrn/no-slop-allowed/releases/latest/download/Cut36-macOS.dmg">Download for Mac <span aria-hidden="true">↓</span></a>
+            <a class="other-platform" href="https://github.com/karanmrn/no-slop-allowed/releases/latest/download/Cut36-Windows-x64.exe">Get Windows x64 ↗</a>
           </div>
-          <p class="fine">
-            macOS 14+ · Apple silicon and Intel &nbsp;/&nbsp; Windows x64
-          </p>
+          <p class="fine">macOS 14+ · Apple silicon and Intel</p>
+          <p id="install-hint" role="status" hidden>Open the downloaded DMG, then drag Cut36 into Applications. <a href="#install">See the installation guide</a>.</p>
           <details>
             <summary>Install on Mac with Terminal</summary>
             <div class="command">
@@ -55,26 +47,20 @@
         </div>
         <figure id="screening">
           <div class="viewer">
-            <video
-              controls
-              playsinline
-              preload="metadata"
-              poster="media/minor-figures.jpg"
-              aria-label="Minor Figures, a 12-second Cut36 film"
-            >
-              <source src="media/minor-figures.mp4" type="video/mp4" />
-            </video>
+            <video controls playsinline preload="metadata" poster="media/story.jpg" src="media/story.mp4" aria-label="Minor Figures film, story opening"></video>
+            <div class="cut-picker" role="group" aria-label="Compare the opening shots">
+              <button data-cut="story" aria-pressed="true">Story first</button>
+              <button data-cut="signal" aria-pressed="false">Action first</button>
+            </div>
           </div>
-          <figcaption>
-            <span>Minor Figures</span><span>12 sec · Cut36 original</span>
-          </figcaption>
+          <figcaption><span>Minor Figures · Café opening hour</span><span>12 sec</span></figcaption>
         </figure>
       </section>
       <figure class="workspace-shot">
         <img src="media/screening.png" width="1280" height="800" loading="lazy" alt="Cut36 desktop workspace with saved cuts on the left, a brief and playable film in the center, and caption and X sharing in the inspector.">
         <figcaption><span>Inside Cut36</span><span>Desktop workspace</span></figcaption>
       </figure>
-      <section class="install">
+      <section id="install" class="install">
         <h2>Your first screening.</h2>
         <div>
           <p>
@@ -106,6 +92,21 @@
       >
     </footer>
     <script>
+      const film = document.querySelector("video");
+      const choices = document.querySelectorAll("[data-cut]");
+      for (const choice of choices) {
+        choice.addEventListener("click", () => {
+          const cut = choice.dataset.cut;
+          for (const button of choices) button.setAttribute("aria-pressed", String(button === choice));
+          film.poster = "media/" + cut + ".jpg";
+          film.src = "media/" + cut + ".mp4";
+          film.setAttribute("aria-label", "Minor Figures film, " + choice.textContent + " opening");
+          film.play().catch(() => {});
+        });
+      }
+      for (const link of document.querySelectorAll(".mac")) {
+        link.addEventListener("click", () => { document.getElementById("install-hint").hidden = false; });
+      }
       document.getElementById("copy").addEventListener("click", async () => {
         const status = document.getElementById("copy-status");
         try {

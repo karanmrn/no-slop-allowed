@@ -263,3 +263,21 @@ footer {
 .workspace-shot { margin: 0 0 38px; }
 .workspace-shot img { display: block; width: 100%; height: auto; border-radius: 4px; }
 .install-shot{display:block;width:min(100%,420px);border-radius:8px;margin:0 0 20px}.hero h1{letter-spacing:-.065em}
+header {align-items:center;border-color:var(--line)}
+nav,.downloads {align-items:center}
+.nav-download,.button.primary {border-radius:99px;background:#21392e;color:white;text-decoration:none}
+.nav-download {padding:12px 18px}
+.button.primary {padding:18px 25px;font-size:17px;border:0}
+.other-platform {font-size:14px;margin-left:6px}
+.viewer {background:linear-gradient(115deg,rgba(51,55,34,.77),rgba(42,47,32,.45)),url('media/minor-figures.jpg') center/cover;border-radius:24px;padding:22px;gap:14px}
+.viewer video {height:clamp(220px,48vh,450px);border-radius:11px;box-shadow:0 14px 44px #14221855}
+.cut-picker {display:inline-flex;background:#f9f8ef;border-radius:40px;padding:4px;gap:2px}
+.cut-picker button {border:0;border-radius:32px;min-height:44px;padding:9px 18px;color:#27372e;background:transparent}
+.cut-picker button[aria-pressed=true] {background:#243b30;color:white}
+.cut-picker button:hover:not([aria-pressed=true]) {background:#dedfd2}
+#install-hint {line-height:1.5;max-width:38ch}
+@media(prefers-reduced-motion:no-preference){
+.button,.nav-download,.cut-picker button {transition:background-color 160ms ease,transform 160ms ease,box-shadow 160ms ease}
+.button.primary:hover,.nav-download:hover {background:#365944;transform:translateY(-2px);box-shadow:0 4px 10px #21392e20}
+}
+@media(max-width:720px){.hero h1{font-size:clamp(58px,13vw,85px)}.hero{gap:24px}.lead{margin:16px 0 22px}.viewer video{height:300px}nav a:first-child{display:none}.viewer{border-radius:16px}}
