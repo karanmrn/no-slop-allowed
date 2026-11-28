@@ -8,7 +8,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cut36-shot-'));
 const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, userDataDir: dir, args: ['--no-first-run', '--hide-scrollbars', '--mute-audio', '--password-store=basic', '--disable-extensions'] });
 try {
   const page = await browser.newPage();
-  await page.setViewport({ width: Number(w), height: Number(h), deviceScaleFactor: 1 });
+  await page.setViewport({ width: Number(w), height: Number(h), deviceScaleFactor: Number(process.env.CUT36_SHOT_SCALE || 1) });
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
