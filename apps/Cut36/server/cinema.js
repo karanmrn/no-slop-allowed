@@ -426,15 +426,17 @@ export async function ugcPlan({ brief, intake: it, research, script, ref }) {
   return data;
 }
 
-export function ugcPrompt({ plan, script, productName, imageCount }) {
+export function ugcPrompt({ plan, script, productName, imageCount, castImage = null }) {
   const imgs = Array.from({ length: imageCount }, (_, i) => `@Image${i + 1}`);
   const imgList = imgs.length > 1 ? `${imgs.slice(0, -1).join(', ')} and ${imgs[imgs.length - 1]}` : imgs[0];
   return [
     `A vertical phone video in the style of real user-generated content: handheld, natural light, slightly imperfect framing, no studio polish. ${plan.look || ''}`,
     `Setting: ${plan.setting}. The creator: ${plan.creator}.`,
     imgs.length ? `The product is ${productName}, shown in ${imgList}. Keep its exact real design, packaging, colours and markings from those photos whenever it is on screen.` : `The product is ${productName}.`,
+    castImage ? `@Image${castImage} is the casting frame: this exact person, in these clothes, in this room, with this light, is the creator in every shot they appear in. Start the film from this framing.` : '',
     `The creator speaks directly to the phone camera, lip-synced, ${plan.voice || 'natural and conversational'}, saying exactly this and nothing else: "${script.beats.map((b) => b.line).join(' ')}"`,
     `Cut on the sentences. Shots in order: ${script.beats.map((b, i) => `(${i + 1}) while saying "${b.line.slice(0, 60)}${b.line.length > 60 ? '…' : ''}" — ${b.show}`).join('; ')}. Their voice continues over the cutaway shots.`,
+    'They start speaking in the first half-second: no silent lead-in. Real skin, real hands with five fingers, ordinary phone-camera sharpness.',
     'No captions, subtitles, stickers or on-screen text. No music — only their voice and the natural sound of the room.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }

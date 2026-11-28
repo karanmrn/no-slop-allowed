@@ -677,10 +677,24 @@ export class Run {
     const resolution = process.env.CUT36_R2V_RES || '720p';
     const out = path.join(this.dirs.layers, 'master.mp4');
     const pst = ph.step('PRODUCER', `Filming the creator: ${String(up.creator).slice(0, 70)}`);
-    const prompt = C.ugcPrompt({ plan: up, script, productName: name, imageCount: images.length });
+    // casting: one still of the creator in their room holding the real product, drawn before any video; the take is filmed from it
+    let cast = null;
+    if (process.env.CUT36_STORYBOARD !== '0') {
+      const cst = ph.step('ARTIST', 'Casting the creator with the real product');
+      try {
+        const castFile = path.join(this.dirs.work, 'casting.jpg');
+        const cp = `A frame from a real phone video, vertical 9:16, selfie angle at arm's length. ${up.creator}. Setting: ${up.setting}. ${images.length ? `They hold the ${name} from the reference photographs up beside their face with the front of the pack to camera: exactly the same packaging, shape, colours and markings.` : `They hold the ${name}.`} Natural window light, ordinary phone-camera quality, slightly imperfect framing, real skin texture with pores, relaxed half-smile mid-sentence. No text, captions or stickers.`;
+        await tstep('fal.casting_frame', { inputs: { model: images.length ? 'nano-banana/edit on the product photos' : 'nano-banana' }, prompt: cp }, () => (images.length ? editImage(images.slice(0, 3).map((x) => x.path), cp, castFile) : genImage(cp, castFile)), () => ({ file: 'casting.jpg' }));
+        cast = castFile; this.x.storyboard = castFile;
+        this.preview('Casting', { image: castFile, caption: 'the creator and their room, holding the real product — the take is filmed from this frame' });
+        cst.done('One casting frame: the creator, the room and the real product.');
+      } catch (e) { cst.fail('The image model would not draw the casting frame; filming from the description.'); cast = null; }
+    }
+    const prodPaths = images.slice(0, cast ? 3 : 4).map((x) => x.path);
+    const prompt = C.ugcPrompt({ plan: up, script, productName: name, imageCount: prodPaths.length, castImage: cast ? prodPaths.length + 1 : null });
     let master = null;
     for (const withImages of [true, false]) {
-      try { master = await tstep('fal.reference_to_video', { inputs: { model: 'bytedance/seedance-2.5/flash/reference-to-video', product_images: withImages ? images.map((x) => x.name) : [], seconds, resolution, speech: true }, prompt }, () => genReferenceVideo({ prompt, images: withImages ? images.map((x) => x.path) : [], duration: seconds, resolution, audio: true }, out, { onStatus: (st) => pst.update(`Filming the creator (${String(st).toLowerCase().replace('_', ' ')})`) })); break; }
+      try { master = await tstep('fal.reference_to_video', { inputs: { model: 'bytedance/seedance-2.5/flash/reference-to-video', product_images: withImages ? images.map((x) => x.name) : [], seconds, resolution, speech: true }, prompt }, () => genReferenceVideo({ prompt: withImages ? prompt : C.ugcPrompt({ plan: up, script, productName: name, imageCount: 0 }), images: withImages ? [...prodPaths, ...(cast ? [cast] : [])] : [], duration: seconds, resolution, audio: true }, out, { onStatus: (st) => pst.update(`Filming the creator (${String(st).toLowerCase().replace('_', ' ')})`) })); break; }
       catch (e) { pst.update(`That take was refused (${String(e.message).slice(0, 90)}); trying again`); }
     }
     if (!master) { pst.fail('The model would not generate this take.'); throw new Error('reference-to-video failed'); }

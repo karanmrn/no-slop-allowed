@@ -55,8 +55,11 @@ function readBrand() {
         clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.removeAttribute('class'); clone.removeAttribute('style');
         if (!clone.getAttribute('viewBox')) clone.setAttribute('viewBox', `0 0 ${parseFloat(svg.getAttribute('width')) || r.width} ${parseFloat(svg.getAttribute('height')) || r.height}`);
         clone.removeAttribute('width'); clone.removeAttribute('height');
+        // crop to the mark itself: header logos often sit inside a square or padded box
+        let tight = null;
+        try { const bb = svg.getBBox(); if (bb.width > 2 && bb.height > 2) { const pad = Math.max(bb.width, bb.height) * 0.02; clone.setAttribute('viewBox', `${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}`); tight = bb.width / bb.height; } } catch { /* keep the declared box */ }
         const text = clone.outerHTML;
-        if (text.length > 200 && text.length < 260000) { logo = { kind: 'svg', svg: text, w: Math.round(r.width), h: Math.round(r.height), colors: [...fills].slice(0, 8), on: under(svg), color: getComputedStyle(svg).color }; break outer; }
+        if (text.length > 200 && text.length < 260000) { logo = { kind: 'svg', svg: text, w: Math.round(r.width), h: Math.round(r.height), ratio: tight, colors: [...fills].slice(0, 8), on: under(svg), color: getComputedStyle(svg).color }; break outer; }
       } }
       const img = host.matches('img') ? host : host.querySelector('img');
       if (img) { const r = fits(img); const src = img.currentSrc || img.src; if (r && src && !src.startsWith('data:image/gif')) { logo = { kind: 'img', src, w: Math.round(r.width), h: Math.round(r.height), on: under(img) }; break outer; } }
@@ -135,10 +138,12 @@ export async function collectBrand(page, { dir, url, sheets = [], palette = null
     const f = await fetchFont(faces, raw.body.family, raw.body.weight, false, path.join(dir, 'brand-body'), url);
     if (f) brand.bodyFont = { family: raw.body.family, file: f.file, weight: raw.body.weight };
   }
+  // a headline face that could not be fetched: the brand's text face is still its own typeface
+  if (!brand.font && brand.bodyFont) brand.font = { family: brand.bodyFont.family, file: brand.bodyFont.file, weight: Math.max(500, brand.bodyFont.weight || 500), upper: !!raw.head?.upper, tracking: 0, italic: false, fromBody: true };
   if (raw.logo?.kind === 'svg') {
     const file = path.join(dir, 'brand-logo.svg'); fs.writeFileSync(file, raw.logo.svg);
     const cols = [...new Set((raw.logo.colors || []).map(hex).filter(Boolean))];
-    brand.logo = { file, kind: 'svg', svg: raw.logo.svg.length < 120000 ? raw.logo.svg : null, mono: cols.length <= 1, color: cols[0] || hex(raw.logo.color) || null, ratio: +(raw.logo.w / Math.max(1, raw.logo.h)).toFixed(3), on: hex(raw.logo.on) };
+    brand.logo = { file, kind: 'svg', svg: raw.logo.svg.length < 120000 ? raw.logo.svg : null, mono: cols.length <= 1, color: cols[0] || hex(raw.logo.color) || null, ratio: +(raw.logo.ratio || raw.logo.w / Math.max(1, raw.logo.h)).toFixed(3), on: hex(raw.logo.on) };
   } else if (raw.logo?.kind === 'img') {
     try {
       const res = await fetch(raw.logo.src, { headers: { 'user-agent': UA, referer: url }, signal: AbortSignal.timeout(12000) });
