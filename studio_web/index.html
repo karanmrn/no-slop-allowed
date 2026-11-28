@@ -167,7 +167,6 @@
           <div class="inspect-group">
             <h3>Selected film</h3>
             <p id="selected-name"></p>
-            <a id="opening-source" hidden target="_blank" rel="noopener noreferrer">View reference ↗</a>
             <dl>
               <dt>Frame</dt>
               <dd id="frame-size">—</dd>
@@ -175,6 +174,19 @@
               <dd id="duration">—</dd>
             </dl>
           </div>
+          <details class="inspect-group" id="signal-evidence" hidden>
+            <summary>Opening evidence</summary>
+            <div id="signal-reference">
+              <a id="opening-source" target="_blank" rel="noopener noreferrer"></a>
+              <p class="source-meta" id="reference-byline"></p>
+              <p class="source-metric" id="reference-metric"></p>
+            </div>
+            <div id="signal-audience">
+              <h3>Audience question</h3>
+              <blockquote id="audience-question"></blockquote>
+              <a id="audience-source" target="_blank" rel="noopener noreferrer">Comment source ↗</a>
+            </div>
+          </details>
           <div class="inspect-group">
             <h3>Share & export</h3>
             <label for="caption">Post caption</label

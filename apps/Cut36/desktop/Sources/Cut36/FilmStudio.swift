@@ -133,7 +133,17 @@ final class FilmService: ObservableObject {
                 if let text = try? String(contentsOf: portFile, encoding: .utf8), let port = UInt16(text),
                    port > 0, let url = URL(string: "http://127.0.0.1:\(port)") {
                     Self.address = url
-                    if await existingService() { connected = true; return }
+                    if await existingService() {
+                        let fm = FileManager.default
+                        let support = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                 appropriateFor: nil, create: true)
+                            .appendingPathComponent("Cut36", isDirectory: true)
+                        try fm.createDirectory(at: support, withIntermediateDirectories: true)
+                        try Data(String(port).utf8).write(to: support.appendingPathComponent("studio-port"),
+                                                         options: .atomic)
+                        connected = true
+                        return
+                    }
                 }
                 if !child.isRunning { break }
                 try await Task.sleep(nanoseconds: 200_000_000)

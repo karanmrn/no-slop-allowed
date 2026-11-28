@@ -12,4 +12,6 @@ For generated visuals, the studio offers two openings from the same source shots
 
 Open **Creative controls** to guide the cut. A reference format and track name guide discovery. Upload a recording to replace the score (12 MiB), a creator video to edit (32 MiB), or a reference evidence JSON file (256 KiB). Files are saved in the job directory on this computer. Hero animation starts enabled. Uncheck it to use still frames for generated shots.
 
+The evidence upload accepts Div’s `cut36.signal/v1` export or the existing [flat signal input](docs/signals.example.json). The studio uses the highest-ranked eligible discovery reference, respects a recording or format filter, and retains source links, observation dates, unavailable sources, and per-metric attribution in the decision trace. An unavailable discovery run leaves the story opening selected.
+
 The screening room runs one brief at a time and gives each cut up to ten minutes. The pipeline logs to the terminal. Job links work while the server is running, and the brief, MP4, and decision trace stay under `outputs/.studio/` after it stops. Run the HTTP and subprocess smoke tests with `python -m unittest discover -s tests -p test_studio.py`.

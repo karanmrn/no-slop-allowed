@@ -365,7 +365,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/session":
             mode = "fal connected" if os.environ.get("FAL_KEY", "").strip() else "Local motion graphics"
-            self.send_json(200, {"mode": mode})
+            self.send_json(200, {"service": "cut36", "mode": mode})
             return
         if self.path == "/api/library":
             self.send_json(200, self.server.history())

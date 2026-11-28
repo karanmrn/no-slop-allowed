@@ -9,7 +9,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import adaptive, critic, director, discovery, editor, footage, graphics, motion, provider, screening, signals, soundtrack, variants
+from cut36 import adaptive, critic, director, discovery, editor, footage, graphics, motion, provider, screening, signals, soundtrack, trend_handoff, variants
 
 
 def now():
@@ -61,7 +61,7 @@ def main():
             raise ValueError("Signal input and preferences must be JSON objects.")
         from_scout = "schema" in supplied
         if from_scout:
-            supplied = signals.trend_handoff.normalize(supplied)
+            supplied = trend_handoff.normalize(supplied)
         preferences = dict(supplied.get("preferences", {}))
         if args.music:
             preferences["music"] = args.music
@@ -119,7 +119,7 @@ def main():
         motion_clips = {}
         source_audio = None
         requested_format = preferences.get("format", "").casefold().strip()
-        graphics_requested = requested_format in {"graphics", "motion graphics", "motion-graphics", "motion"}
+        graphics_requested = requested_format in {"graphics", "motion graphics", "motion-graphics", "motion_graphics", "motion"}
         if not fal_connected and not args.footage and not graphics_requested:
             graphics_requested = True
             step("Choose local motion graphics", time.monotonic(), {"brief": brief},

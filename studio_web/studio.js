@@ -167,6 +167,40 @@ film.addEventListener("loadedmetadata", () => {
     ? Math.round(film.duration) + " s"
     : "—";
 });
+function referenceLink(element, url) {
+  element.removeAttribute("href");
+  if (/^https?:\/\//i.test(url || "")) element.href = url;
+}
+
+function showEvidence(cut, opening) {
+  const evidence = $("#signal-evidence");
+  const decision = cut.record?.steps?.find(
+    (step) => step.name === "Choose reference and audience evidence",
+  )?.outputs?.decision;
+  const reference = decision?.reference;
+  const audience = decision?.audience;
+  evidence.hidden = opening?.id !== "signal" || !(reference || audience?.question || opening.source_url);
+  if (evidence.hidden) return;
+  const referenceUrl = reference?.source_url || (!audience && opening.source_url);
+  const link = $("#opening-source");
+  $("#signal-reference").hidden = !(reference || referenceUrl);
+  link.textContent = reference?.title || "Editing reference";
+  referenceLink(link, referenceUrl);
+  $("#reference-byline").textContent = [
+    reference?.creator,
+    reference?.observed && "Observed " + reference.observed,
+  ].filter(Boolean).join(" · ");
+  const ratio = reference?.views_per_follower;
+  $("#reference-metric").textContent = Number.isFinite(ratio)
+    ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(ratio) + " views per follower"
+    : "";
+  $("#signal-audience").hidden = !audience?.question;
+  $("#audience-question").textContent = audience?.question || "";
+  const comment = $("#audience-source");
+  referenceLink(comment, audience?.source_url);
+  comment.hidden = !comment.hasAttribute("href");
+}
+
 function showOpenings(cut, opening) {
   const options = $("#opening-options");
   options.replaceChildren();
@@ -175,13 +209,7 @@ function showOpenings(cut, opening) {
   $("#result-label").textContent = hasChoice ? "Choose your opening" : "Finished cut";
   $("#opening-reason").textContent = opening?.reason || "";
   $("#opening-reason").hidden = !opening?.reason;
-  const source = $("#opening-source");
-  source.hidden = true;
-  source.removeAttribute("href");
-  if (/^https?:\/\//i.test(opening?.source_url || "")) {
-    source.href = opening.source_url;
-    source.hidden = false;
-  }
+  showEvidence(cut, opening);
   $("#opening-status").textContent = "";
   if (!hasChoice) return;
 
@@ -218,7 +246,7 @@ async function chooseOpening(cut, variant) {
     if (version !== selection) return;
     if (job.selected !== variant.id)
       throw new Error("The studio returned a different opening. Reopen this cut to check the saved choice.");
-    const time = film.currentTime;
+    const time = film.ended ? 0 : film.currentTime;
     const playing = !film.paused && !film.ended;
     select({ ...cut, ...job }, playing, time);
     for (const button of options.children)

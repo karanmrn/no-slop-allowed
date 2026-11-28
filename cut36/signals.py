@@ -59,7 +59,8 @@ def choose(evidence: dict) -> dict:
     if not isinstance(preferences, dict):
         raise ValueError("preferences must be an object")
     filters = {key: _text(preferences.get(key), key) for key in ("format", "music")}
-    from_scout = (evidence.get("provenance") or {}).get("schema") == trend_handoff.SCHEMA
+    provenance = evidence.get("provenance")
+    from_scout = isinstance(provenance, dict) and provenance.get("schema") == trend_handoff.SCHEMA
     ranked = []
     requested_formats = _formats(filters["format"])
     for item in _records(evidence, "references"):

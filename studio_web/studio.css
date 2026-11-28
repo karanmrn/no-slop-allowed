@@ -902,9 +902,26 @@ video {
   color: var(--muted);
   cursor: progress;
 }
-#opening-source {
-  display: inline-block;
-  margin-top: 5px;
+#signal-evidence summary {
+  color: #e3e0dc;
+  font-weight: 600;
+}
+#signal-evidence[open] > div {
+  margin-top: 12px;
+}
+#signal-evidence a {
   color: #d9c398;
   font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#signal-evidence .source-meta,
+#signal-evidence .source-metric {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+#signal-evidence blockquote {
+  margin: 5px 0;
+  padding-left: 8px;
+  border-left: 2px solid #75664d;
 }
