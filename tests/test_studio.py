@@ -26,6 +26,13 @@ class ScreeningRoomTest(unittest.TestCase):
             "'--music-file','soundtrack','--footage','footage','--signals','signals.json']\n"
             "    assert Path('soundtrack').read_bytes()==b'music' and Path('footage').read_bytes()==b'clip'\n"
             "    assert json.loads(Path('signals.json').read_bytes())=={'references':[]}\n"
+            "if brief == 'storyboard engine':\n"
+            "    assert sys.argv[4:]==['--engine=storyboard-first','--treatment=launch','--format=launch',"
+            "'--brand-image','brand-image','--music-file','soundtrack','--footage','footage']\n"
+            "    assert not Path('pending-render.json').exists()\n"
+            "    assert Path('brand-image').read_bytes() == b'brand'\n"
+            "    assert Path('soundtrack').read_bytes() == b'audio'\n"
+            "    assert Path('footage').read_bytes() == b'clip'\n"
             "time.sleep(0.25)\n"
             "if brief == 'fail': raise SystemExit(1)\n"
             "out = Path(sys.argv[3]) / 'brief-aabbccdd'\n"
@@ -195,6 +202,19 @@ class ScreeningRoomTest(unittest.TestCase):
                 self.upload({"brief": "invalid", "sizes": sizes}, blobs)
             self.assertEqual(invalid.exception.code, 400)
 
+
+    def test_storyboard_first_engine_preserves_assets_and_uses_its_own_run(self):
+        payload = [b"brand", b"audio", b"clip"]
+        sizes = dict(zip(("brand", "audio", "footage"), map(len, payload)))
+        options = {"brief": "storyboard engine", "engine": "storyboard-first",
+                   "format": "launch", "treatment": "launch", "sizes": sizes}
+        with self.upload(options, payload) as response:
+            url = json.load(response)["status"]
+        self.assertEqual(self.wait_for(url)["state"], "ready")
+        for invalid in ({"engine": "unknown"}, {"engine": "storyboard-first", "animate": False}):
+            with self.assertRaises(HTTPError) as response:
+                self.request("/api/jobs", {"brief": "Invalid engine request", **invalid})
+            self.assertEqual(response.exception.code, 400)
 
     def test_document_upload_reaches_runner_and_allows_document_only_brief(self):
         blobs = [b"# Orbit", b"The launch is Friday at noon."]

@@ -600,7 +600,26 @@ async function library(openItem = async item => {
   filterChats();
   return items;
 }
+function syncEngineControls() {
+  const storyboard = $("#engine").value === "storyboard-first";
+  for (const id of ["format", "music", "evidence", "animate"]) {
+    const input = document.getElementById(id);
+    input.hidden = storyboard;
+    input.disabled = storyboard;
+    for (const label of input.labels) label.hidden = storyboard;
+  }
+  const type = $("#film-type");
+  type.hidden = !storyboard;
+  for (const label of type.labels) label.hidden = !storyboard;
+}
+$("#engine").addEventListener("change", syncEngineControls);
+form.addEventListener("reset", () => queueMicrotask(syncEngineControls));
 function creativeSettings() {
+  if ($("#engine").value === "storyboard-first") {
+    const settings = { engine: "storyboard-first" };
+    if ($("#film-type").value) settings.format = $("#film-type").value;
+    return settings;
+  }
   return {
     format: document.querySelector("#format").value,
     music: document.querySelector("#music").value,
@@ -614,7 +633,7 @@ function compatibleWithStoryboard(settings) {
 function submission(text = brief.value, settings = creativeSettings()) {
   const data = { brief: text, ...settings, sizes: {} };
   const files = [];
-  if ($("#brand").files.length) {
+  if (settings.engine !== "storyboard-first" && $("#brand").files.length) {
     if (!compatibleWithStoryboard(settings))
       throw new Error("Remove the brand image to use custom editing controls.");
     data.treatment ||= "editorial";
@@ -625,6 +644,7 @@ function submission(text = brief.value, settings = creativeSettings()) {
     ["footage", 32 * 1024 ** 2],
     ["evidence", 256 * 1024],
   ]) {
+    if (id === "evidence" && settings.engine === "storyboard-first") continue;
     const file = document.getElementById(id).files[0];
     if (!file) continue;
     if (!file.size || file.size > limit)

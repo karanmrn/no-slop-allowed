@@ -32,6 +32,11 @@ UPLOAD_TYPE = "application/vnd.cut36.job"
 
 def parse_options(data):
     flags = []
+    engine = data.get("engine")
+    if engine is not None:
+        if engine != "storyboard-first":
+            raise ValueError("Choose an available video engine.")
+        flags.append("--engine=storyboard-first")
     treatment = data.get("treatment")
     if treatment is not None:
         from cut36.short_film import TREATMENTS
@@ -48,6 +53,8 @@ def parse_options(data):
     if not isinstance(animate, bool):
         raise ValueError("Select a valid motion setting.")
     if not animate:
+        if engine == "storyboard-first":
+            raise ValueError("Enable scene animation to use the storyboard-first engine.")
         flags.append("--still")
     return flags
 
@@ -267,7 +274,7 @@ class StudioServer(ThreadingHTTPServer):
             flags.extend(save_uploads(directory, sizes, source))
             brief = studio_documents.extend_brief(brief, documents, source)
             (directory / "brief.txt").write_text(brief, encoding="utf-8")
-            if any(flag.startswith("--treatment=") for flag in flags):
+            if "--engine=storyboard-first" not in flags and any(flag.startswith("--treatment=") for flag in flags):
                 flags += ["--resume-folder", f"output/brief-{job[:8]}"]
                 (directory / "pending-render.json").write_text(json.dumps(flags))
         except (ValueError, OSError):
@@ -305,7 +312,12 @@ class StudioServer(ThreadingHTTPServer):
                 start_new_session=os.name != "nt",
             ) as process:
                 try:
-                    returncode = process.wait(timeout=1100 if any(f.startswith("--treatment=") for f in flags) else RUN_TIMEOUT)
+                    timeout = RUN_TIMEOUT
+                    if "--engine=storyboard-first" in flags:
+                        timeout = 1200
+                    elif any(f.startswith("--treatment=") for f in flags):
+                        timeout = 1100
+                    returncode = process.wait(timeout=timeout)
                 except subprocess.TimeoutExpired:
                     try:
                         if os.name == "nt":

@@ -36,6 +36,12 @@
     }
     brief.focus();
   };
+  function restoreEngine(settings) {
+    $("#engine").value = settings?.engine || "";
+    $("#film-type").value = settings?.engine ? settings.format || "" : "";
+    syncEngineControls();
+  }
+  restoreEngine(turns.at(-1)?.settings);
   const initialPlaceholder = brief.placeholder;
   resizeBrief();
 
@@ -221,7 +227,10 @@
       (picker.value !== "" && !turns.length ? presets[Number(picker.value)]?.treatment : undefined);
     if (compatibleWithStoryboard(settings))
       settings.treatment = treatment || (falConnected || $("#brand").files.length ? "editorial" : undefined);
-    const hasAssets = ["documents", "brand", "audio", "footage", "evidence"].some(id => document.getElementById(id).files.length);
+    const hasAssets = ["documents", "brand", "audio", "footage", "evidence"].some(id => {
+      const input = document.getElementById(id);
+      return !input.disabled && input.files.length;
+    });
     const turn = { text, status: busy ? "Queued for the next version." : "Starting your video…", settings, hasAssets };
     try {
       submissions.set(turn, submission(message, settings));
@@ -239,6 +248,7 @@
       setTranscript(true, currentReply);
     }
     form.reset();
+    restoreEngine(settings);
     saveDraft();
     $(".options").open = false;
     status.textContent = "";

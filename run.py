@@ -30,7 +30,8 @@ def main():
     parser.add_argument("--still", action="store_true", help="Use still imagery and editorial camera moves")
     parser.add_argument("--direction", choices=["adaptive", "catalogue"], default="adaptive")
     parser.add_argument("--seed", type=int, default=None)
-    from cut36 import short_film
+    from cut36 import short_film, storyboard_engine
+    parser.add_argument("--engine", choices=["standard", "storyboard-first"], default="standard")
     parser.add_argument("--treatment", choices=short_film.TREATMENTS)
     parser.add_argument("--resume-folder", type=Path)
     parser.add_argument("--brand-image", type=Path)
@@ -38,6 +39,16 @@ def main():
     brief = args.brief.read_text(encoding="utf-8-sig").strip()
     if not brief:
         parser.error("The brief is empty.")
+    if args.engine == "storyboard-first":
+        if args.resume_folder or args.still:
+            parser.error("The storyboard crew requires a fresh motion render.")
+        storyboard_engine.render(
+            brief, args.output / f"{args.brief.stem}-{uuid4().hex[:8]}",
+            treatment=short_film.TREATMENTS.get(args.treatment), reference_format=args.format,
+            track=args.music, footage=args.footage, brand_image=args.brand_image,
+            music_file=args.music_file, evidence=args.signals,
+        )
+        return 0
     if args.treatment:
         short_film.render(brief, args.treatment, args.resume_folder or args.output / f"{args.brief.stem}-{uuid4().hex[:8]}", args.brand_image)
         return 0
