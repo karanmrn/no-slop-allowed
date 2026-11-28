@@ -1,0 +1,15 @@
+{
+  "description": "Synthetic example for integration testing. Counts and quotes are illustrative.",
+  "preferences": {"format": "product macro", "music": "sample pulse"},
+  "references": [{
+    "source_url": "https://example.org/synthetic/reference",
+    "format": "product macro", "music": "sample pulse",
+    "editing_note": "Open on the pressure pad at extreme close range. Fill the frame with the surface and the fingertip.",
+    "followers": 500, "views": 18000, "shares": 95, "reposts": null, "comments": 40
+  }],
+  "audience": [{
+    "source_url": "https://example.org/synthetic/comment",
+    "question": "Which part of the sampler does the performer touch to trigger a sound?",
+    "relevant": true, "confidence": 0.86
+  }]
+}
