@@ -9,8 +9,8 @@ import { reserve, COST } from './budget.js';
 
 export const FAL_MODELS = {
   transcribe: process.env.CUT36_FAL_STT || 'fal-ai/wizper',
-  image: process.env.CUT36_FAL_IMAGE || 'fal-ai/flux/schnell',
-  video: process.env.CUT36_FAL_VIDEO || 'kling/v4/flash/image-to-video',
+  image: process.env.CUT36_FAL_IMAGE || 'fal-ai/nano-banana',
+  video: process.env.CUT36_FAL_VIDEO || 'fal-ai/veo3.1/lite/image-to-video',
   imageEdit: process.env.CUT36_FAL_EDIT || 'fal-ai/nano-banana/edit',
   music: process.env.CUT36_FAL_MUSIC || 'elevenlabs/music/v2.5',
   sfx: process.env.CUT36_FAL_SFX || 'elevenlabs/sound-effects/v3',
@@ -101,7 +101,8 @@ export async function transcribe(mediaFile, { workDir, onStatus } = {}) {
 
 /** Text → portrait image file. */
 export async function genImage(prompt, outFile, { onStatus, size = { width: 720, height: 1280 }, seed } = {}) {
-  const r = await falRun(FAL_MODELS.image, { prompt, image_size: size, num_images: 1, output_format: 'jpeg', ...(seed != null ? { seed } : {}) }, { onStatus, cost: COST.image, what: 'an image' });
+  const input = /nano-banana/.test(FAL_MODELS.image) ? { prompt, num_images: 1, output_format: 'jpeg', aspect_ratio: size.width > size.height ? '16:9' : '9:16' } : { prompt, image_size: size, num_images: 1, output_format: 'jpeg', ...(seed != null ? { seed } : {}) };
+  const r = await falRun(FAL_MODELS.image, input, { onStatus, cost: COST.image, what: 'a keyframe' });
   await download(r.data.images[0].url, outFile);
   return { file: outFile, url: r.data.images[0].url, requestId: r.requestId, model: FAL_MODELS.image, cached: r.cached, ms: r.ms };
 }
@@ -109,9 +110,11 @@ export async function genImage(prompt, outFile, { onStatus, size = { width: 720,
 /** Image (file or url) + motion prompt → video file. */
 export async function genVideo(image, prompt, outFile, { onStatus, duration = 5 } = {}) {
   const url = /^https?:/.test(image) ? image : await falUpload(image);
-  const kling = /kling/.test(FAL_MODELS.video);
-  const secs = kling ? 5 : Math.max(4, Math.min(8, Math.round(duration)));
-  const input = kling ? { start_image_url: url, prompt, duration: secs, resolution: '720p' } : { image_url: url, prompt, duration: String(secs), resolution: '720p', aspect_ratio: 'auto', generate_audio: false };
+  const kling = /kling/.test(FAL_MODELS.video), veo = /veo/.test(FAL_MODELS.video);
+  const secs = kling ? 5 : veo ? 4 : Math.max(4, Math.min(8, Math.round(duration)));
+  const input = kling ? { start_image_url: url, prompt, duration: secs, resolution: '720p' }
+    : veo ? { image_url: url, prompt, duration: '4s', resolution: '720p', aspect_ratio: '9:16', generate_audio: false }
+    : { image_url: url, prompt, duration: String(secs), resolution: '720p', aspect_ratio: 'auto', generate_audio: false };
   const r = await falRun(FAL_MODELS.video, input, { onStatus, cost: COST.video(secs), what: `a ${secs}s generated clip` });
   await download(r.data.video.url, outFile);
   return { file: outFile, url: r.data.video.url, requestId: r.requestId, model: FAL_MODELS.video, cached: r.cached, ms: r.ms };

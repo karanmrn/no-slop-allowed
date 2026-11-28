@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, DATA_DIR, LIBRARY_DIR, ensureDir, readJson, writeJson, round } from './util.js';
 import { probe, detectCuts, cutsToShots, contactSheet, thumbnail } from '../engines/ffmpeg/core.js';
-import { chatJson, MODELS } from './llm.js';
+import { chatJson, hasKey, MODELS } from './llm.js';
 
 const ANALYSIS_DIR = path.join(LIBRARY_DIR, 'analysis');
 const LIVE_DIR = path.join(DATA_DIR, 'library');
@@ -104,14 +104,28 @@ export async function analyzeReference(ref, { force = false, onLog, fast = false
   const outFile = path.join(ensureDir(outDir), ref.id + '.json');
   if (!force && fs.existsSync(outFile)) {
     const cached = readJson(outFile);
-    if (cached && !cached.format) { try { cached.format = await deriveFormat(ref, cached); writeJson(outFile, cached); cache = null; } catch {} }
-    return cached;
+    if (cached?.model === null && !hasKey()) return cached;
+    if (cached?.model !== null && cached && !cached.format) { try { cached.format = await deriveFormat(ref, cached); writeJson(outFile, cached); cache = null; } catch {} }
+    if (cached && cached.model !== null) return cached;
   }
   const t0 = Date.now();
   const meta = await probe(ref.file);
   const cuts = await detectCuts(ref.file, { threshold: 0.3, minGap: 0.25 });
   let shots = cutsToShots(cuts, meta.duration, { minShot: 0.25 });
   onLog?.(`measured ${shots.length} shots over ${meta.duration.toFixed(1)}s`);
+  if (fast && !hasKey()) {
+    const durations = shots.map(shot => shot.dur).sort((a, b) => a - b);
+    const median = round(durations[Math.floor(durations.length / 2)] || meta.duration);
+    const measured = {
+      id: ref.id, model: null, analyzedAt: new Date().toISOString(),
+      duration: round(meta.duration), cuts, shotCount: shots.length, shotsAll: shots,
+      pacing: { median, cutsPer10s: round(10 * cuts.length / meta.duration, 1) },
+      grammar: `Scene detection measured ${shots.length} shots over ${round(meta.duration, 1)} seconds.`,
+    };
+    writeJson(outFile, measured);
+    cache = null;
+    return measured;
+  }
   // Vision budget: at most 24 cells. Long references are sampled evenly but keep the first 6 shots (the hook).
   // live discoveries are analysed on the fast path (one sheet, fast model): the creator is waiting
   const MAX = fast ? 12 : 24;
@@ -124,7 +138,7 @@ export async function analyzeReference(ref, { force = false, onLog, fast = false
   for (let k = 0; k < sample.length; k += 12) {
     const part = sample.slice(k, k + 12);
     const f = path.join(tmp, `${ref.id}-${k / 12}.jpg`);
-    await contactSheet(ref.file, part.map((s) => round(s.start + s.dur / 2, 2)), f, { cols: 4, cellW: 250 });
+    await contactSheet(ref.file, part.map((s) => round(s.start + s.dur / 2, 2)), f, { cols: 4, cellW: 250, label: false });
     sheets.push(f);
   }
   const shotLines = sample.map((s, n) => `${String(n + 1).padStart(2, '0')}: ${s.start.toFixed(2)}–${s.end.toFixed(2)}s (${s.dur.toFixed(2)}s)`).join('\n');

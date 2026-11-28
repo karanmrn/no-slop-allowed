@@ -113,8 +113,10 @@ async function load() {
   tl.time(0, false);
 }
 
+// A flash-length shot cannot afford an entrance: start it part-way in so the frame is full from frame 0.
+const lead = job.lead ?? (duration < 0.9 ? 0.5 : duration < 1.3 ? 0.28 : 0);
 window.__seek = async (t) => {
-  const tt = Math.max(0, Math.min(t, duration));
+  const tt = Math.max(0, Math.min(t, duration)) + lead;
   tl.time(Math.min(tt, tl.duration()), false);
   for (const a of document.getAnimations()) { try { a.pause(); a.currentTime = tt * 1000; } catch {} }
   const frame = Math.round(tt * fps);

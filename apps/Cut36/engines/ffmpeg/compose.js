@@ -149,6 +149,15 @@ export async function composeShot(shot, ctx) {
     cur = next; n++;
   }
   const fin = [];
+  if (shot.transition === 'punch') {
+    // the whole frame lands from a zoom on the cut — the "hit" of a beat edit
+    const z = `(1+0.2*pow(max(0\\,1-t/0.24)\\,2))`;
+    fin.push(`scale=w='trunc(${W}*${z}/2)*2':h='trunc(${H}*${z}/2)*2':eval=frame:flags=bilinear`, `crop=${W}:${H}`, `eq=brightness='0.14*max(0\\,1-t/0.1)':eval=frame`);
+  } else if (shot.transition === 'glitch') {
+    fin.push(`rgbashift=rh=16:bh=-16:gv=7:enable='lt(t,0.13)'`, `eq=brightness=0.2:contrast=1.25:enable='lt(t,0.066)'`, `noise=alls=28:allf=t:enable='lt(t,0.1)'`);
+  } else if (shot.transition === 'whip') {
+    fin.push(`gblur=sigma=46:sigmaV=1:enable='lt(t,0.1)'`, `gblur=sigma=16:sigmaV=1:enable='between(t,0.1,0.166)'`);
+  }
   if (shot.transition === 'flash') fin.push(`fade=t=in:st=0:d=0.14:color=white`);
   else if (shot.transition === 'fade') fin.push(`fade=t=in:st=0:d=0.22:color=black`);
   else if (shot.transition === 'dip') fin.push(`fade=t=in:st=0:d=0.1:color=black`);

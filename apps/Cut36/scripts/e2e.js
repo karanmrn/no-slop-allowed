@@ -26,7 +26,7 @@ const brief = (it) => {
   switch (it.type) {
     case 'director': return `DIRECTOR: ${it.text}`;
     case 'steps': return `[${it.title}] ` + it.steps.map((s) => `${s.role}:${s.status}${s.ms ? `(${(s.ms / 1000).toFixed(1)}s)` : ''} ${s.text}${s.detail ? ' → ' + s.detail : ''}`).slice(-1)[0];
-    case 'form': return `FORM(${it.status}) ${it.title} :: ${it.questions.map((q) => `${q.label}=[${q.options.map((o) => o.label).join('|')}] rec=${q.recommended}`).join(' ; ')}`;
+    case 'form': return `FORM(${it.status}) ${it.title} :: ${it.questions.map((q) => `${q.label}=[${(q.options || []).map((o) => o.label).join('|')}] rec=${q.recommended}`).join(' ; ')}`;
     case 'connectors': return `CONNECTORS(${it.status}) ${it.title} :: ${it.requests.map((r) => `${r.name}: ${r.reason} [${r.shots.join(',')}]`).join(' ; ')}`;
     case 'references': return `REFERENCES(${it.status}) pool=${it.pool} chosen=${it.chosen} :: ` + it.candidates.map((c) => `${c.id} fit=${c.fit} sig=${c.signal.score} cov=${c.signal.coverage}`).join(' | ') + ` :: ${it.reason}`;
     case 'pitches': return `PITCHES(${it.status}) ` + it.pitches.map((p) => `${p.id}:"${p.name}"`).join(' ') + (it.chosen ? ` → ${it.chosen}: ${it.reason}` : '');
@@ -72,4 +72,4 @@ const p = await (await fetch(`${BASE}/api/projects/${id}`)).json();
 console.log(ts(), 'FINAL', status, 'versions:', p.versions.map((v) => `v${v.v} ${v.duration}s`).join(', '));
 console.log('TIMING', p.timing.transitions.map((t) => `${t.from}→${t.to} ${(t.ms / 1000).toFixed(1)}s`).join(' | '));
 console.log('PROJECT', id);
-process.exit(0);
+process.exit(status === 'done' && p.versions.length > 0 ? 0 : 1);

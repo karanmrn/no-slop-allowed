@@ -65,6 +65,7 @@ ASSETS = {"/": ("index.html", "text/html"),
           "/studio.css": ("studio.css", "text/css"),
           "/studio.js": ("studio.js", "text/javascript"),
           "/preview.mp4": ("preview.mp4", "video/mp4"),
+          "/sample-strip.jpg": ("sample-strip.jpg", "image/jpeg"),
           "/preview.jpg": ("preview.jpg", "image/jpeg"),
           "/preview.json": ("preview.json", "application/json")}
 ARTIFACTS = {"film": "final.mp4", "download": "final.mp4", "trace": "traces.json"}

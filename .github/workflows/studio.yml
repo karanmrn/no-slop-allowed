@@ -30,6 +30,22 @@ jobs:
           python -m pip install -r requirements.txt playwright uv
           python -m playwright install chromium
           npm ci --prefix apps/Cut36 --ignore-scripts --no-audit --no-fund
+      - name: Check reference selection and live query routing
+        working-directory: apps/Cut36
+        run: npm run check:scout
+      - name: Verify discovery from the installer payload
+        run: |
+          bundle=$(mktemp -d)
+          git archive HEAD $(cat apps/Cut36/desktop/distribution/scout-files.txt) | tar -x -C "$bundle"
+          cd "$bundle/apps/Cut36"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { discover } from './server/discovery.js';
+          const result = await discover({brief: 'Make a launch film for our oat milk', format: 'launch'});
+          assert.equal(result.status, 'complete');
+          assert.ok(result.references.length > 0);
+          assert.ok(result.references.every(ref => ref.evidence_ids.length > 0));
+          JS
       - name: Test the director, renderer and studio API
         run: python -m unittest discover -s tests -v
       - name: Test Claude and ChatGPT protocol transports

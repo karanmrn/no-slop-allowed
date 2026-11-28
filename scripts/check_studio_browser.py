@@ -5,6 +5,7 @@ is the default; CUT36_CHROME can point to an installed Chrome executable.
 """
 
 from contextlib import contextmanager
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -88,6 +89,16 @@ def check_download(page, origin, job, cut, folder):
 
 
 def exercise(page, origin, folder):
+    # Capture the browser-to-OS handoff without posting to a social account.
+    page.add_init_script("""Object.defineProperties(navigator, {
+      canShare: {value: ({files}) => files.length === 1 && files[0].type === 'video/mp4'},
+      share: {value: async ({files, text}) => {
+        const digest = await crypto.subtle.digest('SHA-256', await files[0].arrayBuffer());
+        window.sharedCut = {text, hash: Array.from(new Uint8Array(digest),
+          x => x.toString(16).padStart(2, '0')).join('')};
+        document.body.dataset.shareCaptured = 'true';
+      }}
+    });""")
     page.goto(origin)
     page.get_by_role("button", name="New cut", exact=True).click()
     job = submit(page, origin, "Make a bakery opening Reel. Dough at dawn. Crust at seven.")
@@ -105,7 +116,15 @@ def exercise(page, origin, folder):
     second_button.click()
     expect(second_button).to_have_attribute("aria-pressed", "true")
     wait_for_movie(page, second, at=2)
-    assert first_bytes != check_download(page, origin, job, second, folder), "Cuts have identical bytes"
+    second_bytes = check_download(page, origin, job, second, folder)
+    assert first_bytes != second_bytes, "Cuts have identical bytes"
+    page.get_by_label("Post caption").fill("Fresh bread at seven.")
+    assert "Fresh+bread+at+seven." in page.locator("#x-draft").get_attribute("href")
+    page.get_by_role("button", name="Share video").click()
+    expect(page.locator("body")).to_have_attribute("data-share-captured", "true")
+    assert page.evaluate("window.sharedCut") == {
+        "text": "Fresh bread at seven.", "hash": hashlib.sha256(second_bytes).hexdigest(),
+    }
 
     page.reload()
     expect(second_button).to_have_attribute("aria-pressed", "true")
@@ -126,12 +145,28 @@ def exercise(page, origin, folder):
     expect(second_button).to_have_attribute("aria-pressed", "true")
     wait_for_movie(page, second, at=0)
 
+    page.set_viewport_size({"width": 320, "height": 740})
+    page.get_by_role("button", name="Cuts", exact=True).click()
+    expect(page.locator("#new")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(page.locator("#show-cuts")).to_be_focused()
+    page.locator("#show-cuts").click()
+    page.locator("#new").click()
+    page.locator(".options summary").click()
+    panel = page.locator(".inputs").bounding_box()
+    assert panel and panel["y"] >= 0 and panel["y"] + panel["height"] <= 740
+    page.locator(".options summary").click()
     pending = submit(page, origin, "A coffee launch film. Fresh beans. First pour.")
+    page.locator("#show-cuts").click()
     page.get_by_role("button", name="New cut", exact=True).click()
     page.get_by_role("textbox", name="Creative brief", exact=True).fill("Keep this next idea in my workspace.")
+    page.reload()
+    expect(page.locator("#brief")).to_have_value("Keep this next idea in my workspace.")
+    page.locator("#show-cuts").click()
     # The render can finish in the background; its saved result appears in the library.
     pending_id = pending.rsplit("/", 1)[-1]
     expect(page.locator(f'.history-item[data-id="{pending_id}"]')).to_be_visible(timeout=RENDER_TIMEOUT_MS)
+    page.keyboard.press("Escape")
     expect(page.locator("#cut-title")).to_have_text("New cut")
     expect(page.get_by_role("textbox", name="Creative brief", exact=True)).to_have_value("Keep this next idea in my workspace.")
     expect(page.locator("#result")).to_be_hidden()

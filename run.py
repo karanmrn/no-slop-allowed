@@ -67,14 +67,16 @@ def main():
             preferences["music"] = args.music
         if args.format:
             preferences["format"] = args.format
-        if not args.signals:
+        if not from_scout and not supplied.get("references"):
             try:
                 team_evidence, unavailable = scout.discover(brief, preferences, bool(args.footage))
             except OSError:
                 team_evidence, unavailable = None, "Discovery could not start."
             if team_evidence and team_evidence["references"]:
-                supplied, from_scout = team_evidence, True
-            elif team_evidence or os.environ.get("CUT36_SCOUT_ROOT"):
+                preferences = {**team_evidence["preferences"], **preferences}
+                supplied = {**team_evidence, "audience": supplied.get("audience", team_evidence["audience"])}
+                from_scout = True
+            else:
                 step("Use bundled discovery", start, {}, {
                     "reason": unavailable or "Discovery returned no usable references.",
                     "provenance": team_evidence["provenance"] if team_evidence else None,

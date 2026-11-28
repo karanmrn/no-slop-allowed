@@ -1,6 +1,8 @@
 // Cut36 motion engine — deterministic HTML/GSAP compositions → video.
 // A headless Chromium-family browser (Brave/Chrome/Chromium/Edge) seeks the composition
 // frame by frame; frames stream straight into FFmpeg. Opaque → mp4, alpha → PNG sequence.
+import { findBrowser } from '../../server/browser.js';
+export { findBrowser };
 import puppeteer from 'puppeteer-core';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,17 +16,6 @@ const STAGE_URL = pathToFileURL(path.join(HERE, 'runtime', 'stage.html')).href;
 const TEMPLATE_DIR = path.join(HERE, 'templates');
 
 export { STYLE_KITS, resolveStyle };
-
-export function findBrowser() {
-  const candidates = [
-    process.env.CUT36_CHROME,
-    '/usr/bin/brave', '/opt/brave-bin/brave', '/usr/bin/brave-browser',
-    '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-  ].filter(Boolean);
-  return candidates.find((p) => { try { fs.accessSync(p, fs.constants.X_OK); return true; } catch { return false; } }) || null;
-}
 
 let browserPromise = null;
 let idleTimer = null;

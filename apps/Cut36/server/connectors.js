@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, DATA_DIR, readJson, writeJson, run } from './util.js';
-import { findBrowser } from '../engines/motion/index.js';
+import { findBrowser } from './browser.js';
 
 const SETTINGS = path.join(DATA_DIR, 'settings.json');
 
@@ -32,7 +32,7 @@ export function blenderBin() {
 }
 
 let detected = null;
-async function ver(cmd, args, re) { try { const { stdout, stderr } = await run(cmd, args, { allowFail: true }); const m = (stdout + stderr).match(re); return m ? m[1] : 'installed'; } catch { return null; } }
+async function ver(cmd, args, re) { try { const { stdout, stderr } = await run(cmd, args); const m = (stdout + stderr).match(re); return m ? m[1] : 'installed'; } catch { return null; } }
 
 export async function detectConnectors({ fresh = false } = {}) {
   if (detected && !fresh) return detected;

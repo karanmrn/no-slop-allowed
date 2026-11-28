@@ -38,11 +38,16 @@ async function toPortrait(src, out, W, H) {
   return out;
 }
 
+// Two slots that cut from the same clip must share ONE generation, even when they render at the same time.
+const inFlight = new Map();
+function once(key, fn) { if (!inFlight.has(key)) inFlight.set(key, fn().finally(() => inFlight.delete(key))); return inFlight.get(key); }
+
 /** The still for a fal layer: a real asset, an edit of one, an edit of the film's anchor image, or a fresh generation. */
-async function falStill(layer, ctx) {
+export function falStill(layer, ctx) { return once('still:' + hash({ p: layer.prompt, i: layer.image, k: layer.keep, a: ctx.shared?.anchor }), () => falStillRaw(layer, ctx)); }
+async function falStillRaw(layer, ctx) {
   const { dirs, W, H } = ctx;
   const src = layer.image ? ctx.assets.find((a) => a.id === layer.image)?.path : null;
-  const suffix = 'Vertical 9:16 composition, cinematic, photographic. No text, no captions, no logos, no watermark.';
+  const suffix = 'Vertical 9:16 frame, cinematic photography, shallow depth of field. No added text, no captions, no watermark.';
   if (src && !layer.prompt) return toPortrait(src, path.join(dirs.layers, `p-${hash(src)}.jpg`), W, H); // the real thing, untouched
   const anchored = !!layer.keep && !src && ctx.shared.anchor && fs.existsSync(ctx.shared.anchor);
   const key = hash({ e: 'fal-still', p: layer.prompt, img: src || null, keep: anchored ? ctx.shared.anchor : null });
@@ -74,18 +79,21 @@ async function renderLayer(layer, shot, ctx) {
     const isImage = a.kind === 'image';
     // stills that are not portrait float whole over a blurred fill instead of being cropped to death
     const fit = layer.fit || (isImage && a.width && a.height && a.width / a.height > 0.72 ? 'blur' : 'cover');
-    return { src: { type: isImage ? 'image' : 'video', src: a.path, in: layer.in || 0, speed: layer.speed || 1, look: layer.look || null, zoom: layer.zoom || (isImage ? [1.0, 1.07] : null), focus: layer.focus, audio: !!layer.audio && !isImage, loop: true, rect, radius: layer.radius, fit }, engine: 'ffmpeg', ms: 0 };
+    return { src: { type: isImage ? 'image' : 'video', src: a.path, in: layer.in || 0, speed: layer.speed || 1, look: layer.look || null, zoom: layer.zoom || (isImage ? [1.0, 1.07] : null), focus: layer.focus, audio: !!layer.audio && !isImage, loop: true, rect, radius: layer.radius, fit, inset: 1 }, engine: 'ffmpeg', ms: 0 };
   }
   if (layer.engine === 'motion') {
+    if (layer.scene && !layer.custom) throw new Error('the authored scene is not available');
     const alpha = !!layer.alpha;
     const full = !layer.rect || layer.rect === 'full';
     const w = full || alpha ? W : r.w, h = full || alpha ? H : r.h;
-    const key = hash({ e: 'motion', t: layer.template, p: layer.props, s: style, D, w, h, fps, alpha });
+    if (D < 1.3 && layer.props && layer.props.exit !== false) layer = { ...layer, props: { ...layer.props, exit: false } }; // a short slot has no time to animate out
+    const spec = layer.custom ? { html: layer.custom.html, css: layer.custom.css, js: layer.custom.js, props: layer.props, style, allowUnsafe: true } : { template: layer.template, props: layer.props, style };
+    const key = hash({ e: 'motion', t: layer.template, c: layer.custom || null, p: layer.props, s: style, D, w, h, fps, alpha, v: 2 });
     const base = path.join(dirs.layers, `m-${key}`);
     const done = alpha ? fs.existsSync(base + '_frames') && fs.readdirSync(base + '_frames').length >= Math.round(D * fps) : fs.existsSync(base + '.mp4');
     let lint = [];
     if (!done) {
-      const res = await motionGate(async () => { await roomFor('motion'); return timed('motion.render', { template: layer.template, props: layer.props, style: style.id, alpha, width: w, height: h, fps, duration: D }, () => renderMotion({ template: layer.template, props: layer.props, style }, { width: w, height: h, fps, duration: D, outFile: base + '.mp4', alpha, onProgress: (f) => ctx.onProgress?.(f * 0.8) }), (x) => ({ file: x.file || x.framesDir, frames: x.frames, render_ms: x.renderMs, lint: x.lint })); });
+      const res = await motionGate(async () => { await roomFor('motion'); return timed('motion.render', layer.custom ? { authored_scene: layer.scene, html: layer.custom.html, css: layer.custom.css, js: layer.custom.js, style: style.id, width: w, height: h, fps, duration: D } : { template: layer.template, props: layer.props, style: style.id, alpha, width: w, height: h, fps, duration: D }, () => renderMotion(spec, { width: w, height: h, fps, duration: D, outFile: base + '.mp4', alpha, onProgress: (f) => ctx.onProgress?.(f * 0.8) }), (x) => ({ file: x.file || x.framesDir, frames: x.frames, render_ms: x.renderMs, lint: x.lint })); });
       lint = res.lint || [];
       fs.writeFileSync(base + '.lint.json', JSON.stringify(lint));
     } else { try { lint = JSON.parse(fs.readFileSync(base + '.lint.json', 'utf8')); } catch {} }
@@ -108,8 +116,8 @@ async function renderLayer(layer, shot, ctx) {
     const img = await falStill(layer, ctx);
     if (layer.motion) {
       const vid = path.join(dirs.layers, `v-${hash({ img: path.basename(img), m: layer.motion })}.mp4`);
-      if (!fs.existsSync(vid)) await falGate(() => genVideo(img, layer.motion, vid, { duration: Math.max(4, Math.ceil(D)), onStatus: (s) => ctx.onProgress?.(s === 'IN_PROGRESS' ? 0.5 : 0.2) }));
-      return { src: { type: 'video', src: vid, in: 0, ...common }, engine: 'fal', ms: Date.now() - t0, note: 'generated video' };
+      if (!fs.existsSync(vid)) await once('clip:' + vid, () => falGate(() => genVideo(img, layer.motion, vid, { duration: Math.max(4, Math.ceil(D)), onStatus: (s) => ctx.onProgress?.(s === 'IN_PROGRESS' ? 0.5 : 0.2) })));
+      return { src: { type: 'video', src: vid, in: layer.in || 0, speed: layer.speed || 1, zoom: layer.zoom || null, focus: layer.focus, ...common }, engine: 'fal', ms: Date.now() - t0, note: 'generated video' };
     }
     return { src: { type: 'image', src: img, zoom: layer.zoom || [1.0, 1.1], ...common }, engine: 'fal', ms: Date.now() - t0, note: 'generated still' };
   }
@@ -166,7 +174,7 @@ export async function renderShot(shot, ctx) {
       return res.src;
     } catch (e) {
       // a specialised engine failed (or the budget refused it): use the director's declared alternative
-      if ((layer.engine === 'blender' || layer.engine === 'fal') && layer.alt) {
+      if ((layer.engine === 'blender' || layer.engine === 'fal' || (layer.engine === 'motion' && layer.scene)) && layer.alt) {
         notes.push(`${layer.engine} unavailable (${String(e.message).slice(0, 110)}); used the 2D alternative`);
         try { const res = await renderLayer({ engine: 'motion', role: layer.role, template: layer.alt.template, props: layer.alt.props, rect: layer.rect }, shot, ctx); return res.src; } catch (e2) { notes.push(`alternative failed too: ${String(e2.message).slice(0, 80)}`); }
       } else notes.push(`${layer.engine}${layer.template ? ':' + layer.template : ''} failed: ${String(e.message).slice(0, 110)}`);

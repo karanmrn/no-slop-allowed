@@ -33,8 +33,12 @@ export function signalScore(m = {}) {
   // 2) outlier: reach relative to audience size
   if (views && m.followers > 0) {
     const x = views / m.followers;
-    parts.outlier = { value: band(x, 1, 100), raw: round(x, 1), unit: '× followers', observed: true };
-    if (x >= 10) notes.push(`${round(x, 0)}× more views than followers — the format carried it, not the audience`);
+    // reach far beyond the audience with almost nobody liking it is bought distribution, not a format that travelled
+    const likeRate = m.likes != null ? m.likes / views : null;
+    const paid = x >= 20 && likeRate !== null && likeRate < 0.004;
+    parts.outlier = { value: band(x, 1, 100) * (paid ? 0.35 : 1), raw: round(x, 1), unit: '× followers', observed: true, paid };
+    if (paid) notes.push(`${round(x, 0)}× more views than followers but only ${(likeRate * 100).toFixed(2)}% liked it — reads as paid reach, so the outlier is discounted`);
+    else if (x >= 10) notes.push(`${round(x, 0)}× more views than followers — the format carried it, not the audience`);
   } else parts.outlier = { observed: false };
   // 3) comments — discounted when they look like keyword replies to a "comment X" offer
   if (m.comments != null) {
@@ -75,12 +79,12 @@ function fromYtdlp(j) {
 }
 
 /** Search for live short-form candidates. Returns reference records with metrics (not yet downloaded). */
-export async function searchLive(queries, { perQuery = 10, maxSeconds = 75, onLog } = {}) {
-  const cacheFile = path.join(ensureDir(path.join(DATA_DIR, 'cache', 'search')), hash({ queries, perQuery, day: new Date().toISOString().slice(0, 10) }) + '.json');
+export async function searchLive(queries, { perQuery = 10, maxSeconds = 75, shorts = true, onLog } = {}) {
+  const cacheFile = path.join(ensureDir(path.join(DATA_DIR, 'cache', 'search')), hash({ queries, perQuery, maxSeconds, shorts, day: new Date().toISOString().slice(0, 10) }) + '.json');
   const hit = readJson(cacheFile);
   if (hit) return hit;
   // Short-form only: bias the query toward Shorts and let the duration filter drop the rest.
-  const expanded = [...new Set(queries.slice(0, 2).flatMap((q) => [/#shorts/i.test(q) ? q : `${q} #shorts`, q]))].slice(0, 3);
+  const expanded = shorts ? [...new Set(queries.slice(0, 2).flatMap((q) => [/#shorts/i.test(q) ? q : `${q} #shorts`, q]))].slice(0, 3) : queries.slice(0, 3);
   const results = await Promise.all(expanded.map(async (q) => {
     onLog?.(`searching “${q}”`);
     const { stdout } = await run(ytdlpPath(), ['--no-warnings', '--ignore-errors', '--skip-download', '--dump-json', '--match-filter', `duration<=${maxSeconds} & duration>=5`, `ytsearch${perQuery}:${q}`], { allowFail: true, maxBuffer: 64 * 1024 * 1024 });
@@ -141,8 +145,16 @@ const HISTORY = path.join(DATA_DIR, 'history.json');
 export function recentChoices() { return (readJson(HISTORY, []) || []).slice(-6); }
 export function rememberChoice(entry) { const h = readJson(HISTORY, []) || []; h.push({ ...entry, at: new Date().toISOString() }); writeJson(HISTORY, h.slice(-40)); }
 
+const MECHANIC_CUES = [
+  { type: 'treatments', asks: /\b(?:looks|treatments|effects|filters|variants)\b/i, uses: /\b(?:treatment carousel|treated still|effect title|contact.grid)\b/i, label: 'a sequence of labelled looks' },
+  { type: 'motion', asks: /\b(?:chronolog\w*|timeline|milestones|(?:in|by) (?:\w+ )?dates)\b/i, uses: /\b(?:date stamp|dated milestone|chronolog\w*)\b/i, label: 'a dated timeline' },
+  { type: 'motion', asks: /\b(?:how .{1,60} works|cutaway|cut.away|internals|exploded view)\b/i, uses: /\b(?:exploded reveal|internal parts?|cutaway)\b/i, label: 'an internal reveal' },
+  { type: 'talking', asks: /\b(?:proof|evidence|supporting examples)\b/i, uses: /\b(?:evidence (?:panel|insert|cutaway)|proof.above|examples?)\b/i, label: 'presenter-led proof inserts' },
+];
+
 export async function rank({ brief, intake, candidates, hasFootage }) {
   const recent = recentChoices().map((h) => h.ref);
+  const cue = MECHANIC_CUES.find((c) => c.type === intake?.editType && c.asks.test(brief));
   const lines = candidates.map((r) => {
     const a = r.analysis; const f = a?.format;
     return `- id: ${r.id} | "${r.title}" | ${r.duration ? Math.round(r.duration) + 's' : ''}\n  FORMAT: ${f?.name || '(unnamed)'} — ${f?.mechanic || a?.layout || r.essence || ''}${f?.serves?.length ? ` [carries: ${f.serves.join(', ')}; needs ${f.needs}]` : ''}\n  construction: ${a?.layout || ''} ${a?.grammar ? '— ' + a.grammar.slice(0, 300) : r.essence || r.description?.slice(0, 160) || ''}`;
@@ -168,17 +180,22 @@ export async function rank({ brief, intake, candidates, hasFootage }) {
     let card = wanted.length ? (serves.some((x) => wanted.includes(x)) ? 1 : serves.length ? 0.2 : catMatch) : catMatch;
     if (intake?.format && cat === intake.format) card = Math.max(card, 0.8); // the team's own category label counts
     const judged = fits[r.id]?.fit;
+    const mechanicMatch = cue?.uses.test(`${fmtCard.name || ''} ${fmtCard.mechanic || ''}`);
+    if (cue && judged == null && !mechanicMatch) card *= 0.75;
     let fit = clamp(judged == null ? card : judged * 0.6 + card * 0.4, 0, 1);
     // a format built around a person on camera cannot be transferred to a brief with no footage
     const needsPerson = /talking|presenter/i.test(fmtCard.needs || '') || (/footage/i.test(fmtCard.needs || '') && /presenter|talking|speaker|founder/i.test(`${fmtCard.name} ${fmtCard.mechanic}`));
     const blockedByFootage = !hasFootage && needsPerson && et !== 'ugc'; // a UGC film supplies the voice itself
     if (blockedByFootage) fit *= 0.45;
     if (r.songMatch) fit = clamp(fit + 0.28, 0, 1);
+    if (r.briefMatch) fit = clamp(fit + 0.14, 0, 1);
     if (recent.includes(r.id)) fit = clamp(fit - 0.07 * (recent.filter((x) => x === r.id).length), 0, 1); // keep successive films from reusing one format
     const score = round(fit * 0.75 + signal.score * 0.25, 3);
     if (r.songMatch) signal.notes.unshift('uses the track you named, so its cuts already sit on that sound');
+    if (r.briefMatch) signal.notes.unshift('found live while searching for ads and launch films for this brief');
     if (blockedByFootage) signal.notes.unshift('built around a presenter on camera, which this brief does not supply');
-    return { ref: r, fit: round(fit, 2), format: r.analysis?.format?.name || null, why: fits[r.id]?.why || (cat === intake?.format ? 'Same format as the brief.' : 'Different format from the brief.'), signal, score };
+    const fallbackWhy = mechanicMatch ? `Its format uses ${cue.label}.` : serves.some((x) => wanted.includes(x)) ? 'Its format can carry this edit type.' : cat === intake?.format ? 'Its category matches the brief.' : 'Its category has a weaker fit.';
+    return { ref: r, fit: round(fit, 2), format: r.analysis?.format?.name || null, why: fits[r.id]?.why || fallbackWhy, signal, score };
   });
   // Retrieval gates ranking: only references that genuinely are the format compete on signal.
   const best = Math.max(...out.map((o) => o.fit));
@@ -204,10 +221,11 @@ function matchesSong(r, song) {
   return hits >= Math.min(2, words.length);
 }
 
-export async function scout({ brief, intake, hasFootage, liveEnabled, onLog }) {
-  let candidates = loadLibrary().filter((r) => fs.existsSync(r.file) && !r.soundOnly && !(r.pool === 'live' && SOUND_ONLY.test(r.title)));
-  // edits of the named track found on earlier runs are already in the library
-  for (const r of candidates) if (r.pool === 'live' && matchesSong(r, intake?.song)) r.songMatch = true;
+export async function scout({ brief, intake, hasFootage, brand = false, allowCuratedAnalysis = false, liveEnabled, onLog }) {
+  let candidates = loadLibrary()
+    .filter((r) => fs.existsSync(r.file) || (allowCuratedAnalysis && r.pool === 'curated' && r.analysis))
+    .filter((r) => !r.soundOnly && !(r.pool === 'live' && SOUND_ONLY.test(r.title)))
+    .map((r) => ({ ...r, songMatch: matchesSong(r, intake?.song), briefMatch: false }));
   let pool = 'curated library';
   let liveFound = []; let sound = null; const pinned = [];
   const useLive = async (r, tag) => {
@@ -220,40 +238,59 @@ export async function scout({ brief, intake, hasFootage, liveEnabled, onLog }) {
   if (liveEnabled) {
     // 1) links the creator pasted are pinned references: fetch their real numbers and study them first
     for (const url of urlsIn(brief)) {
-      try { onLog?.(`reading ${url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 50)}`); pinned.push(await useLive(await fetchUrl(url), { pinned: true })); }
+      try {
+        onLog?.(`reading ${url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 50)}`);
+        const ref = await fetchUrl(url);
+        pinned.push(await useLive(ref, { pinned: true, songMatch: matchesSong(ref, intake?.song) }));
+      }
       catch (e) { onLog?.(`could not read that link (${String(e.message).slice(0, 70)})`); }
     }
     // 2) live search
     if (intake?.liveQueries?.length) {
       try {
-        liveFound = await searchLive(intake.liveQueries, { onLog });
+        const brandSearch = brand && !intake.song && !hasFootage;
+        liveFound = await searchLive(intake.liveQueries, { onLog, shorts: !brandSearch, maxSeconds: brandSearch ? 130 : 75 });
         const edits = liveFound.filter((r) => !SOUND_ONLY.test(r.title));
         const sounds = liveFound.filter((r) => SOUND_ONLY.test(r.title));
         onLog?.(`found ${edits.length} live edits${sounds.length ? ` and ${sounds.length} uploads of the sound` : ''}`);
         // A reference has to have proven itself: a post nobody watched tells us nothing about the format.
-        const proven = edits.filter((r) => (r.metrics.views || 0) >= 3000 || (r.metrics.likes || 0) >= 300);
-        const known = new Set(candidates.map((c) => c.id));
+        const floor = brandSearch ? 20000 : 3000;
+        const proven = edits.filter((r) => (r.metrics.views || 0) >= floor || (r.metrics.likes || 0) >= floor / 10);
+        const known = new Set(candidates.filter((r) => r.analysis).map((c) => c.id));
         // keep the strongest two by signal before paying to download + analyse (both at once)
         const top = (proven.length ? proven : edits).map((r) => ({ r, s: signalScore(r.metrics) })).sort((a, b) => b.s.score - a.s.score).filter((x) => !known.has(x.r.id)).slice(0, 2);
         if (top[0]) onLog?.(`strongest: @${top[0].r.creator} — ${top[0].s.notes[0] || `signal ${top[0].s.score}`}`);
         const got = [];
         await Promise.all(top.map(async ({ r }) => {
           try {
-            const saved = await useLive(r, { songMatch: !!intake.song });
+            const saved = await useLive(r, { songMatch: matchesSong(r, intake.song), briefMatch: brandSearch });
             // a "video" that never cuts is a still over the track: keep it for its sound only
-            if (saved.analysis.shotCount <= 2 && (saved.duration || 0) > 8) { saveLiveReference({ ...saved, soundOnly: true }); sound ||= saved; return; }
+            if (!brandSearch && saved.analysis.shotCount <= 2 && (saved.duration || 0) > 8) { saveLiveReference({ ...saved, soundOnly: true }); if (saved.songMatch) sound ||= saved; return; }
             got.push(saved);
           } catch (e) { onLog?.(`could not use ${r.id}: ${String(e.message).slice(0, 80)}`); }
         }));
         got.sort((a, b) => signalScore(b.metrics).score - signalScore(a.metrics).score);
         if (intake.song) {
-          sound = got[0] || candidates.find((c) => c.songMatch) || sound;
-          if (!sound && sounds.length) { try { onLog?.('fetching the track'); sound = await downloadReference(sounds.sort((a, b) => (b.metrics.views || 0) - (a.metrics.views || 0))[0]); } catch {} }
+          sound = got.find((r) => r.songMatch) || candidates.find((c) => c.songMatch) || sound;
+          const track = sounds.filter((r) => matchesSong(r, intake.song)).sort((a, b) => (b.metrics.views || 0) - (a.metrics.views || 0))[0];
+          if (!sound && track) { try { onLog?.('fetching the track'); sound = await downloadReference(track); } catch {} }
         }
-        if (got.length) { candidates = [...got, ...candidates]; pool = 'live search + curated library'; }
+        if (got.length) {
+          const refreshed = new Set(got.map((r) => r.id));
+          candidates = [...got, ...candidates.filter((r) => !refreshed.has(r.id))];
+          pool = 'live search + curated library';
+        }
+        if (brandSearch && liveFound.length) {
+          const found = new Set(liveFound.map((r) => r.id));
+          for (const r of candidates) if (found.has(r.id)) r.briefMatch = true;
+        }
       } catch (e) { onLog?.(`live search failed (${String(e.message).slice(0, 80)}) — using the curated library`); }
     }
-    if (pinned.length) { candidates = [...pinned, ...candidates]; pool = 'your link + ' + pool; }
+    if (pinned.length) {
+      const byId = new Map([...candidates, ...pinned].map((r) => [r.id, r]));
+      candidates = [...byId.values()];
+      pool = 'your link + ' + pool;
+    }
   }
   const ranked = await rank({ brief, intake, candidates, hasFootage });
   // a pasted link is an explicit choice of reference: it goes first

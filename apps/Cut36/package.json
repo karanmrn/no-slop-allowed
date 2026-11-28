@@ -14,7 +14,7 @@
     "analyze": "node scripts/analyze-library.js",
     "doctor": "node scripts/doctor.js",
     "dist": "electron-builder --linux AppImage",
-    "check:scout": "node scripts/scout-check.js",
+    "check:scout": "node scripts/scout-check.js && node --test scripts/discovery-check.js",
     "e2e": "node scripts/e2e.js"
   },
   "dependencies": {
