@@ -624,7 +624,7 @@ export class Run {
     if (ok.length < 2) { st.fail('The image model would not draw the storyboard; directing from the shot list alone.'); return []; }
     // review → redraw the weak frames → review again; a frame that is still weak at the last look is left out,
     // so the video model is never handed a picture the critic rejected (that shot is directed in words alone)
-    const rounds = this.fast ? 1 : 3; let verdict = ''; const dropped = [];
+    const rounds = Number(process.env.CUT36_STORYBOARD_ROUNDS) || (this.fast ? 1 : 3); let verdict = ''; const dropped = [];
     for (let r = 1; r <= rounds; r++) {
       st.update(`Critic is judging the storyboard${r > 1 ? ' again' : ''}`);
       let rev = null;
@@ -659,7 +659,7 @@ export class Run {
     const images = this.p.assets.filter((a) => a.kind === 'image' && (a.role === 'product image' || a.role === 'supplied image')).slice(0, 4);
     // a voiced film is as long as its story; a silent one mirrors the reference's sprint
     const voDur = voice?.words?.length ? voice.words[voice.words.length - 1].end : 0;
-    const seconds = voDur ? Math.max(10, Math.min(30, Math.ceil(voDur + 0.6))) : Math.max(10, Math.min(15, Math.round(this.forceSeconds || 13)));
+    const seconds = voDur ? Math.max(10, Math.min(30, Math.ceil(voDur + 0.6))) : Math.max(10, Math.min(String(this.filmModel || process.env.CUT36_FILM_MODEL || '').toLowerCase() === 'kling' ? 24 : 15, Math.round(this.forceSeconds || 13)));
     const resolution = process.env.CUT36_R2V_RES || '720p';
     // the reference clip the model studies: its first 15 seconds, small
     const refClip = path.join(this.dirs.work, `ref-${ref.id}.mp4`);
@@ -711,7 +711,7 @@ export class Run {
     this.p.assets.push({ id: 'm1', uploadId: null, name: 'generated-film.mp4', kind: 'video', path: out, duration: meta.duration, width: meta.width, height: meta.height, hasAudio: meta.hasAudio, thumbFile: null, role: 'generated film', note: lp.concept });
     pst.done(`${meta.duration.toFixed(1)}s, ${cuts.length + 1} shots at ${meta.width}×${meta.height}.`);
     this.preview('The generated take', { video: out, caption: 'straight from the model — before the title, voice, captions and sound' });
-    const shots = C.launchShots({ masterId: 'm1', masterDuration: meta.duration, cuts, plan: lp, hasBlender: cat.blender.some((t) => t.id === 'text3d'), hasTitleTemplate: true, voiced: !!voice });
+    const shots = C.launchShots({ masterId: 'm1', masterDuration: meta.duration, cuts, plan: lp, hasBlender: cat.blender.some((t) => t.id === 'text3d'), hasTitleTemplate: true, voiced: !!voice || process.env.CUT36_LAUNCH_TITLE === '0' }); // CUT36_LAUNCH_TITLE=0: no title over the pictures; the ending carries the name
     if (voice) {
       // the voice runs under the whole film; each shot carries the words heard during it
       let t = 0;
