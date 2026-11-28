@@ -54,6 +54,7 @@
     const archive = article.querySelector(".archived-reply");
     const movie = archive.querySelector("video");
     const actions = archive.querySelector(".result-actions");
+    bindEnlarge(actions.querySelector("button"), movie);
     article.querySelector(".turn-text").textContent = turn.text || "Use the attached brief.";
     views.set(turn, {
       article, archive, movie, actions,
@@ -67,9 +68,11 @@
   }
 
   function updateTurn(turn) {
-    const { movie, actions, message, preview, previewLabel, storyboards } = views.get(turn);
+    const { movie, actions, message, preview: runningPreview, previewLabel, storyboards } = views.get(turn);
     message.textContent = turn.status || "";
     const finished = Boolean(turn.movie && jobPath.test(turn.job));
+    const failedPreview = turn.done && storyboardPreviewUrl(turn.job, turn.failedPreview);
+    const preview = runningPreview || failedPreview;
     const source = finished ? turn.job + "/film" : preview;
     setPlayerSource(movie, source);
     movie.setAttribute("aria-label", finished
@@ -77,8 +80,14 @@
       : "Storyboard preview");
     movie.hidden = !source;
     previewLabel.hidden = !preview || finished;
-    actions.hidden = !finished;
-    if (finished) actions.querySelector("a").href = turn.job + "/download";
+    if (preview) previewLabel.textContent = storyboardPreviewLabel(Boolean(failedPreview));
+    actions.hidden = !source;
+    const download = actions.querySelector("a");
+    if (source) {
+      download.href = finished ? turn.job + "/download" : preview + "-download";
+      download.download = finished ? "Cut36.mp4" : "Cut36-storyboard.mp4";
+      download.textContent = finished ? "Download video" : "Download preview";
+    }
     showStoryboardChoices(storyboards, turn.job, turn.boards);
   }
 
@@ -147,7 +156,7 @@
         if (job.state !== "running") return job;
         delay = 1000;
         const message = job.progress || (job.step ? "Completed · " + job.step : "Generating your video…");
-        setTurnStatus(turn, message, storyboardPreviewUrl(turn.job, job));
+        setTurnStatus(turn, message, storyboardPreviewUrl(turn.job, job.preview) || views.get(turn).preview);
       } catch (error) {
         if (error.status && error.status < 500) throw error;
         delay = Math.min(delay * 2, 10000);
@@ -187,6 +196,7 @@
           Object.assign(turn, { movie: job.movie, download: job.download, status: "Your video is ready." });
         } catch (error) {
           turn.status = error.message;
+          turn.failedPreview = storyboardPreviewUrl(turn.job, job?.preview) || views.get(turn).preview;
         }
         turn.done = true;
         views.get(turn).preview = null;

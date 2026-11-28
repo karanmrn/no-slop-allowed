@@ -314,7 +314,16 @@ def exercise_storyboard_preview(page, origin, path, job):
     page.get_by_text("Compare storyboard openings", exact=True).click()
     expect(page.get_by_text("Storyboard B · Selected", exact=True)).to_be_visible()
     expect(page.get_by_text(choice["reason"], exact=False)).to_be_visible()
-    expect(page.get_by_role("link", name=re.compile("Download"))).to_have_count(0)
+    download = preview_region.locator(f'a[href="{job}/storyboard-download"]')
+    expect(download).to_be_visible()
+    with page.expect_download() as saved:
+        download.click()
+    assert saved.value.path().stat().st_size > 0
+    enlarge = preview_region.get_by_role("button", name=re.compile("Enlarge", re.I))
+    enlarge.click()
+    page.wait_for_function("document.fullscreenElement !== null")
+    page.evaluate("document.exitFullscreen()")
+    page.wait_for_function("document.fullscreenElement === null")
     player = film.element_handle()
     page.wait_for_function("player => player.readyState >= 1", arg=player)
     player.evaluate("player => { player.currentTime = 1; }")

@@ -62,7 +62,7 @@ def _asset(path):
 def _conditioned(prompt, image, destination, checkpoint):
     args = {"prompt": prompt, "num_images": 1, "output_format": "jpeg", "aspect_ratio": "9:16"}
     uri = "data:image/jpeg;base64," + base64.b64encode(image).decode("ascii")
-    result = queue_json(EDIT_MODEL, dict(args, image_urls=[uri]), timeout=180, checkpoint=checkpoint)
+    result = queue_json(EDIT_MODEL, dict(args, image_urls=[uri]), timeout=360, checkpoint=checkpoint)
     if any(result.get("has_nsfw_concepts") or []):
         raise RuntimeError("fal withheld the reference-conditioned storyboard.")
     try:

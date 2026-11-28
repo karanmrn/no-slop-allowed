@@ -99,7 +99,7 @@ ASSETS = {"/": ("index.html", "text/html"),
           "/preview.jpg": ("preview.jpg", "image/jpeg"),
           "/preview.json": ("preview.json", "application/json")}
 ARTIFACTS = {"film": "final.mp4", "download": "final.mp4", "trace": "traces.json"}
-JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(storyboard|board-[ab]|film|download|trace|cuts/(?:story|signal)))?")
+JOB_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})(?:/(storyboard-download|storyboard|board-[ab]|film|download|trace|cuts/(?:story|signal)))?")
 
 
 SELECTION_ROUTE = re.compile(r"/api/jobs/([0-9a-f]{32})/selection")
@@ -186,6 +186,8 @@ class StudioServer(ThreadingHTTPServer):
                     continue
                 pending.append((directory.name, directory, flags))
                 self.jobs[directory.name] = ("running", None)
+            elif (directory / "storyboard.mp4").is_file():
+                self.jobs[directory.name] = ("failed", None)
         super().__init__(("127.0.0.1", port), StudioHandler)
         self.host = f"127.0.0.1:{self.server_port}"
         self.origin = f"http://{self.host}"
@@ -316,7 +318,7 @@ class StudioServer(ThreadingHTTPServer):
                     if "--engine=storyboard-first" in flags:
                         timeout = 1200
                     elif any(f.startswith("--treatment=") for f in flags):
-                        timeout = 1100
+                        timeout = 1600
                     returncode = process.wait(timeout=timeout)
                 except subprocess.TimeoutExpired:
                     try:
@@ -534,11 +536,12 @@ class StudioHandler(BaseHTTPRequestHandler):
             if record:
                 state, directory = record
                 storyboard = self.server.jobs_dir / job / "storyboard.mp4"
-                if artifact == "storyboard":
+                if artifact in ("storyboard", "storyboard-download"):
                     if storyboard.is_symlink():
                         self.send_json(404, {"error": "File unavailable."})
                     else:
-                        self.send_file(storyboard, "video/mp4")
+                        headers = {"Content-Disposition": 'attachment; filename="Cut36-storyboard.mp4"'} if artifact == "storyboard-download" else {}
+                        self.send_file(storyboard, "video/mp4", headers)
                     return
                 if artifact is None:
                     data = {"state": state}

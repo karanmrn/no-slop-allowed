@@ -49,7 +49,7 @@ def generate(prompt: str, destination: Path, seed: int, *, checkpoint=None) -> d
         "num_images": 1,
         "output_format": output_format,
     }
-    result = queue_json(MODEL, args, checkpoint=checkpoint) if checkpoint else queue_json(MODEL, args)
+    result = queue_json(MODEL, args, checkpoint=checkpoint, timeout=360) if checkpoint else queue_json(MODEL, args)
     try:
         image_url = result["images"][0]["url"]
         if not isinstance(image_url, str) or urlsplit(image_url).scheme != "https":

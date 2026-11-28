@@ -67,10 +67,11 @@
                   <p class="turn-status" role="status"></p>
                   <p class="storyboard-preview-label" hidden>Storyboard preview · Final cut is rendering</p>
                   <video class="archived-film" controls playsinline preload="metadata" hidden></video>
-                  <div class="turn-storyboards" hidden></div>
                   <div class="result-actions" hidden>
-                    <a download="Cut36.mp4">Download video</a>
+                    <button class="player-action" type="button">Enlarge</button>
+                    <a class="player-action" download>Download video</a>
                   </div>
+                  <div class="turn-storyboards" hidden></div>
                 </div>
               </article>
             </template>
@@ -85,6 +86,10 @@
                   preload="metadata"
                   aria-label="Generated film"
                 ></video>
+                <div class="result-actions">
+                  <button id="expand" class="player-action" type="button" aria-controls="film">Enlarge</button>
+                  <a id="film-download" class="player-action" download="Cut36.mp4">Download video</a>
+                </div>
                 <div id="opening-picker" hidden>
                   <h3 id="result-label">Finished cut</h3>
                   <div id="opening-options" role="group" aria-label="Choose the opening for playback and export"></div>
@@ -93,7 +98,6 @@
                 <p id="opening-reason" hidden></p>
                 <div class="result-actions">
                   <button id="play" type="button">Play cut</button>
-                  <button id="expand" type="button">Full screen</button>
                   <button id="replay-opening" type="button" hidden>Replay opening</button>
                   <a id="trace" download="decision-trace.json">Download trace</a>
                 </div>
@@ -112,7 +116,11 @@
                 <p id="direction"></p>
                 <div id="studio-preview" hidden>
                   <p class="storyboard-preview-label">Storyboard preview · Final cut is rendering</p>
-                  <video class="archived-film" controls playsinline preload="metadata" aria-label="Storyboard preview"></video>
+                  <video id="preview-film" class="archived-film" controls playsinline preload="metadata" aria-label="Storyboard preview"></video>
+                  <div class="result-actions">
+                    <button id="expand-preview" class="player-action" type="button" aria-controls="preview-film">Enlarge</button>
+                    <a id="preview-download" class="player-action" download="Cut36-storyboard.mp4">Download preview</a>
+                  </div>
                 </div>
                 <div id="studio-storyboards" hidden></div>
                 <details id="timeline">
@@ -267,6 +275,9 @@
         </p>
       </aside>
     </div>
+    <dialog id="player-dialog" aria-label="Enlarged video player">
+      <button type="button" class="player-action" autofocus>Close enlarged video</button>
+    </dialog>
     <dialog id="settings-dialog" aria-labelledby="settings-title">
       <div class="settings-heading">
         <h2 id="settings-title">Settings</h2>

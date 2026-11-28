@@ -6,6 +6,7 @@ const status = $("#status");
 const film = $("#film");
 const studioPreview = $("#studio-preview");
 const studioPreviewPlayer = studioPreview.querySelector("video");
+const playerDialog = $("#player-dialog");
 const caption = $("#caption");
 const xDraft = $("#x-draft");
 const nativeShare = $("#share");
@@ -19,6 +20,44 @@ let refreshVersion = 0;
 let savingOpening = null;
 let deferredPlayback = null;
 let falConnected = false;
+let enlargedPlayer;
+
+function restoreEnlargedPlayer() {
+  if (!enlargedPlayer) return;
+  const { player, placeholder, button } = enlargedPlayer;
+  enlargedPlayer = null;
+  placeholder.replaceWith(player);
+  if (button.isConnected) button.focus();
+}
+playerDialog.querySelector("button").onclick = () => playerDialog.close();
+playerDialog.addEventListener("close", restoreEnlargedPlayer);
+
+function bindEnlarge(button, player) {
+  button.onclick = async () => {
+    if (!player.getAttribute("src")) return;
+    if (player.requestFullscreen && document.fullscreenEnabled) {
+      try {
+        await player.requestFullscreen();
+        return;
+      } catch {}
+    }
+    if (typeof player.webkitEnterFullscreen === "function" && player.webkitSupportsFullscreen) {
+      try {
+        player.webkitEnterFullscreen();
+        return;
+      } catch {}
+    }
+    if (enlargedPlayer || !player.isConnected || player.hidden || !player.getAttribute("src")) return;
+    const placeholder = document.createComment("video location");
+    player.before(placeholder);
+    enlargedPlayer = { player, placeholder, button };
+    playerDialog.append(player);
+    playerDialog.showModal();
+  };
+}
+
+bindEnlarge($("#expand"), film);
+bindEnlarge($("#expand-preview"), studioPreviewPlayer);
 
 function rememberWorkspace(id) {
   if (chatPage) return;
@@ -36,12 +75,20 @@ async function request(url, options) {
     throw Object.assign(new Error(data.error || "The local studio could not complete the request."), { status: response.status });
   return data;
 }
-function storyboardPreviewUrl(jobUrl, job) {
-  const url = jobUrl + "/storyboard";
-  return job.state === "running" && job.preview === url ? url : null;
+function storyboardPreviewUrl(jobUrl, url) {
+  return /^\/api\/jobs\/[a-f0-9]{32}$/.test(jobUrl) && url === jobUrl + "/storyboard" ? url : null;
+}
+function storyboardPreviewLabel(failed) {
+  return "Storyboard preview · " + (failed ? "Final render failed" : "Final cut is rendering");
 }
 function setPlayerSource(player, url) {
   if (player.getAttribute("src") === url) return;
+  if (enlargedPlayer?.player === player) {
+    playerDialog.close();
+    restoreEnlargedPlayer();
+  }
+  if (document.fullscreenElement === player) document.exitFullscreen().catch(() => {});
+  if (player.webkitDisplayingFullscreen) player.webkitExitFullscreen?.();
   if (url) {
     player.src = url;
   } else {
@@ -50,8 +97,12 @@ function setPlayerSource(player, url) {
     player.load();
   }
 }
-function showStudioPreview(url) {
+function showStudioPreview(url, failed = false) {
   setPlayerSource(studioPreviewPlayer, url);
+  if (url) {
+    $("#preview-download").href = url + "-download";
+    studioPreview.querySelector(".storyboard-preview-label").textContent = storyboardPreviewLabel(failed);
+  }
   studioPreview.hidden = !url;
 }
 function showStoryboardChoices(host, jobUrl, choice) {
@@ -275,14 +326,6 @@ for (const event of ["play", "pause", "ended", "emptied"])
   film.addEventListener(event, () => {
     $("#play").textContent = film.paused || film.ended ? "Play cut" : "Pause";
   });
-$("#expand").onclick = async () => {
-  try {
-    if (film.requestFullscreen) await film.requestFullscreen();
-    else if (film.webkitEnterFullscreen) film.webkitEnterFullscreen();
-  } catch {
-    status.textContent = "Use the film player to expand playback.";
-  }
-};
 film.addEventListener("loadedmetadata", () => {
   $("#frame-size").textContent = film.videoWidth + " × " + film.videoHeight;
   $("#duration").textContent = Number.isFinite(film.duration)
@@ -358,9 +401,9 @@ async function chooseOpening(cut, variant) {
   const version = selection;
   const options = $("#opening-options");
   for (const button of options.children) button.disabled = true;
-  const download = $("#download");
-  const downloadUrl = download.href;
-  download.removeAttribute("href");
+  const downloadLinks = [$("#download"), $("#film-download")];
+  const downloadUrls = downloadLinks.map(link => link.getAttribute("href"));
+  downloadLinks.forEach(link => link.removeAttribute("href"));
   nativeShare.disabled = true;
   $("#opening-status").textContent = "Saving opening…";
   try {
@@ -381,7 +424,7 @@ async function chooseOpening(cut, variant) {
   } catch (error) {
     if (version !== selection) return;
     $("#opening-status").textContent = error.message;
-    download.href = downloadUrl;
+    downloadLinks.forEach((link, index) => link.href = downloadUrls[index]);
     nativeShare.disabled = false;
     for (const button of options.children) button.disabled = false;
   } finally {
@@ -485,6 +528,8 @@ async function select(cut, autoplay = false, resumeTime = null, external = false
   $("#direction").textContent = cut.note;
   $("#download").href = opening?.movie || cut.download;
   $("#download").download = cut.filename;
+  $("#film-download").href = cut.download;
+  $("#film-download").download = cut.filename;
   $("#trace").href = cut.trace;
   $("#share-status").textContent = "";
   caption.value = loadCaption(cut);
@@ -693,6 +738,8 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
   if (!existingUrl) saveDraft();
   const version = ++selection;
   const watching = () => !background && version === selection && brief.value === submittedBrief;
+  let lastPreview = null;
+  let retainedFailedPreview = false;
   submit.disabled = true;
   if (!background) {
     rememberWorkspace("rendering");
@@ -728,7 +775,8 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
         delay = Math.min(delay * 2, 10000);
         continue;
       }
-      if (watching()) showStudioPreview(storyboardPreviewUrl(jobUrl, job));
+      lastPreview = storyboardPreviewUrl(jobUrl, job.preview) || lastPreview;
+      if (watching() && job.state === "running") showStudioPreview(lastPreview);
       if (watching() && job.storyboards) showStoryboardChoices($("#studio-storyboards"), jobUrl, job.storyboards);
       if ((job.progress || job.step) && watching()) {
         $("#decisions").hidden = false;
@@ -768,10 +816,12 @@ async function renderBrief(submittedBrief, existingUrl = null, background = fals
     if (!background && version === selection) {
       $("#kind").textContent = "Render failed";
       $("#direction").textContent = error.message;
+      showStudioPreview(lastPreview, true);
+      retainedFailedPreview = Boolean(lastPreview);
     }
     status.textContent = error.message;
   } finally {
-    if (version === selection) showStudioPreview(null);
+    if (version === selection && !retainedFailedPreview) showStudioPreview(null);
     try { sessionStorage.removeItem("cut36.pending"); } catch {}
     submit.disabled = false;
   }

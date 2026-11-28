@@ -94,6 +94,9 @@ class ScreeningRoomTest(unittest.TestCase):
         with self.request(url + "/storyboard", headers={"Range": "bytes=0-4"}) as response:
             self.assertEqual(response.status, 206)
             self.assertEqual(response.read(), b"story")
+        with self.request(url + "/storyboard-download") as response:
+            self.assertEqual(response.headers["Content-Disposition"], 'attachment; filename="Cut36-storyboard.mp4"')
+            self.assertEqual(response.read(), b"storyboard")
         with self.assertRaises(HTTPError) as pending:
             self.request(url + "/film")
         self.assertEqual(pending.exception.code, 404)

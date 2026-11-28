@@ -267,6 +267,7 @@ private struct StudioBrowser: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.preferences.isElementFullscreenEnabled = true
         if let stored = UserDefaults.standard.string(forKey: "studio.theme"),
            ["system", "light", "dark"].contains(stored) {
             config.userContentController.addUserScript(WKUserScript(
@@ -284,6 +285,12 @@ private struct StudioBrowser: NSViewRepresentable {
 
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler {
         let origin: URL
+        private struct Export {
+            let staging: URL
+            let destination: URL
+        }
+        private var exports: [ObjectIdentifier: Export] = [:]
+
         init(origin: URL) { self.origin = origin }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -312,6 +319,13 @@ private struct StudioBrowser: NSViewRepresentable {
             }
         }
 
+        func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            let response = navigationResponse.response as? HTTPURLResponse
+            let disposition = response?.value(forHTTPHeaderField: "Content-Disposition")?.lowercased()
+            decisionHandler(disposition?.hasPrefix("attachment") == true ? .download : .allow)
+        }
+
         func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
             download.delegate = self
         }
@@ -320,10 +334,58 @@ private struct StudioBrowser: NSViewRepresentable {
         }
         func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
                       suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+            guard let url = response.url, url.scheme == origin.scheme, url.host == origin.host,
+                  url.port == origin.port, let http = response as? HTTPURLResponse,
+                  (200..<300).contains(http.statusCode)
+            else { completionHandler(nil); return }
             let panel = NSSavePanel()
-            panel.nameFieldStringValue = suggestedFilename
-            panel.begin { result in completionHandler(result == .OK ? panel.url : nil) }
+            panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            let filename = (suggestedFilename as NSString).lastPathComponent
+            if response.mimeType == "video/mp4" && !filename.lowercased().hasSuffix(".mp4") {
+                panel.nameFieldStringValue = url.path.contains("storyboard") ? "Cut36-storyboard.mp4" : "Cut36.mp4"
+            } else {
+                panel.nameFieldStringValue = filename
+            }
+            let choose: (NSApplication.ModalResponse) -> Void = { result in
+                guard result == .OK, let destination = panel.url else { completionHandler(nil); return }
+                // WebKit requires a destination that does not already exist, even after
+                // the user confirms replacement in the Save panel.
+                let staging = destination.deletingLastPathComponent()
+                    .appendingPathComponent(".cut36-" + UUID().uuidString + ".download")
+                self.exports[ObjectIdentifier(download)] = Export(staging: staging, destination: destination)
+                completionHandler(staging)
+            }
+            if let window = download.webView?.window {
+                panel.beginSheetModal(for: window, completionHandler: choose)
+            } else {
+                panel.begin(completionHandler: choose)
+            }
         }
+
+        func downloadDidFinish(_ download: WKDownload) {
+            guard let export = exports.removeValue(forKey: ObjectIdentifier(download)) else { return }
+            let files = FileManager.default
+            do {
+                if files.fileExists(atPath: export.destination.path) {
+                    _ = try files.replaceItemAt(export.destination, withItemAt: export.staging)
+                } else {
+                    try files.moveItem(at: export.staging, to: export.destination)
+                }
+            } catch {
+                try? files.removeItem(at: export.staging)
+                NSApp.presentError(error)
+            }
+        }
+
+        func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+            if let export = exports.removeValue(forKey: ObjectIdentifier(download)) {
+                try? FileManager.default.removeItem(at: export.staging)
+            }
+            if (error as NSError).code != NSURLErrorCancelled {
+                NSApp.presentError(error)
+            }
+        }
+
         func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
                      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
             let panel = NSOpenPanel()
