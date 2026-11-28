@@ -16,7 +16,7 @@ The evidence upload accepts Div’s `cut36.signal/v1` export or the existing [fl
 
 The screening room runs one brief at a time and gives each cut up to ten minutes. The pipeline logs to the terminal. Job links work while the server is running, and the brief, MP4, and decision trace stay under `outputs/.studio/` after it stops. Run the HTTP and subprocess smoke tests with `python -m unittest discover -s tests -p test_studio.py`.
 
-When Div's Node studio is installed at `apps/Cut36`, the source runner calls its discovery engine automatically before directing each brief. To connect a desktop installation to that checkout, launch it with `CUT36_SCOUT_ROOT` set to the absolute path of the Node studio and Node on its PATH. Set `CUT36_SCOUT_LIVE=1` to request live retrieval through its configured connectors. The bundled catalogue supplies offline references when the engine is absent, unavailable or exceeds its 35-second budget. Uploading a signals file uses that evidence directly.
+The harness calls Div's discovery engine before directing each brief. Source checkouts and new desktop packages look for it at `apps/Cut36` inside the harness. Install Node on the studio's PATH to run the engine, or point `CUT36_SCOUT_ROOT` at another checkout. Set `CUT36_SCOUT_LIVE=1` to request live retrieval through the configured connectors. Curated discovery has a 35-second budget and live retrieval has three minutes. The harness records a fallback reason and uses the Python catalogue if the engine cannot return references. Uploading reference evidence or a discovery envelope uses that evidence directly. Uploading audience questions alone combines them with automatic discovery.
 
 ## Check a teammate integration
 
