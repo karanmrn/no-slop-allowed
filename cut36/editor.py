@@ -1,6 +1,10 @@
 """Three-scene portrait editor. Requires Pillow >= 10, ffmpeg and ffprobe."""
 from dataclasses import dataclass, replace
+from functools import lru_cache
 import json
+import os
+import re
+import unicodedata
 import subprocess
 import tempfile
 from pathlib import Path
@@ -106,21 +110,46 @@ def inspect_video(path: Path, *, timestamps=None) -> dict:
                 s["codec_type"] == "audio" for s in data["streams"]), "samples": samples}
 
 
-def _title_font(face, size):
-    for name in FONTS[face]:
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]")
+
+
+@lru_cache(maxsize=256)
+def _load_font(face, size, cjk):
+    if cjk:
+        names = ("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc",
+                 str(Path(os.getenv("WINDIR", "C:/Windows")) / "Fonts" / "meiryo.ttc"),
+                 str(Path(os.getenv("WINDIR", "C:/Windows")) / "Fonts" / "YuGothM.ttc"),
+                 "NotoSansCJK-Regular.ttc", "NotoSansJP-Regular.ttf", "msgothic.ttc")
+    else:
+        names = FONTS[face]
+    for name in names:
         try:
             return ImageFont.truetype(name, size)
         except OSError:
             continue
+    if cjk:
+        raise ValueError("Install a Japanese-capable font such as Noto Sans CJK to render these captions.")
     return ImageFont.load_default(size=size)
+
+
+def _title_font(face, size, text=""):
+    return _load_font(face, size, bool(_CJK.search(text)))
 
 
 def _wrap_title(text, font, width):
     """Balance neighbouring lines while retaining their words and reading order."""
+    if any(font.getlength(word) > width for word in text.split()):
+        lines, line = [], ""
+        for char in text:
+            if line and font.getlength(line + char) > width and not unicodedata.combining(char):
+                lines.append(line.rstrip())
+                line = ""
+            line += char
+        if line.strip():
+            lines.append(line.strip())
+        return lines
     lines = []
     for word in text.split():
-        if font.getlength(word) > width:
-            return []
         if lines and font.getlength(" ".join([*lines[-1], word])) <= width:
             lines[-1].append(word)
         else:
@@ -145,7 +174,7 @@ def _overlay(copy, path, edit, credit=None):
     left, right = 52, WIDTH - 104
     baseline = HEIGHT - 240
     for size in range(64, 23, -2):
-        font = _title_font(edit.face, size)
+        font = _title_font(edit.face, size, copy)
         lines = _wrap_title(copy, font, right - left)
         if 0 < len(lines) <= 4:
             break
@@ -166,7 +195,7 @@ def _overlay(copy, path, edit, credit=None):
                   stroke_width=1, stroke_fill=(18, 20, 20, 160))
     if has_credit:
         for credit_size in range(28, 11, -2):
-            credit_font = _title_font("sans", credit_size)
+            credit_font = _title_font("sans", credit_size, credit)
             if credit_font.getlength(credit) <= right - left:
                 break
         draw.text((x, baseline - 30), credit, font=credit_font, fill=edit.accent, anchor=anchor)

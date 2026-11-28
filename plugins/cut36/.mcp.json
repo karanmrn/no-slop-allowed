@@ -1,0 +1,6 @@
+{
+  "cut36": {
+    "command": "uv",
+    "args": ["run", "--locked", "--directory", "${CLAUDE_PLUGIN_ROOT}", "python", "server.py"]
+  }
+}

@@ -1,14 +1,13 @@
 """Render a three-plate animated product study for the portrait editor."""
-from functools import lru_cache
 import math
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-from .editor import DEFAULT_EDIT, EDITS, FONTS, FPS, HEIGHT, WIDTH
+from .editor import DEFAULT_EDIT, EDITS, FPS, HEIGHT, WIDTH, _title_font
 
 PAPER = "#faf0da"
 INK = "#172321"
@@ -22,20 +21,12 @@ STUDIES = (
 )
 
 
-@lru_cache(maxsize=128)
-def _font(size):
-    for name in FONTS["bold"]:
-        try:
-            return ImageFont.truetype(name, size)
-        except OSError:
-            pass
-    return ImageFont.load_default(size=size)
-
-
 def _type(draw, xy, label, size, color, width=600):
-    while size > 12 and draw.textlength(label, font=_font(size)) > width:
+    font = _title_font("bold", size, label)
+    while size > 12 and draw.textlength(label, font=font) > width:
         size -= 2
-    draw.text(xy, label, fill=color, font=_font(size), anchor="lt")
+        font = _title_font("bold", size, label)
+    draw.text(xy, label, fill=color, font=font, anchor="lt")
 
 
 def _diagram(d, kind, p, accent, words):
@@ -105,17 +96,9 @@ def create(plan: dict, folder: Path) -> tuple[list[Path], dict[int, Path], dict]
                                  if re.search(pattern, subject, re.I)),
                                 ("index", ("Identify", "Apply", "Verify"), concept))
     if kind == "index":
-        # Index the director’s actual subject matter for unfamiliar products.
-        ignored = {"product", "vertical", "photograph", "frame", "clean", "visible",
-                   "detail", "unlettered", "cinematography", "specific", "scene",
-                   "image", "physical", "subject", "central", "person", "show"}
-        labels = []
-        for beat, fallback in zip(beats, words):
-            prompt = beat.get("image_prompt", "").split(".")[0]
-            candidates = re.findall(r"[A-Za-z]{4,}", prompt.lower())
-            labels.append(next((w.capitalize() for w in candidates
-                                if w not in ignored and w.capitalize() not in labels), fallback))
-        words = tuple(labels)
+        # These labels appear on screen, so use the director's public-facing copy.
+        words = tuple(beat["copy"] for beat in beats)
+        heading = title
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     images, clips = [], {}

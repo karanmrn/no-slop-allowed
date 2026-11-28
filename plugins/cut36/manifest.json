@@ -1,0 +1,21 @@
+{
+  "manifest_version": "0.4",
+  "name": "cut36",
+  "display_name": "Cut36 Studio",
+  "version": "0.4.1",
+  "description": "Create, compare and select films in Cut36 Studio on Apple silicon Macs and x64 Windows.",
+  "author": { "name": "Cut36" },
+  "homepage": "https://github.com/karanmrn/no-slop-allowed",
+  "server": {
+    "type": "uv",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--frozen", "--directory", "${__dirname}", "python", "server.py"]
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32"],
+    "runtimes": { "python": ">=3.14,<3.15" }
+  }
+}

@@ -18,8 +18,7 @@ def _alternate(plan):
         "result": ((2, 0, 1), "Result first"),
     }
     order, title = orders.get(focus, orders["detail"])
-    metadata = {"id": "signal", "title": title, "file": "signal.mp4",
-                "reason": opening.get("reason") or "Try the middle beat as a cold open before introducing the story."}
+    metadata = {"id": "signal", "title": title, "file": "signal.mp4"}
     if opening.get("source_url"):
         metadata["source_url"] = opening["source_url"]
     return metadata, order
@@ -51,6 +50,11 @@ def publish(plan, images, folder: Path, *, motion_clips, audio_file, creator_foo
             step("Alternate opening unavailable", started, inputs, {"error": str(exc), "kept": "story"})
             continue
         metadata["shots"] = [plan["beats"][i]["copy"] for i in order]
+        if metadata["id"] == "signal":
+            opening_shot = details["edit"]["timeline"][0]
+            seconds = opening_shot["frames"] / editor.FPS
+            framing = "Shows all three shots together" if context_open else f'Opens on “{opening_shot["copy"]}”'
+            metadata["reason"] = f"{framing}, then cuts at {seconds:.2f} seconds."
         step("Edit " + metadata["title"], started, inputs, details)
         available.append(metadata)
 

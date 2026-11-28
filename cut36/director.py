@@ -74,30 +74,85 @@ GENERAL = (
 )
 
 
+# The local director quotes supplied copy. Pull production directions away from
+# public-facing facts before selecting three short lines for an unfamiliar brief.
+_REQUEST = re.compile(
+    r"^(?:please\s+)?(?:create|make|produce|generate|design|edit|build|write)\b"
+    r".{0,110}?\b(?:reel|video|film|poster|trailer|short(?=\s+(?:for|about|promoting))|ad(?:vert)?|invitation|announcement)\b"
+    r"(?:\s+(?:for|about|promoting|announcing|inviting people to|to promote|to announce|of))?[:\s-]*", re.I)
+_DIRECTION = re.compile(
+    r"^(?:(?:please|then)\s+)*(?:use|show|open with|start with|end with|include|mention|highlight|"
+    r"avoid|cut to|keep (?:it|the)|make (?:it|the)|format|style|tone|duration|camera|soundtrack|"
+    r"aspect ratio|target audience|call to action)\b", re.I)
+_DATE = re.compile(
+    r"\b(?:(?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?),?\s+)?"
+    r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|"
+    r"\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan\w*|Feb\w*|Mar\w*|Apr\w*|May|Jun\w*|Jul\w*|Aug\w*|Sep\w*|Oct\w*|Nov\w*|Dec\w*)|"
+    r"(?:Jan\w*|Feb\w*|Mar\w*|Apr\w*|May|Jun\w*|Jul\w*|Aug\w*|Sep\w*|Oct\w*|Nov\w*|Dec\w*)\s+\d{1,2}(?:st|nd|rd|th)?)"
+    r"(?:,?\s+\d{4})?\b|\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b", re.I)
+_CLOCK = r"(?:[01]?\d|2[0-3]):[0-5]\d(?:\s?[ap]\.?m\.?)?|(?:1[0-2]|0?[1-9])\s?[ap]\.?m\.?"
+_TIME = re.compile(rf"\b(?:{_CLOCK})(?:\s*(?:[-–—]|to)\s*(?:{_CLOCK}))?(?!\w)", re.I)
+_VENUE = re.compile(r"(?i:\b(?:venue|location|where)\s*:\s*|\bat\s+(?:the\s+)?)"
+                    r"([A-ZÀ-ÖØ-Þ][^.!?;\n]{0,90})")
+_EVENT = re.compile(r"\b(?:workshop|class|screening|exhibition|market|concert|meetup|festival|open day)\b", re.I)
+
+
+def _excerpt(text, words=9, chars=55):
+    text = " ".join(text.strip(" ,.;:—-").split()[:words])
+    if len(text) <= chars:
+        return text
+    shortened = text[:chars]
+    if " " in shortened:
+        return shortened.rsplit(" ", 1)[0]
+    return shortened.rstrip("、。，")
+
+
 def _brief_parts(brief):
     clean = re.sub(r'https?://\S+', '', brief)
-    rows = [re.sub(r'^\s*(?:#{1,6}|[-*])\s*', '', row).strip()
-            for row in clean.splitlines() if row.strip()]
+    rows = [re.sub(r'^\s*(?:#{1,6}|[-*])\s*', '', row).strip() for row in clean.splitlines()]
     rows = [row for row in rows if row and row.lower() != 'url:']
     if not rows:
         raise ValueError("The brief needs a product name or description.")
-    title = re.sub(r'^(?:brand|product|title)\s*:\s*', '', rows[0], flags=re.I)
-    if len(rows) == 1 or len(title) > 70:
-        title = re.split(r'\s+(?:is|makes|offers|helps|lets)\s+|[.!?](?:\s|$)', title, maxsplit=1, flags=re.I)[0]
-    title = ' '.join(title.split()[:8]).strip(' ,:;') or 'First cut'
-    description = ' '.join(rows[1:]) if len(rows) > 1 else rows[0]
-    return title, description
+    raw_title = re.sub(r'^(?:brand|product|title|event|name)\s*:\s*', '', rows[0], flags=re.I)
+    is_heading = (len(rows) > 1 and len(raw_title) <= 70 and not _REQUEST.match(raw_title))
+    raw_title = _REQUEST.sub("", raw_title).strip() or (rows[1] if len(rows) > 1 else rows[0])
+    if not is_heading:
+        raw_title = re.split(r'\s+(?:is|makes|offers|helps|lets)\s+|[.!?。！？;\n]|\s+[—–]\s+', raw_title,
+                             maxsplit=1, flags=re.I)[0]
+        if event := _EVENT.search(raw_title):
+            raw_title = raw_title[:event.end()]
+    if _REQUEST.match(rows[0]):
+        raw_title = re.sub(r'^(?:a|an|the)\s+', '', raw_title, flags=re.I)
+    title = _excerpt(raw_title) or "First cut"
+    return title, "\n".join(rows)
 
 
 def _evidence_lines(description, title):
-    clauses = [part.strip(' ,:;.-') for part in re.split(r'[.!?;:\n]|,\s+(?:and\s+)?|\s+then\s+', description)]
-    clauses = [part for part in clauses if part and part.casefold() != title.casefold()]
-    # Use source phrases for unfamiliar products, without inventing a slogan or a claim.
+    # For invitations, reserve the two remaining shots for when and where.
+    if _EVENT.search(description):
+        date = _DATE.search(description)
+        time = _TIME.search(description)
+        when = " · ".join(m.group().strip() for m in (date, time) if m)
+        place = _VENUE.search(description)
+        if place and when:
+            venue = re.split(r"\s+(?:on|from|at|between|for)\b|[,|]\s*(?:every|this|next|\d)|\s+[—–]\s+",
+                             place.group(1), maxsplit=1, flags=re.I)[0]
+            if date and date.group().casefold() in venue.casefold():
+                venue = re.split(re.escape(date.group()), venue, maxsplit=1, flags=re.I)[0]
+            return [title, when, _excerpt(venue)]
+
+    clauses = re.split(r'[.!?。！？;\n]|、|,\s+(?:and\s+)?|\s+then\s+', description)
     lines = []
-    for part in clauses:
-        words = part.split()
-        if words:
-            lines.append(' '.join(words[:7]).rstrip(',;:'))
+    for clause in clauses:
+        clause = _REQUEST.sub("", clause.strip()).strip(" ,:;-")
+        if not clause or _DIRECTION.match(clause):
+            continue
+        clause = re.sub(r"^(?:brand|product|title|event|name)\s*:\s*", "", clause, flags=re.I)
+        if clause.casefold().startswith(title.casefold()):
+            clause = clause[len(title):].strip(" ,:;-")
+        line = _excerpt(clause)
+        if line and line != title and line not in lines:
+            lines.append(line)
     return [title, lines[0] if lines else title, lines[-1] if len(lines) > 1 else title]
 
 

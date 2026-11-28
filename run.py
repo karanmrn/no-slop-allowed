@@ -9,7 +9,7 @@ import sys
 import time
 from uuid import uuid4
 
-from cut36 import adaptive, critic, director, discovery, editor, footage, graphics, motion, provider, screening, signals, soundtrack, trend_handoff, variants
+from cut36 import adaptive, critic, director, discovery, editor, footage, graphics, motion, provider, screening, scout, signals, soundtrack, trend_handoff, variants
 
 
 def now():
@@ -67,6 +67,18 @@ def main():
             preferences["music"] = args.music
         if args.format:
             preferences["format"] = args.format
+        if not args.signals:
+            try:
+                team_evidence, unavailable = scout.discover(brief, preferences, bool(args.footage))
+            except OSError:
+                team_evidence, unavailable = None, "Discovery could not start."
+            if team_evidence and team_evidence["references"]:
+                supplied, from_scout = team_evidence, True
+            elif team_evidence or os.environ.get("CUT36_SCOUT_ROOT"):
+                step("Use bundled discovery", start, {}, {
+                    "reason": unavailable or "Discovery returned no usable references.",
+                    "provenance": team_evidence["provenance"] if team_evidence else None,
+                })
         if from_scout or supplied.get("references"):
             evidence = dict(supplied, preferences=preferences)
             source = supplied.get("provenance", str(args.signals))

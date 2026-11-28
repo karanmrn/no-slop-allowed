@@ -14,6 +14,10 @@ curl -fsSL https://github.com/karanmrn/no-slop-allowed/releases/latest/download/
 
 This fork contains the [macOS app](apps/Cut36/desktop), [Windows packaging](apps/Cut36/windows), [download page](apps/Cut36/docs/index.html), [discovery and crew workflow](apps/Cut36/skills.md), [credited reference library](apps/Cut36/references/catalogue.md) and [Div's studio pipeline](apps/Cut36/server/pipeline.js). The packaged studio uses the Python judging harness at the repository root. Div's Node studio can also be run from `apps/Cut36` using its own package scripts. The [two-minute demo](DEMO.md) is the team's presentation plan.
 
+## Connect Claude or ChatGPT
+
+Start a film from chat, inspect both openings, and save the version to export from the desktop studio. [Install the Claude plugin or connect ChatGPT](docs/MCP.md).
+
 ## Open the screening room
 
 After installing the dependencies below, run `.venv/bin/python studio.py` and open the local address it prints. Type the product and objective, click **Make the cut**, then compare the openings in the player. Selecting an opening saves it for playback, download and sharing. Creator footage keeps its original synchronized edit. [Screening room details](STUDIO.md).
