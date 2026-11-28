@@ -23,9 +23,11 @@ case "$ref" in *[!0-9a-f]*|'') exit 2 ;; esac
 git init -q --bare "$stage/source"
 git -C "$stage/source" fetch --quiet https://github.com/karanmrn/no-slop-allowed.git refs/heads/main
 git -C "$stage/source" merge-base --is-ancestor "$ref" FETCH_HEAD
+set --
+while IFS= read -r file; do set -- "$@" "$file"; done < "$desktop/distribution/scout-files.txt"
 git -C "$stage/source" archive -o "$stage/runtime.tar" "$ref" -- studio.py run.py requirements.txt \
   'cut36/*.py' cut36/discovery_catalogue.json 'briefs/*.md' \
-  studio_web
+  studio_web "$@"
 mkdir -p "$resources/competition"
 tar -xf "$stage/runtime.tar" -C "$resources/competition"
 echo "$ref" > "$resources/competition/REVISION"

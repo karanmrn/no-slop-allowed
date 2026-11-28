@@ -58,9 +58,10 @@ def main():
         raise ValueError("Expected full harness commit SHA")
     with tempfile.TemporaryDirectory() as temporary:
         source = Path(temporary) / "studio.zip"
+        scout_files = (HERE.parent / "desktop/distribution/scout-files.txt").read_text().splitlines()
         subprocess.run(["git", "-C", str(args.harness), "archive", "--format=zip",
                         "-o", str(source), commit, "studio_web", "cut36", "briefs",
-                        "studio.py", "run.py", "requirements.txt"], check=True)
+                        "studio.py", "run.py", "requirements.txt", *scout_files], check=True)
         with zipfile.ZipFile(source) as archive:
             archive.extractall(studio)
     (studio / "REVISION").write_text(revision, encoding="ascii")
