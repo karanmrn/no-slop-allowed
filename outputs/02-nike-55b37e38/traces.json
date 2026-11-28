@@ -1,0 +1,396 @@
+{
+  "brief": "briefs/02-nike.md",
+  "seed": 36,
+  "started_at": "2026-11-28T13:15:15.679701+00:00",
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "Choose creative direction",
+      "model": null,
+      "inputs": {
+        "brief": "# Nike\n\nURL: https://www.nike.com\n\nA global sportswear brand known for performance footwear, apparel and athlete-led storytelling. Its products span running, football, basketball and everyday lifestyle, bringing together sport, culture and personal ambition.",
+        "seed": 36
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "title": "Nike",
+        "concepts": [
+          "Before the crowd",
+          "The extra possession"
+        ],
+        "selected_concept": "Before the crowd",
+        "rationale": "Chose Before the crowd from the brief's cues: running, footwear, sportswear.",
+        "beats": [
+          {
+            "copy": "Before the crowd.",
+            "image_prompt": "At ground level a lone runner tightens one lace under a stadium light. Empty seats beyond. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "Before the clock.",
+            "image_prompt": "Track-level side view of the same athlete's shoe flexing at the line; shoulders just enter frame. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          },
+          {
+            "copy": "There is the first step.",
+            "image_prompt": "Rear wide of the athlete breaking into the empty bend, with a clean strip of track below. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean."
+          }
+        ]
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "step-2",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 1
+      },
+      "prompt": "At ground level a lone runner tightens one lace under a stadium light. Empty seats beyond. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "At ground level a lone runner tightens one lace under a stadium light. Empty seats beyond. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 36,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-1.jpg",
+            "bytes": 526809,
+            "sha256": "09eddf0180bd34c28c4d17dfbeb568010350cb12571f4cd2540f3d2da81c21a2"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/02-nike-55b37e38/shot-1.jpg"
+      },
+      "duration_ms": 2705
+    },
+    {
+      "id": "step-3",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 2
+      },
+      "prompt": "Track-level side view of the same athlete's shoe flexing at the line; shoulders just enter frame. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Track-level side view of the same athlete's shoe flexing at the line; shoulders just enter frame. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 37,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-2.jpg",
+            "bytes": 495027,
+            "sha256": "9d2ab273cbeae97143e5dd3e6b53f6e2d51750b01295e975a7e426048bb9f6d9"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/02-nike-55b37e38/shot-2.jpg"
+      },
+      "duration_ms": 2594
+    },
+    {
+      "id": "step-4",
+      "name": "Generate shot",
+      "model": "fal-ai/flux/schnell",
+      "inputs": {
+        "shot": 3
+      },
+      "prompt": "Rear wide of the athlete breaking into the empty bend, with a clean strip of track below. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+      "tool_calls": [
+        {
+          "model": "fal-ai/flux/schnell",
+          "tool": "fal.run",
+          "arguments": {
+            "prompt": "Rear wide of the athlete breaking into the empty bend, with a clean strip of track below. Documentary running photography on one rain-dark track before sunrise. Cobalt shadows and floodlight.  Vertical 9:16 cinematography, full-bleed single photographic frame. Unlettered props, plain surfaces, natural shadows from edge to edge. Keep the lower quarter simple and the frame edges clean.",
+            "seed": 38,
+            "image_size": {
+              "width": 576,
+              "height": 1024
+            },
+            "num_inference_steps": 4,
+            "num_images": 1,
+            "output_format": "jpeg"
+          },
+          "result": {
+            "filename": "shot-3.jpg",
+            "bytes": 633501,
+            "sha256": "ff3ae9fbbd6e372b02f7ffbc769ee5cae5b94579aaf1a7e84312eec7708ea7c0"
+          }
+        }
+      ],
+      "outputs": {
+        "asset": "outputs/02-nike-55b37e38/shot-3.jpg"
+      },
+      "duration_ms": 2599
+    },
+    {
+      "id": "step-5",
+      "name": "Compare generated frames",
+      "model": null,
+      "inputs": {
+        "frames": [
+          "outputs/02-nike-55b37e38/shot-1.jpg",
+          "outputs/02-nike-55b37e38/shot-2.jpg",
+          "outputs/02-nike-55b37e38/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "sample_size": [
+          32,
+          48
+        ],
+        "frames": [
+          {
+            "index": 0,
+            "file": "shot-1.jpg",
+            "mean_luma": 68.05,
+            "luma_stddev": 44.36,
+            "luma_p95_minus_p05": 149,
+            "luma_histogram_16_bins": [
+              87,
+              136,
+              374,
+              311,
+              190,
+              118,
+              90,
+              69,
+              47,
+              32,
+              21,
+              20,
+              21,
+              12,
+              4,
+              4
+            ],
+            "max_rgb_channel_stddev": 54.09
+          },
+          {
+            "index": 1,
+            "file": "shot-2.jpg",
+            "mean_luma": 62.65,
+            "luma_stddev": 46.76,
+            "luma_p95_minus_p05": 146,
+            "luma_histogram_16_bins": [
+              115,
+              340,
+              266,
+              226,
+              194,
+              102,
+              92,
+              75,
+              28,
+              22,
+              14,
+              15,
+              13,
+              8,
+              16,
+              10
+            ],
+            "max_rgb_channel_stddev": 55.45
+          },
+          {
+            "index": 2,
+            "file": "shot-3.jpg",
+            "mean_luma": 70.36,
+            "luma_stddev": 56.21,
+            "luma_p95_minus_p05": 180,
+            "luma_histogram_16_bins": [
+              151,
+              298,
+              288,
+              167,
+              122,
+              96,
+              81,
+              77,
+              57,
+              47,
+              36,
+              40,
+              31,
+              27,
+              12,
+              6
+            ],
+            "max_rgb_channel_stddev": 67.11
+          }
+        ],
+        "pairs": [
+          {
+            "indices": [
+              0,
+              1
+            ],
+            "mean_absolute_rgb_difference": 44.53,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              0,
+              2
+            ],
+            "mean_absolute_rgb_difference": 43.33,
+            "near_identical": false
+          },
+          {
+            "indices": [
+              1,
+              2
+            ],
+            "mean_absolute_rgb_difference": 49.63,
+            "near_identical": false
+          }
+        ],
+        "retry_indices": [],
+        "reason": "No flat or near-identical shot detected."
+      },
+      "duration_ms": 141
+    },
+    {
+      "id": "step-6",
+      "name": "Edit selected sequence",
+      "model": null,
+      "inputs": {
+        "images": [
+          "outputs/02-nike-55b37e38/shot-1.jpg",
+          "outputs/02-nike-55b37e38/shot-2.jpg",
+          "outputs/02-nike-55b37e38/shot-3.jpg"
+        ]
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 2.0,
+            "mean_rgb": [
+              54.10395833333333,
+              63.04472222222222,
+              56.65416666666667
+            ],
+            "luma_stddev": 43.478457652684604
+          },
+          {
+            "time": 5.0,
+            "mean_rgb": [
+              67.00270833333333,
+              63.48034722222222,
+              56.18590277777778
+            ],
+            "luma_stddev": 51.792472479652446
+          },
+          {
+            "time": 9.0,
+            "mean_rgb": [
+              69.10756944444445,
+              64.20555555555555,
+              54.23173611111111
+            ],
+            "luma_stddev": 52.93529661551879
+          }
+        ],
+        "edit": {
+          "selected_concept": "Before the crowd",
+          "treatment": "starting line",
+          "scene_seconds": [
+            4.0,
+            2.0,
+            6.0
+          ],
+          "movement": [
+            "creep",
+            "snap",
+            "pull"
+          ],
+          "alignment": "left",
+          "typeface": "bold",
+          "accent": "#96c4ff",
+          "sound": "pulse",
+          "tempo_bpm": 90
+        }
+      },
+      "duration_ms": 1339
+    },
+    {
+      "id": "step-7",
+      "name": "Inspect finished export",
+      "model": null,
+      "inputs": {
+        "video": "outputs/02-nike-55b37e38/final.mp4"
+      },
+      "prompt": null,
+      "tool_calls": [],
+      "outputs": {
+        "width": 720,
+        "height": 1280,
+        "duration": 12.0,
+        "codec": "h264",
+        "has_audio": true,
+        "samples": [
+          {
+            "time": 2.0,
+            "mean_rgb": [
+              54.10395833333333,
+              63.04472222222222,
+              56.65416666666667
+            ],
+            "luma_stddev": 43.478457652684604
+          },
+          {
+            "time": 6.0,
+            "mean_rgb": [
+              72.33777777777777,
+              67.51138888888889,
+              56.34777777777778
+            ],
+            "luma_stddev": 53.56399512580975
+          },
+          {
+            "time": 10.0,
+            "mean_rgb": [
+              67.89805555555556,
+              62.96986111111111,
+              53.33076388888889
+            ],
+            "luma_stddev": 52.717042461891005
+          }
+        ]
+      },
+      "duration_ms": 239
+    }
+  ],
+  "output_video": "outputs/02-nike-55b37e38/final.mp4",
+  "status": "complete",
+  "finished_at": "2026-11-28T13:15:25.300714+00:00"
+}
