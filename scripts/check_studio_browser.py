@@ -307,7 +307,7 @@ def exercise_storyboard_preview(page, origin, path, job):
     field.fill("Preview a film while the final cut renders.")
     field.press("Enter")
     film = page.locator(f'video[src="{preview}"]')
-    preview_region = page.locator("#thread" if path == "/chat" else "#studio-preview")
+    preview_region = page.locator(".archived-reply" if path == "/chat" else "#studio-preview")
     label = preview_region.get_by_text("Storyboard preview · Final cut is rendering", exact=True)
     expect(label).to_be_visible()
     expect(film).to_be_visible()
@@ -324,7 +324,7 @@ def exercise_storyboard_preview(page, origin, path, job):
     assert player.evaluate("player => player.isConnected && player.currentTime > 0")
     finishing = True
     expect(page.locator("#result")).to_be_visible()
-    expect(label).to_be_hidden()
+    expect(page.locator(".storyboard-preview-label:visible")).to_have_count(0)
     expect(page.locator(f'video[src="{preview}"]')).to_have_count(0)
     page.get_by_text("Final visual review", exact=True).click()
     expect(page.get_by_text("The product is easier to recognize.", exact=False)).to_be_visible()
