@@ -1,0 +1,332 @@
+<title>Cut36 Screening Room</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column falling through a painted sky. Films hang on a washing line; every step of the method is a frame with sprocket holes. */
+:root {
+  --sky-a: #9fc6e6; --sky-b: #e2eef6; --cloud: #ffffff; --ink: #1c1930; --muted: #4a4963;
+  --paper: #fffdf6; --edge: rgba(28,25,48,.16); --line: rgba(28,25,48,.28);
+  --leader: #c8322b; --on-leader: #ffffff; --mustard: #d9a01a; --night: #15132a; --on-night: #f6f2e8;
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --sky-a: #0f1330; --sky-b: #2c2554; --cloud: #3a3f74; --ink: #f4f0e5; --muted: #bdb9d3;
+  --paper: #1b1f43; --edge: rgba(255,255,255,.16); --line: rgba(255,255,255,.3);
+  --leader: #ff7466; --on-leader: #220b09; --mustard: #f2c24f; --night: #070818; --on-night: #f6f2e8; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --sky-a: #0f1330; --sky-b: #2c2554; --cloud: #3a3f74; --ink: #f4f0e5; --muted: #bdb9d3;
+  --paper: #1b1f43; --edge: rgba(255,255,255,.16); --line: rgba(255,255,255,.3);
+  --leader: #ff7466; --on-leader: #220b09; --mustard: #f2c24f; --night: #070818; --on-night: #f6f2e8; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: linear-gradient(180deg, var(--sky-a), var(--sky-b) 70%) fixed var(--sky-b); color: var(--ink); font: 400 17px/1.55 var(--body); overflow-x: hidden }
+.wrap { max-width: 1060px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+h1, h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.02; letter-spacing: -.02em; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(2.6rem, 7.2vw, 5.4rem) } h1 em, h2 em { font-style: italic; font-weight: 400; color: var(--leader) }
+h2 { font-size: clamp(2rem, 4.6vw, 3.4rem) } h3 { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.08 }
+p { margin: 0; max-width: 62ch } .lede { font-size: 1.2rem; line-height: 1.5 }
+.tag { font: 500 .74rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted) }
+a { color: inherit }
+
+/* the sky */
+.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden }
+.cloud { position: absolute; width: 240px; height: 64px; background: var(--cloud); border-radius: 64px; opacity: .92; animation: drift linear infinite }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: var(--cloud); border-radius: 50% }
+.cloud::before { width: 96px; height: 96px; left: 34px; top: -44px } .cloud::after { width: 130px; height: 120px; left: 96px; top: -62px }
+.c1 { top: 9%; animation-duration: 120s; animation-delay: -30s } .c2 { top: 34%; transform: scale(.6); animation-duration: 170s; animation-delay: -110s; opacity: .7 }
+.c3 { top: 62%; animation-duration: 140s; animation-delay: -70s } .c4 { top: 82%; transform: scale(.75); animation-duration: 200s; animation-delay: -20s; opacity: .75 }
+@keyframes drift { from { left: -320px } to { left: 110% } }
+.reel { position: absolute; right: -70px; top: -60px; width: 300px; height: 300px; animation: spin 60s linear infinite; opacity: .9 }
+.reel circle.rim { fill: var(--mustard) } .reel circle.hole { fill: var(--sky-a) } .reel circle.hub { fill: var(--ink) }
+@keyframes spin { to { transform: rotate(360deg) } }
+
+main, header, footer { position: relative; z-index: 1 }
+
+/* hero */
+.hero { overflow-x: clip }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 40px; align-items: center; padding-block: 52px 34px }
+.hero .copy { display: flex; flex-direction: column; gap: 22px; min-width: 0 }
+.lead { display: flex; flex-direction: column; gap: 14px; align-items: center; min-width: 0 } .lead .fact { text-align: center; max-width: 34ch }
+.lineband { overflow-x: clip } .lineband .wrap { padding-block: 8px 30px; display: flex; flex-direction: column; gap: 6px; align-items: center }
+.stage { position: relative; width: 100%; aspect-ratio: 6 / 2.75; min-width: 0 }
+.rope { position: absolute; left: -4%; top: 2%; width: 108%; height: 30% } .rope path { fill: none; stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke }
+.hang { position: absolute; width: 12.5%; aspect-ratio: 9 / 16; border-radius: 14px; background: var(--night); box-shadow: 0 22px 40px -18px rgba(0,0,0,.5); border: 5px solid var(--night); transform-origin: 50% -6%; animation: sway ease-in-out infinite alternate; text-decoration: none; display: block }
+.hang img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block }
+.hang .peg { position: absolute; left: 50%; top: -22px; width: 12px; height: 34px; margin-left: -6px; background: var(--mustard); border-radius: 3px; box-shadow: inset 0 -12px 0 rgba(0,0,0,.14) }
+.hang b { position: absolute; left: 8px; bottom: 8px; font: 500 .62rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; background: var(--paper); color: var(--ink); padding: 5px 7px; border-radius: 4px }
+.h1 { left: 17%; top: 15%; animation-duration: 4.6s } .h2 { left: 43.75%; top: 24%; animation-duration: 5.4s; animation-delay: -2s } .h3 { left: 70.5%; top: 16%; animation-duration: 5s; animation-delay: -1s }
+@keyframes sway { from { transform: rotate(-3.2deg) } to { transform: rotate(3.2deg) } }
+.plane { position: absolute; width: 46px; height: 46px; animation: fly 11s linear infinite; fill: var(--paper); stroke: var(--ink); stroke-width: 1.5 }
+@keyframes fly { 0% { left: -14%; top: 80%; transform: rotate(-24deg) } 45% { left: 40%; top: 88%; transform: rotate(-6deg) } 100% { left: 104%; top: 62%; transform: rotate(-28deg) } }
+
+/* bands and frames */
+.band .wrap { padding-block: 64px; display: flex; flex-direction: column; gap: 22px }
+.sheet { background: var(--paper); border: 1px solid var(--edge); border-radius: 6px; padding: 22px 24px; font: 400 .95rem/1.6 var(--mono); max-width: 640px; transform: rotate(-1.2deg); box-shadow: 0 18px 30px -22px rgba(0,0,0,.45) }
+.sheet b { font-weight: 500; color: var(--leader) }
+.crew { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 8px }
+.crew div { display: flex; flex-direction: column; gap: 6px; min-width: 0 } .crew svg { width: 54px; height: 54px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.crew b { font: 500 1rem/1.2 var(--display) } .crew span { font-size: .9rem; color: var(--muted) }
+
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 34px }
+.frame { position: relative; overflow: hidden; background: var(--paper); border: 1px solid var(--edge); border-radius: 18px; padding: 44px 30px 34px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); gap: 34px; align-items: center; box-shadow: 0 30px 50px -36px rgba(0,0,0,.5) }
+.frame::before, .frame::after { content: ""; position: absolute; left: 22px; right: 22px; height: 10px; background: radial-gradient(circle at 9px 5px, var(--sky-a) 4.2px, transparent 4.6px) 0 0 / 28px 10px repeat-x; opacity: .9 }
+.frame::before { top: 14px } .frame::after { bottom: 12px }
+.frame:nth-child(even) .txt { order: 2 }
+.txt { display: flex; flex-direction: column; gap: 14px; min-width: 0 } .vis { min-width: 0; display: flex; justify-content: center }
+.no { font: 500 .74rem/1 var(--mono); letter-spacing: .14em; color: var(--leader) }
+.fact { font: 400 .86rem/1.5 var(--mono); color: var(--muted) }
+[data-rise] { transition: transform .9s cubic-bezier(.2,.8,.2,1) } .js [data-rise]:not(.in) { transform: translateY(34px) rotate(.6deg) }
+
+/* visuals */
+.brandkit { position: relative; width: min(100%, 360px); aspect-ratio: 1 / 1 }
+.brandkit img { position: absolute; right: 0; top: 12%; width: 66%; height: 76%; object-fit: contain; object-position: right center; filter: drop-shadow(0 26px 24px rgba(0,0,0,.3)); animation: bob 6s ease-in-out infinite alternate }
+@keyframes bob { from { transform: translateY(-8px) rotate(-3deg) } to { transform: translateY(10px) rotate(2deg) } }
+.chip { position: absolute; font: 500 .72rem/1 var(--mono); letter-spacing: .06em; background: var(--night); color: var(--on-night); padding: 9px 11px; border-radius: 999px; white-space: nowrap; display: flex; align-items: center; gap: 8px }
+.chip i { width: 14px; height: 14px; border-radius: 50%; background: #0b5193; border: 2px solid var(--on-night) }
+.k1 { left: 0; top: 14% } .k2 { left: 2%; top: 46% } .k3 { left: 0; bottom: 12% }
+canvas#stars { width: 100%; aspect-ratio: 5 / 4; border-radius: 12px; background: var(--night); display: block }
+.weights { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; font: 400 .82rem/1.2 var(--mono) }
+.weights i { height: 10px; border-radius: 999px; background: var(--leader); display: block } .weights i.o { background: var(--mustard) }
+.cands { width: 100%; display: flex; flex-direction: column; gap: 10px }
+.cand { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 10px; font-size: .92rem }
+.cand span.bar { height: 8px; border-radius: 99px; background: var(--line); position: relative; overflow: hidden } .cand span.bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 99px }
+.cand small { font: 400 .74rem/1 var(--mono); color: var(--muted) } .cand .t { min-width: 0 } .cand .t small { display: block; margin-top: 5px; line-height: 1.35 }
+.cand.pick { border-color: var(--leader); border-width: 2px } .cand.pick span.bar i { background: var(--leader) }
+.stamp { font: 500 .66rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--on-leader); background: var(--leader); padding: 6px 8px; border-radius: 4px; transform: rotate(-4deg); display: inline-block }
+.script { width: 100%; font: 400 .9rem/1.5 var(--mono); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px }
+.script dt { color: var(--leader); text-transform: uppercase; font-size: .68rem; letter-spacing: .12em; padding-top: 4px } .script dd { margin: 0 }
+.polaroid { background: var(--on-night); padding: 12px 12px 44px; border-radius: 4px; width: min(100%, 300px); transform: rotate(2.4deg); box-shadow: 0 26px 40px -22px rgba(0,0,0,.6); position: relative }
+.polaroid img { display: block; width: 100%; border-radius: 2px } .polaroid span { position: absolute; left: 14px; bottom: 13px; font: 400 .76rem/1 var(--mono); color: #15132a }
+.phone { position: relative; width: min(100%, 300px); aspect-ratio: 9 / 16; background: var(--night); border: 7px solid var(--night); border-radius: 30px; box-shadow: 0 34px 60px -30px rgba(0,0,0,.7); overflow: hidden }
+.phone video { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 22px; background: var(--night) }
+.phone button { position: absolute; right: 12px; bottom: 12px; font: 500 .7rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; border: 0; border-radius: 999px; padding: 10px 13px; background: var(--paper); color: var(--ink); cursor: pointer }
+.phone button:focus-visible, a:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px }
+.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; width: 100% }
+.checks li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; font-size: .95rem }
+.checks svg { width: 22px; height: 22px; stroke: var(--leader); fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px }
+.film { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; min-width: 0 }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px } .shots img { width: 100%; border-radius: 12px; border: 1px solid var(--edge); display: block }
+footer .wrap { padding-block: 70px 90px; display: flex; flex-direction: column; gap: 18px }
+footer h2 { font-size: clamp(2.4rem, 6.5vw, 4.6rem) }
+@media (max-width: 760px) {
+  .hero .wrap, .frame, .pair { grid-template-columns: minmax(0, 1fr) } .frame:nth-child(even) .txt { order: 0 }
+  .stage { aspect-ratio: 6 / 5.4 } .hang { width: 27% } .h1 { left: 4%; top: 13% } .h2 { left: 36.5%; top: 21% } .h3 { left: 69%; top: 14% } .rope { height: 26% }
+  .crew { grid-template-columns: repeat(2, minmax(0, 1fr)) } .reel { width: 190px; height: 190px; right: -60px; top: -50px } .frame { padding: 40px 18px 32px }
+  .cand { grid-template-columns: minmax(0, 1fr) 64px } .cand .stamp, .cand .rank { grid-column: 1 / -1; justify-self: start }
+}
+@media (prefers-reduced-motion: reduce) { .cloud, .reel, .hang, .plane, .brandkit img { animation: none } [data-rise] { transition: none } .js [data-rise]:not(.in) { transform: none } }
+</style>
+
+<div class="sky" aria-hidden="true">
+  <svg class="reel" viewBox="0 0 200 200"><circle class="rim" cx="100" cy="100" r="96"/><circle class="hole" cx="100" cy="42" r="21"/><circle class="hole" cx="155" cy="82" r="21"/><circle class="hole" cx="134" cy="147" r="21"/><circle class="hole" cx="66" cy="147" r="21"/><circle class="hole" cx="45" cy="82" r="21"/><circle class="hub" cx="100" cy="100" r="11"/></svg>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="copy">
+      <span class="tag">Cut36 · a roll of thirty-six frames</span>
+      <h1>Tell it what you’re selling. It comes back with <em>a film.</em></h1>
+      <p class="lede">Cut36 is a director you talk to. You type one brief. It finds an edit that already works, writes the story, draws it, shoots it and cuts it. Then it watches its own film and sends back whatever isn’t good enough.</p>
+      <p class="fact">Built in one day at No Slop Allowed, London.</p>
+    </div>
+    <div class="lead">
+      <div class="phone"><video src="media/cut36.mp4" poster="media/cut36.jpg" muted loop playsinline preload="metadata"></video><button type="button" id="snd-cut36" data-sound>Sound on</button></div>
+      <p class="fact">The launch film. Every picture in it is the real studio or a film it made today.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="lineband" aria-label="Three films it made today">
+  <div class="wrap">
+    <div class="stage">
+      <svg class="rope" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q300 118 600 26"/></svg>
+      <a class="hang h1" href="#film-ugc" aria-label="The oat milk film"><i class="peg"></i><img src="media/ugc.jpg" alt="A woman in her kitchen holding a green carton of oat milk"><b>Creator</b></a>
+      <a class="hang h2" href="#film-drake" aria-label="The Drake film"><i class="peg"></i><img src="media/drake.jpg" alt="Yellow poster reading Hip-hop. R&B. Pop."><b>Motion</b></a>
+      <a class="hang h3" href="#film-lv" aria-label="The Louis Vuitton film"><i class="peg"></i><img src="media/lv.jpg" alt="A monogram trunk and bag in a shaft of light"><b>Launch</b></a>
+      <svg class="plane" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 22 45 4 30 44 22 28Z"/><path d="M22 28 45 4"/></svg>
+    </div>
+    <p class="fact">Three of the films it made today, hung out to dry. Pick one to jump to it.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <span class="tag">The problem</span>
+    <h2>Making a clip takes thirty seconds. Knowing <em>what to make</em> is the hard part.</h2>
+    <p class="lede">Most AI video looks like slop because it skips the thinking a real crew does before the camera comes out. Nobody studied a reference. Nobody wrote a story. Nobody drew a storyboard. Nobody said “that shot is wrong, do it again.” Cut36 does those four jobs, in that order.</p>
+    <div class="crew">
+      <div data-rise><svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="12"/><path d="M30 30 43 43"/><path d="M15 21h12M21 15v12"/></svg><b>The scout</b><span>goes and finds what already earned attention.</span></div>
+      <div data-rise><svg viewBox="0 0 48 48"><path d="M9 40 13 28 34 7l7 7-21 21z"/><path d="M29 12l7 7M9 40h30"/></svg><b>The writer</b><span>writes the story and tests it on a stranger.</span></div>
+      <div data-rise><svg viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="26" rx="2"/><path d="M6 27l10-9 8 7 6-5 12 9M18 35v6M30 35v6M12 41h24"/></svg><b>The artist</b><span>draws the shots before any video is made.</span></div>
+      <div data-rise><svg viewBox="0 0 48 48"><path d="M4 24s8-13 20-13 20 13 20 13-8 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6"/></svg><b>The critic</b><span>watches the finished film and sends it back.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <span class="tag">One brief, followed all the way through</span>
+    <h2>Here is everything it was given for the <em>oat milk</em> film.</h2>
+    <div class="sheet" data-rise><b>Minor Figures</b><br>https://minorfigures.com<br><br>An East London coffee and plant-based drinks company best known for barista oat milk, canned nitro cold brew and chai concentrate, sold across specialty cafes and supermarkets.</div>
+    <p>No footage. No creative direction. Nobody answering questions. Seven things happened next.</p>
+    <ol class="steps">
+      <li class="frame" data-rise>
+        <div class="txt"><span class="no">1 of 7</span><h3>It reads the brand like a customer would.</h3>
+          <p>It opens the site the way your phone does and takes what is really there: the product photos, the brand’s blue, and the typeface its headlines are set in.</p>
+          <p>That matters at the end. The last frame of the film is built from these parts, so it looks like Minor Figures made it.</p>
+          <p class="fact">Found: 9 product photos, 4 page captures, the colour #0b5193, the typeface Bureau Grot Wide.</p></div>
+        <div class="vis"><div class="brandkit"><img src="media/carton.png" alt="The real Minor Figures Barista Oat carton, cut out of its product photo"><span class="chip k1">9 product photos</span><span class="chip k2"><i></i>#0b5193</span><span class="chip k3">Bureau Grot Wide</span></div></div>
+      </li>
+      <li class="frame" data-rise>
+        <div class="txt"><span class="no">2 of 7 · the discovery engine</span><h3>It goes looking for what already works.</h3>
+          <p>Before it has a single idea, it looks for videos that have already earned attention. It searches live for real ads in the same category, reads public lists of launch films, and goes through the reels our team admires. Then it measures every one.</p>
+          <p>A share or a repost counts most, because someone put their own name on it. Comments come next. Likes count least.</p>
+          <div class="weights" aria-label="How much each signal counts">
+            <span>shares, reposts</span><i style="width:100%"></i><span>×4</span>
+            <span>small account, huge views</span><i class="o" style="width:87.5%"></i><span>×3.5</span>
+            <span>comments</span><i style="width:50%"></i><span>×2</span>
+            <span>likes</span><i style="width:25%"></i><span>×1</span>
+          </div>
+          <p>The mustard bar is our favourite test. Divide the views by the followers. When a small account has a huge video, the format did the work, and that is the one worth learning from.</p>
+          <p class="fact">When a platform hides a number, it says so and does not guess. On this run Instagram would not show shares, and the report says exactly that.</p></div>
+        <div class="vis"><canvas id="stars" role="img" aria-label="Dozens of videos drifting like stars; one of them glows"></canvas></div>
+      </li>
+      <li class="frame" data-rise>
+        <div class="txt"><span class="no">3 of 7</span><h3>Numbers find the candidates. Eyes choose.</h3>
+          <p>The numbers put a typeface tutorial first. So the director looked at the actual frames of the top four and overruled the ranking.</p>
+          <p>Its reason, word for word: “One person talking straight to a phone camera, holding a small object in hand, with direct delivery, captions and cutaways. It’s easy to adapt to a creator holding a Minor Figures can or carton.”</p></div>
+        <div class="vis"><div class="cands">
+          <div class="cand"><span class="t">Mala Studio, designing a typeface<small>ranked first by the numbers</small></span><span class="bar"><i style="width:60%"></i></span><small>0.60</small></div>
+          <div class="cand pick"><span class="t">Willa’s Vlogs, showing the edit<small>191,021 likes · 333 comments</small></span><span class="bar"><i style="width:55%"></i></span><span class="stamp">chosen by eye</span></div>
+          <div class="cand"><span class="t">1Password, No More Sticky Notes<small>a real ad, wrong shape for this</small></span><span class="bar"><i style="width:33%"></i></span><small>0.33</small></div>
+          <div class="cand"><span class="t">Nike, Dream Crazier<small>16× more views than followers</small></span><span class="bar"><i style="width:32%"></i></span><small>0.32</small></div>
+        </div></div>
+      </li>
+      <li class="frame" data-rise>
+        <div class="txt"><span class="no">4 of 7</span><h3>It writes the story, then tests it on a stranger.</h3>
+          <p>The script comes before any picture. Then a second model reads it cold, knowing nothing, and has to say what is being sold.</p>
+          <p>It answered: “A carton of Minor Figures Barista Oat, an oat milk from East London that is promoted as a coffee milk.” The first draft was sent back. The second one passed.</p></div>
+        <div class="vis"><dl class="script">
+          <dt>Hook</dt><dd>Every morning my oat milk curdles in the coffee.</dd>
+          <dt>Problem</dt><dd>Grey, grainy, undrinkable. I just pour it out.</dd>
+          <dt>Reveal</dt><dd>So I switched to Minor Figures Barista Oat. It’s oat milk from East London.</dd>
+          <dt>How</dt><dd>It steams properly. Glossy, thick foam.</dd>
+          <dt>How</dt><dd>And it pours straight into espresso without splitting.</dd>
+          <dt>Payoff</dt><dd>Same coffee, no clumps. I actually finish it now.</dd>
+        </dl></div>
+      </li>
+      <li class="frame" data-rise>
+        <div class="txt"><span class="no">5 of 7</span><h3>It casts before it films.</h3>
+          <p>This is one still, drawn before any video exists. The creator, her kitchen, and the real carton in her hand.</p>
+          <p>The video is then filmed from this frame, so the person and the product stay the same in every shot. This is the picture that stops the carton turning into a different carton halfway through.</p>
+          <p class="fact">Cast as: early thirties, messy bun, grey jumper, a small East London flat, morning light.</p></div>
+        <div class="vis"><div class="polaroid"><img src="media/casting.jpg" alt="The casting frame: a woman with a messy bun in a small kitchen holding the green Minor Figures carton"><span>casting frame · drawn, not filmed</span></div></div>
+      </li>
+      <li class="frame" data-rise id="film-ugc">
+        <div class="txt"><span class="no">6 of 7</span><h3>It films, cuts and captions.</h3>
+          <p>The take is 26 seconds of her talking to her phone. The edit starts on her first word and cuts on her sentences.</p>
+          <p>Every caption is timed to the word she is saying. Our first version guessed the timing and landed a second and a half late. We caught it, and now the film is checked against what is actually heard.</p></div>
+        <div class="vis"><div class="phone"><video src="media/ugc.mp4" poster="media/ugc.jpg" muted loop playsinline preload="metadata"></video><button type="button" id="snd-ugc" data-sound>Sound on</button></div></div>
+      </li>
+      <li class="frame" data-rise>
+        <div class="txt"><span class="no">7 of 7</span><h3>It watches its own film.</h3>
+          <p>Two viewers watch the export. One knows nothing and has to say what the product is. The other scores it like a producer would. What fails goes back in, for up to three rounds.</p>
+          <p>Every decision on the way is written down in a trace file, so anyone can read how a film was made and why.</p></div>
+        <div class="vis"><ul class="checks">
+          <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span>Does the first second make you stay?</span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span>Could a stranger say what it is and what it does?</span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span>Is the product the same real product in every shot?</span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span>Does anything give away that a machine made it?</span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span>Do the captions sit on the words?</span></li>
+        </ul></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <span class="tag">Same engine, two other kinds of film</span>
+    <h2>A person talking is one kind. Here are the <em>other two.</em></h2>
+    <div class="pair">
+      <div class="film" id="film-drake" data-rise>
+        <div class="phone"><video src="media/drake.mp4" poster="media/drake.jpg" muted loop playsinline preload="metadata"></video><button type="button" id="snd-drake" data-sound>Sound on</button></div>
+        <h3>Drake, as motion graphics.</h3>
+        <p>For films made of type, it does not design from scratch every time. It works from a playbook: one continuous canvas, a camera that moves on the beat, and a small set of moves it knows how to do well.</p>
+        <p class="fact">Every word on screen comes from the brief: Toronto, three genres, three albums.</p>
+      </div>
+      <div class="film" id="film-lv" data-rise>
+        <div class="phone"><video src="media/lv.mp4" poster="media/lv.jpg" muted loop playsinline preload="metadata"></video><button type="button" id="snd-lv" data-sound>Sound on</button></div>
+        <h3>Louis Vuitton, as a launch film.</h3>
+        <p>For launch films the pictures carry everything. It storyboards the shots, generates the footage from those frames, then finishes with music, the footage’s own sound and a quiet wordmark.</p>
+        <p class="fact">No voiceover and no captions. Not every film needs someone talking.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <span class="tag">The studio</span>
+    <h2>You talk to it like you’d talk to <em>a person.</em></h2>
+    <p class="lede">It shows you the stage it is at, the reference it picked, the storyboard and the raw take as they land. Point at any second of the film and say what should change. If you love a film, save how it was made as a playbook and run it on the next product.</p>
+    <div class="shots"><img data-rise src="media/studio-review.jpg" alt="The studio: the critic’s notes on a film, with timestamps, and the director’s decision"><img data-rise src="media/studio-timeline.jpg" alt="The studio: a film playing above its one-track shot timeline"></div>
+    <p class="fact">On the left, the critic’s real notes on a film it made today. On the right, that film on its timeline.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <h2>One brief in. One finished film <em>out.</em></h2>
+    <p class="lede">Every film here has its trace beside it in the repository, so you can check our working.</p>
+    <p class="fact">github.com/karanmrn/no-slop-allowed · apps/Cut36</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  document.documentElement.classList.add('js');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // things rise into place as they arrive (they are always visible; only their position eases)
+  const rise = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); rise.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('[data-rise]').forEach((el) => rise.observe(el));
+  // films play (muted) while on screen
+  const vids = [...document.querySelectorAll('video')];
+  const play = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.45 });
+  vids.forEach((v) => play.observe(v));
+  document.querySelectorAll('[data-sound]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.parentElement.querySelector('video'); const on = v.muted;
+    vids.forEach((o) => { o.muted = true; const ob = o.parentElement.querySelector('[data-sound]'); if (ob) ob.textContent = 'Sound on'; });
+    if (on) { v.muted = false; v.currentTime = 0; v.play().catch(() => {}); b.textContent = 'Sound off'; }
+  }));
+  // the discovery sky: every dot is a video; size is its signal; one small account with a huge video glows
+  const cv = document.getElementById('stars'); if (!cv) return; const ctx = cv.getContext('2d');
+  let seed = 36; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const dots = Array.from({ length: 54 }, (_, i) => ({ x: rnd(), y: rnd(), vx: (rnd() - .5) * .00022, vy: (rnd() - .5) * .00022, r: 1.6 + rnd() * rnd() * 7, pick: i === 17 }));
+  Object.assign(dots[17], { r: 3.2, x: .46, y: .44, vx: 0, vy: 0 });
+  const tok = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let W = 0, H = 0;
+  const fit = () => { const r = cv.getBoundingClientRect(); const d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
+  const draw = (t) => {
+    const fg = tok('--on-night'), hot = tok('--mustard'), red = tok('--leader');
+    ctx.clearRect(0, 0, W, H);
+    const sweep = ((t / 5200) % 1.3 - .15) * W;
+    for (const a of dots) { a.x = (a.x + a.vx * 16 + 1) % 1; a.y = (a.y + a.vy * 16 + 1) % 1; }
+    ctx.lineWidth = 1;
+    for (let i = 0; i < dots.length; i++) for (let j = i + 1; j < dots.length; j++) { const a = dots[i], b = dots[j]; const dx = (a.x - b.x) * W, dy = (a.y - b.y) * H; const d = Math.hypot(dx, dy); if (d < 74) { ctx.globalAlpha = (1 - d / 74) * .22; ctx.strokeStyle = fg; ctx.beginPath(); ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W, b.y * H); ctx.stroke(); } }
+    for (const a of dots) { const x = a.x * W, y = a.y * H; const near = Math.max(0, 1 - Math.abs(x - sweep) / 70);
+      if (a.pick) { const p = (t / 1400) % 1; ctx.globalAlpha = 1 - p; ctx.strokeStyle = red; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10 + p * 46, 0, 7); ctx.stroke(); ctx.globalAlpha = .9; ctx.strokeStyle = hot; ctx.beginPath(); ctx.arc(x, y, 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = hot; ctx.beginPath(); ctx.arc(x, y, a.r + 2, 0, 7); ctx.fill(); ctx.fillStyle = fg; ctx.font = '500 11px ' + tok('--mono'); ctx.fillText('small account', x + 44, y - 4); ctx.fillText('huge video', x + 44, y + 11); }
+      else { ctx.globalAlpha = .34 + near * .6; ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y, a.r, 0, 7); ctx.fill(); } }
+    ctx.globalAlpha = .1; ctx.fillStyle = fg; ctx.fillRect(sweep - 1, 0, 2, H); ctx.globalAlpha = 1;
+    if (!still) requestAnimationFrame(draw);
+  };
+  fit(); addEventListener('resize', fit); requestAnimationFrame(draw);
+})();
+</script>
