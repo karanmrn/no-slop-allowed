@@ -43,6 +43,8 @@ export function chooseTransitions(shots, { type = 'launch', voiceLed = false } =
   let k = 0;
   for (let i = 0; i < shots.length - 1; i++) {
     const a = shots[i], b = shots[i + 1]; const ka = kindOf(a), kb = kindOf(b); const ba = baseOf(a), bb = baseOf(b);
+    // two windows of one continuous render: the picture already flows across the join
+    if (a.continuous && b.continuous) { out.push('cut'); last = 'cut'; continue; }
     let t = 'cut';
     const contiguous = ba?.engine === 'footage' && bb?.engine === 'footage' && ba.asset === bb.asset && Math.abs((bb.in || 0) - ((ba.in || 0) + a.dur * (ba.speed || 1))) < 0.09;
     const toCard = kb.startsWith('card:') || kb.startsWith('scene:');
