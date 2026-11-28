@@ -5399,6 +5399,27 @@
       },
       "duration_ms": 5305,
       "started_at": "2026-11-28T15:33:43.986Z"
+    },
+    {
+      "type": "tool",
+      "name": "editor.launch_cut",
+      "at": "2026-11-28T16:27:22.902Z",
+      "inputs": {
+        "tool": "scripts/launch-cut.js (no generation)",
+        "picture": "the generated master (bytedance/seedance-2.5/flash/reference-to-video, 720x1280)"
+      },
+      "outputs": {
+        "file": "launch-cut.mp4",
+        "seconds": 29.2,
+        "dark_dips_removed_frames": [
+          [
+            577,
+            589
+          ]
+        ],
+        "wordmark": "NIKE / Just do it",
+        "sound": "the generated music over the master's natural sound"
+      }
     }
   ]
 }

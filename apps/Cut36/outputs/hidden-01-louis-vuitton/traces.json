@@ -5613,6 +5613,30 @@
       },
       "duration_ms": 5891,
       "started_at": "2026-11-28T15:47:49.690Z"
+    },
+    {
+      "type": "tool",
+      "name": "editor.launch_cut",
+      "at": "2026-11-28T16:27:22.902Z",
+      "inputs": {
+        "tool": "scripts/launch-cut.js (no generation)",
+        "picture": "the generated master (bytedance/seedance-2.5/flash/reference-to-video, 720x1280)",
+        "why": "a voiceless cut: no captions, no 3D title, no card"
+      },
+      "outputs": {
+        "file": "launch-cut.mp4",
+        "seconds": 25.1,
+        "dark_dips_removed_frames": [
+          [
+            224,
+            234
+          ]
+        ],
+        "picture_ends_at": 21.5,
+        "reason_for_end": "the last two shots of the master carried garbled generated lettering, so the film ends on the trunk-and-bag frame, held and dimmed under the wordmark",
+        "wordmark": "LOUIS VUITTON / Paris, 1854",
+        "sound": "the generated music at 0.85 over the master's natural sound at 0.35"
+      }
     }
   ]
 }

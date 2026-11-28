@@ -43,7 +43,7 @@ export const styleId = (name) => { const k = String(name || '').toLowerCase().tr
 
 export function styleDirection(style) {
   const s = ART_STYLES[styleId(style)] || null;
-  return `ART STYLE (asked for by the creator — the whole film is made this way, every shot, storyboard and generated frame): ${s ? `${s.label} — ${s.look}` : String(style).slice(0, 160)}`;
+  return `ART STYLE (asked for by the creator — the whole film is made this way, every shot, storyboard and generated frame): ${s ? `${s.label} — ${s.look}` : String(style).slice(0, 520)}`;
 }
 
 /** Surprise me: pick a style the product has not been seen in, and take the brakes off the concept. */

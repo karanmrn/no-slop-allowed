@@ -9073,6 +9073,21 @@
         "size": "1080x1920",
         "note": "a second cut of the same film with no voiceover and no captions: a music-driven launch film"
       }
+    },
+    {
+      "type": "tool",
+      "name": "editor.launch_cut",
+      "at": "2026-11-28T16:27:22.902Z",
+      "inputs": {
+        "tool": "scripts/launch-cut.js (no generation)",
+        "picture": "the generated master (kling/v4/reference-to-video, 1080x1920)"
+      },
+      "outputs": {
+        "file": "launch-cut-1080p.mp4",
+        "seconds": 30.2,
+        "replaces": "the earlier hand-made cut of the same name",
+        "wordmark": "EP-133 K.O. II / teenage engineering"
+      }
     }
   ]
 }
