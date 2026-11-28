@@ -78,7 +78,7 @@ export async function composeShot(shot, ctx) {
       fc.push(`color=c=${String(layer.color || '#000000').replace('#', '0x')}:s=${r.w}x${r.h}:r=${fps}:d=${D.toFixed(3)},format=yuva420p${layer.opacity != null && layer.opacity < 1 ? `,colorchannelmixer=aa=${layer.opacity}` : ''}[${label}]`);
     } else if (layer.type === 'frames') {
       idx = add(['-framerate', String(layer.fps || fps), '-start_number', '0', '-i', path.join(layer.src, '%05d.png')]);
-      chain = `[${idx}:v]fps=${fps},format=rgba${full ? '' : `,scale=${r.w}:${r.h}:flags=lanczos`}`;
+      chain = `[${idx}:v]fps=${fps}:start_time=0,format=rgba${full ? '' : `,scale=${r.w}:${r.h}:flags=lanczos`}`;
       if (layer.opacity != null && layer.opacity < 1) chain += `,colorchannelmixer=aa=${layer.opacity}`;
       fc.push(`${chain}[${label}]`);
     } else {
@@ -98,14 +98,15 @@ export async function composeShot(shot, ctx) {
         }
       }
       const parts = [];
-      if (!isImage && speed !== 1) parts.push(`setpts=PTS/${speed}`);
-      parts.push(`fps=${fps}`);
+      // pin the first decoded frame to t=0: otherwise a late first frame lets the black base show through at the cut
+      if (!isImage) parts.push(speed !== 1 ? `setpts=(PTS-STARTPTS)/${speed}` : 'setpts=PTS-STARTPTS');
+      parts.push(`fps=${fps}:start_time=0`);
       const [fx, fy] = layer.focus || [0.5, 0.4];
       let blurHead = null;
       if (layer.fit === 'blur') {
         // whole image visible, floating over a blurred, darkened copy of itself that fills the frame
         const inset = layer.inset ?? 0.9;
-        fc.push(`[${idx}:v]fps=${fps},split[bs${n}][fs${n}]`);
+        fc.push(`[${idx}:v]${isImage ? '' : 'setpts=PTS-STARTPTS,'}fps=${fps}:start_time=0,split[bs${n}][fs${n}]`);
         fc.push(`[bs${n}]scale=${r.w}:${r.h}:force_original_aspect_ratio=increase:flags=bilinear,crop=${r.w}:${r.h},gblur=sigma=34,eq=brightness=-0.16:saturation=1.15[bb${n}]`);
         fc.push(`[fs${n}]scale=${even(r.w * inset)}:${even(r.h * inset)}:force_original_aspect_ratio=decrease:flags=lanczos[ff${n}]`);
         fc.push(`[bb${n}][ff${n}]overlay=(W-w)/2:(H-h)/2[bl${n}]`);

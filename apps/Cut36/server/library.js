@@ -87,6 +87,17 @@ function normalizeFormat(f) {
   return { name: String(f.name || '').slice(0, 40), mechanic: String(f.mechanic || '').slice(0, 220), serves, needs: String(f.needs || '').slice(0, 30) };
 }
 
+/** Frames of the reference itself (cached): what the director and critic look at, not a description of it. */
+export async function referenceSheet(ref, { cells = 10 } = {}) {
+  const out = path.join(ensureDir(path.join(DATA_DIR, 'cache', 'refsheets')), `${ref.id}-${cells}.jpg`);
+  if (fs.existsSync(out)) return out;
+  const meta = await probe(ref.file);
+  const span = Math.min(meta.duration, 40);
+  const times = Array.from({ length: cells }, (_, i) => round((span * (i + 0.5)) / cells, 2));
+  await contactSheet(ref.file, times, out, { cols: 5, cellW: 220, label: false });
+  return out;
+}
+
 const ANALYST_SYSTEM = `You are the edit analyst on a short-form video crew. You are shown contact sheets from ONE reference video: each cell is the middle frame of one shot, labelled "NN  T.TTs" (shot number and timestamp). You also get the measured shot list. Describe the EDIT, not the topic — the transferable construction another film could reuse.
 
 Classify primary purpose into exactly one of: "human_led" (real takes of a person, demonstrations, B-roll, captions), "motion_graphics" (designed layers: type, diagrams, 2D/3D animation), "launch" (a product/world reveal: withhold, first recognisable product frame, proof, end card).

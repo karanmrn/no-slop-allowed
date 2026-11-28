@@ -60,6 +60,7 @@ Choose exactly ONE of three film types for it:
 - "ugc": creator-style. A first-person voiceover over handheld-feeling product b-roll with word captions. Right when a human voice sells it: food and drink, apps people live in, everyday objects.
 - "launch": a launch edit. Hard cuts on the beat, speed, flashes, the real product made cinematic, a 3D title, an end card. Right for brands with attitude, objects of desire, sport and culture.
 - "motion": motion graphics. Designed type, diagrams, interface captures and 3D that show how the thing works or why it matters. Right for software, tools, anything with a mechanism or workflow.
+The brief says what is being promoted. Sales, discounts, seasonal offers and banners visible in the site captures are noise: never mention or build on them.
 Fit comes first: a drink, a food, a cosmetic or anything you hold and consume is almost always "ugc" or "launch"; a brand built on athletes, culture or desire is "launch"; software and tools are "motion" or "ugc". Do not choose "motion" for a consumer product just because its website is illustrated.
 ${recentTypes.length ? `Recent films from this system used: ${recentTypes.join(', ')}. When two types fit equally well, take the one not used recently.` : ''}
 ${research ? `From the product's own site — title: "${research.title || ''}". Description: "${(research.description || '').slice(0, 300)}". Headlines seen: ${(research.headlines || []).slice(0, 6).map((h) => `"${h}"`).join(' / ') || '(none)'}.${research.products?.length ? ` Products in its store: ${research.products.slice(0, 8).join(', ')}.` : ''} Brand colours read from the page: ${JSON.stringify(research.palette || {})}.${research.blocked ? ' (The site blocked automated visits, so captures may be missing.)' : ''}` : ''}` : '';
@@ -138,13 +139,19 @@ export function slotsFromReference(ref, targetSeconds) {
   if (!a) return [];
   const labelled = a.shots || [];
   const labelAt = (t) => { let best = labelled[0]; for (const s of labelled) if (Math.abs(s.start - t) < Math.abs((best?.start ?? 1e9) - t)) best = s; return best || {}; };
-  // continuous-take references are paced by their beats (time samples), cut-driven ones by measured cuts
-  const base = a.shotCount >= 4 ? a.shotsAll : labelled;
+  // continuous-take references are paced by their beats, cut-driven ones by measured cuts
+  let base = a.shotCount >= 4 ? a.shotsAll : labelled;
+  if (a.shotCount < 4) {
+    // one long take has no cut rhythm to copy: give the film five-ish beats of a readable length instead of two long ones
+    const beat = clamp(targetSeconds / 5, 2.2, 3.4); const n = Math.max(3, Math.round(targetSeconds / beat));
+    base = Array.from({ length: n }, (_, i) => { const l = labelled[Math.min(labelled.length - 1, Math.floor((i / n) * labelled.length))] || {}; return { ...l, i, start: i * beat, dur: beat }; });
+  }
   const slots = []; let total = 0;
   for (const s of base) {
     if (total >= targetSeconds - 0.4 && slots.length >= 3) break;
     const l = a.shotCount >= 4 ? labelAt(s.start) : s;
     const dur = clamp(s.dur, 0.4, 6);
+    if (a.shotCount < 4 && slots.length >= Math.max(3, Math.round(targetSeconds / dur))) break;
     slots.push({ refIndex: s.i, refStart: round(s.start, 3), dur: round(dur, 3), kind: l.kind || 'unknown', engine: l.engine || 'ffmpeg', also: l.also || [], what: l.what || '', text: l.text || '' });
     total += dur;
   }

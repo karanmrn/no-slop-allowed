@@ -60,7 +60,7 @@ export async function contactSheet(file, times, outFile, { cols = 4, cellW = 270
   fs.rmSync(dir, { recursive: true, force: true }); ensureDir(dir);
   await Promise.all(times.map((t, i) => {
     const draw = label ? `,drawtext=text='${String(i + 1).padStart(2, '0')}  ${t.toFixed(2).replace('.', '\\.')}s':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6` : '';
-    return ffmpeg(['-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', `scale=${cellW}:-2${draw}`, '-q:v', '3', path.join(dir, String(i).padStart(3, '0') + '.jpg')]);
+    return ffmpeg(['-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', `scale=${cellW}:-2${draw},format=yuvj420p`, '-pix_fmt', 'yuvj420p', '-q:v', '3', path.join(dir, String(i).padStart(3, '0') + '.jpg')]);
   }));
   const rows = Math.ceil(times.length / cols);
   await ffmpeg(['-framerate', '1', '-i', path.join(dir, '%03d.jpg'), '-vf', `tile=${cols}x${rows}:padding=6:margin=6:color=0x111111`, '-frames:v', '1', '-q:v', '3', outFile]);

@@ -99,3 +99,5 @@ Version = { v: number, url, duration, createdAt, note: string, changed: string[]
 Waiting items (`status: 'waiting'`) put the project in `status: 'waiting'`; posting an answer resumes the pipeline.
 In autonomous mode forms, reference picks and pitch picks arrive already resolved (`status: 'auto'`); connector
 requests still wait, because switching an app on is a real permission.
+
+{ type: 'preview', title, caption, image: url | null, video: url | null }   // work in progress shown as it lands (reference frames, keyframes, authored scenes, the raw generated take)

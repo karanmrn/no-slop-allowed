@@ -1,6 +1,9 @@
 // The director's brain. All LLM calls go through fal's OpenAI-compatible router,
 // so a single FAL_KEY powers both reasoning and generation.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
 import './util.js';
 import { llmStep } from './trace.js';
 
@@ -12,7 +15,43 @@ export const MODELS = {
   vision: process.env.CUT36_MODEL_VISION || 'anthropic/claude-sonnet-5.5',     // edit analyst + critic (frames)
 };
 
-export const llmStats = { calls: 0, ms: 0, inTok: 0, outTok: 0, rateLimited: 0 };
+export const llmStats = { calls: 0, ms: 0, inTok: 0, outTok: 0, rateLimited: 0, cli: 0 };
+
+// ---- Reasoning backend 1: Claude Code on this machine (Fable in the director's and reviewer's chair).
+// It keeps the fal key's two request slots free for generation. Set CUT36_LLM=fal to force the router.
+const CLI = process.env.CUT36_CLAUDE_BIN || 'claude';
+export const CLI_MODELS = { director: process.env.CUT36_CLI_DIRECTOR || 'claude-fable-5-2', vision: process.env.CUT36_CLI_VISION || 'claude-fable-5-2', fast: process.env.CUT36_CLI_FAST || 'claude-haiku-5-5' };
+let cliOk = null;
+export async function cliAvailable() {
+  if (cliOk === null) cliOk = process.env.CUT36_LLM === 'fal' ? false : await new Promise((r) => { try { const p = spawn(CLI, ['--version'], { stdio: 'ignore' }); p.on('error', () => r(false)); p.on('close', (c) => r(c === 0)); } catch { r(false); } });
+  return cliOk;
+}
+let cliActive = 0; const cliQueue = [];
+const cliAcquire = () => (cliActive < 3 ? (cliActive++, Promise.resolve()) : new Promise((r) => cliQueue.push(r)));
+const cliRelease = () => { const n = cliQueue.shift(); if (n) n(); else cliActive--; };
+async function chatCli({ role, system, prompt, images, effort }) {
+  const model = CLI_MODELS[role] || CLI_MODELS.director;
+  const dirs = [...new Set(images.map((f) => path.dirname(path.resolve(f))))];
+  const text = images.length ? `First read ${images.length > 1 ? 'these image files' : 'this image file'} with the Read tool, in this order:\n${images.map((f, i) => `${i + 1}. ${path.resolve(f)}`).join('\n')}\n\nThen do the following.\n\n${prompt}` : prompt;
+  const args = ['-p', '--model', model, '--system-prompt', system || 'You are a precise assistant.', '--strict-mcp-config', '--no-session-persistence', '--setting-sources', '', '--output-format', 'json', ...(effort ? ['--effort', effort] : []),
+    ...(images.length ? ['--tools', 'Read', '--allowedTools', 'Read', ...dirs.flatMap((d) => ['--add-dir', d])] : ['--tools', ''])];
+  await cliAcquire();
+  const t0 = Date.now();
+  try {
+    const out = await new Promise((resolve, reject) => {
+      const p = spawn(CLI, args, { cwd: os.tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
+      let so = '', se = ''; const timer = setTimeout(() => { p.kill('SIGKILL'); reject(new Error('claude cli timed out')); }, 240000);
+      p.stdout.on('data', (d) => { so += d; }); p.stderr.on('data', (d) => { se += d; });
+      p.on('error', (e) => { clearTimeout(timer); reject(e); });
+      p.on('close', (code) => { clearTimeout(timer); if (code !== 0 && !so) return reject(new Error(`claude cli exited ${code}: ${se.slice(-300)}`)); resolve(so); });
+      p.stdin.end(text);
+    });
+    const j = JSON.parse(out);
+    if (j.is_error || typeof j.result !== 'string' || !j.result.trim()) throw new Error(`claude cli: ${String(j.result || j.subtype || 'no result').slice(0, 200)}`);
+    llmStats.cli++;
+    return { text: j.result, ms: Date.now() - t0, usage: { cost_usd: j.total_cost_usd, turns: j.num_turns }, model: `${model} (Claude Code)` };
+  } finally { cliRelease(); }
+}
 
 // fal keys carry a concurrent-request limit (2 on the hackathon tier). Going over it returns 429 and
 // costs far more in retries than queueing locally does, so every call takes a slot first.
@@ -33,7 +72,22 @@ export async function chat({ model = MODELS.director, system, user, messages, im
   // Hidden reasoning is billed against max_tokens. Left unbounded, the fast model can think past its cap and
   // return empty text; so: off for the fast model, low for the others (some endpoints make it mandatory).
   const reasoning = model === MODELS.fast ? { enabled: false } : { effort: effort || 'low' };
+  // Reasoning runs on fal (the router) by default. If the key's request slots stay blocked — it is often shared —
+  // and Claude Code is installed on this machine, the call falls back to it instead of stalling the run.
+  // CUT36_LLM=fal forces the router only; CUT36_LLM=local prefers the local model.
+  const mode = process.env.CUT36_LLM || 'auto';
+  const local = async () => {
+    const role = model === MODELS.fast ? 'fast' : model === MODELS.vision ? 'vision' : 'director';
+    const prompt = [...(messages || []).map((m) => `${String(m.role).toUpperCase()}:\n${typeof m.content === 'string' ? m.content : '[content]'}`), user ?? ''].filter(Boolean).join('\n\n');
+    const r = await chatCli({ role, system, prompt, images, effort: effort || (role === 'fast' ? 'low' : 'medium') });
+    llmStats.calls++; llmStats.ms += r.ms; llmStats.usd = (llmStats.usd || 0) + (r.usage.cost_usd || 0);
+    llmStep({ label: label || 'reasoning', model: r.model, system, user: prompt, images: images.length, text: r.text, ms: r.ms, usage: r.usage });
+    return r;
+  };
+  const canLocal = mode !== 'fal' && (await cliAvailable());
+  if ((mode === 'local' || !hasKey()) && canLocal) { try { return await local(); } catch (e) { if (!hasKey()) throw e; } }
   if (!hasKey()) throw new Error('FAL_KEY is not set. Add it to .env (FAL_KEY=…) or in Settings.');
+  const patience = canLocal ? Number(process.env.CUT36_FAL_PATIENCE || 6) : 200; // 429 retries before falling back
   const msgs = [];
   if (system) msgs.push({ role: 'system', content: system });
   if (messages) msgs.push(...messages);
@@ -50,7 +104,9 @@ export async function chat({ model = MODELS.director, system, user, messages, im
       });
       const body = await res.text();
       // someone else on the key (a generation job) holds the slots: wait it out, do not burn a try
-      if (res.status === 429 && limited < 25) { limited++; llmStats.rateLimited++; attempt--; release(); await new Promise((r) => setTimeout(r, 900 + limited * 150)); await acquire(); continue; }
+      // (the key is shared: teammates' jobs can hold both slots for minutes — wait patiently, up to ~8 minutes)
+      if (res.status === 429 && limited < patience) { limited++; llmStats.rateLimited++; attempt--; release(); await new Promise((r) => setTimeout(r, Math.min(3200, 900 + limited * 120))); await acquire(); continue; }
+      if (res.status === 429 && canLocal) { release(); const r = await local(); await acquire(); return r; } // fal is saturated: do not stall the run
       if (!res.ok) throw new Error(`LLM ${res.status}: ${body.slice(0, 300)}`);
       const j = JSON.parse(body);
       if (j.error) throw new Error(`LLM error: ${JSON.stringify(j.error).slice(0, 300)}`);
@@ -66,6 +122,8 @@ export async function chat({ model = MODELS.director, system, user, messages, im
       await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
     } finally { release(); }
   }
+  // the router failed outright (not rate-limited): one last attempt on the local model before giving up
+  if (canLocal) { try { return await local(); } catch { /* report the router's error */ } }
   throw lastErr;
 }
 

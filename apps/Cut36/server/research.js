@@ -2,6 +2,7 @@
 // Given a brief with a URL, it visits the page like a phone would, captures it, and brings back
 // the real material: product images, site captures, the brand's own colours and words.
 // A promo that shows the actual product beats one that invents an approximation of it.
+import { watchStyles, collectBrand } from './brand.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -28,7 +29,7 @@ const hex = (rgb) => { const m = String(rgb).match(/rgba?\((\d+),\s*(\d+),\s*(\d
 const sat = (h) => { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return { s: mx === 0 ? 0 : (mx - mn) / mx, l: (mx + mn) / 2 }; };
 
 async function toJpeg(src, dst, maxW = 1400) {
-  await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-frames:v', '1', '-vf', `scale='min(${maxW},iw)':-2`, '-q:v', '3', dst]);
+  await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-frames:v', '1', '-vf', `scale='min(${maxW},iw)':-2,format=yuvj420p`, '-pix_fmt', 'yuvj420p', '-q:v', '3', dst]);
   return dst;
 }
 async function download(url, dst, referer) {
@@ -55,6 +56,11 @@ export async function researchUrl(url, dir, { onLog } = {}) {
   try {
     browser = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: profile, args: ['--no-first-run', '--hide-scrollbars', '--mute-audio', '--password-store=basic', '--disable-extensions', '--disable-blink-features=AutomationControlled', '--disable-component-update'] });
     const page = await browser.newPage();
+    // Consent managers, newsletter pop-ups and chat widgets are loaded from their own hosts: never let them load.
+    const NOISE = /cookiebot|usercentrics|onetrust|cookielaw|cookieyes|osano|termly|iubenda|trustarc|didomi|quantcast|cookie-script|consentmanager|klaro|complianz|cookiehub|civiccomputing|cookiefirst|consent\.|privacy-mgmt|klaviyo|privy\.com|justuno|optinmonster|intercom|drift\.com|crisp\.chat|hs-banner|hubspot.*banner|tidio|zendesk.*widget/i;
+    await page.setRequestInterception(true);
+    page.on('request', (req) => { try { if (NOISE.test(req.url()) && req.resourceType() !== 'document') req.abort(); else req.continue(); } catch {} });
+    const sheets = watchStyles(page);
     await page.setUserAgent(UA_MOBILE);
     await page.setViewport({ width: 430, height: 764, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     onLog?.(`opening ${url.replace(/^https?:\/\/(www\.)?/, '')}`);
@@ -62,12 +68,19 @@ export async function researchUrl(url, dir, { onLog } = {}) {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
       await new Promise((r) => setTimeout(r, 3200));
       // best-effort: clear cookie walls so captures show the site, not a banner
-      await page.evaluate(() => { const re = /^(accept( all)?( cookies)?|agree|i agree|allow( all)?|ok|okay|got it|continue|yes,? i agree|accept & close)$/i; for (const b of document.querySelectorAll('button, [role=button], a')) { const t = (b.innerText || '').trim(); if (t.length < 28 && re.test(t)) { b.click(); break; } } }).catch(() => {});
+      await page.evaluate(() => {
+        const re = /^(accept( all)?( cookies)?|agree|i agree|allow( all)?( cookies)?|ok|okay|got it|continue|yes,? i agree|accept & close|accept and continue|i understand|that'?s ok|sounds good|reject( all)?|decline|no thanks|only necessary|necessary only)$/i;
+        const all = (root, out = []) => { for (const e of root.querySelectorAll('*')) { out.push(e); if (e.shadowRoot) all(e.shadowRoot, out); } return out; };
+        for (const b of all(document)) { if (!b.matches || !b.matches('button, [role=button], a, input[type=button], input[type=submit]')) continue; const t = (b.innerText || b.value || '').trim(); if (t && t.length < 30 && re.test(t)) { b.click(); break; } }
+      }).catch(() => {});
       await new Promise((r) => setTimeout(r, 900));
       // whatever is still floating over the page (consent bars, newsletter and discount pop-ups, chat bubbles) is not the product
       await page.evaluate(() => {
-        const junk = /cookie|consent|gdpr|privacy|newsletter|subscribe|sign ?up|popup|pop-up|modal|overlay|klaviyo|onetrust|intercom|drift|chat-widget|announcement/i;
+        const junk = /cookie|consent|gdpr|privacy|newsletter|subscribe|sign ?up|popup|pop-up|modal|overlay|klaviyo|onetrust|intercom|drift|chat-widget|announcement|usercentrics|cmp/i;
         const vw = innerWidth, vh = innerHeight;
+        const words = /we use cookies|uses cookies|cookie policy|your privacy|accept all|manage preferences|cookie settings/i;
+        // anything that talks about cookies and floats (or sits pinned to the bottom) goes, wherever it lives
+        for (const e of [...document.querySelectorAll('body *')]) { if (e.shadowRoot && junk.test(`${e.tagName} ${e.id} ${e.className}`)) { e.remove(); continue; } const t = (e.innerText || '').slice(0, 400); if (!words.test(t) || t.length > 900) continue; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); if ((cs.position === 'fixed' || cs.position === 'sticky' || cs.position === 'absolute') && r.width > vw * 0.3 && r.height < vh * 0.95) e.remove(); }
         for (const e of [...document.querySelectorAll('body *')]) {
           const cs = getComputedStyle(e);
           if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
@@ -164,6 +177,13 @@ export async function researchUrl(url, dir, { onLog } = {}) {
     const ranked = Object.entries(info.colors).map(([c, w]) => ({ h: hex(c), w })).filter((c) => c.h).map((c) => ({ ...c, ...sat(c.h) })).filter((c) => c.s > 0.35 && c.l > 0.18 && c.l < 0.9).sort((a, b) => b.w * b.s - a.w * a.s);
     const theme = /^#[0-9a-f]{6}$/i.test(info.theme) && sat(info.theme).s > 0.3 ? info.theme : null;
     out.palette = { bg, fg, accent: ranked[0]?.h || theme || null };
+    // ---- the brand's own parts: logo, headline typeface, button (read at desktop width, where the full mark shows)
+    if (!out.blocked) {
+      try {
+        out.brand = await timed('browser.read_brand', { url }, () => collectBrand(page, { dir, url, sheets, palette: out.palette }), (b) => ({ logo: b?.logo ? `${b.logo.kind}${b.logo.mono ? ' (one colour)' : ''}` : null, font: b?.font ? `${b.font.family} ${b.font.weight}` : null, button: b?.button || null }));
+        if (out.brand?.logo) out.assets.push({ file: out.brand.logo.file, kind: 'image', role: 'brand logo', note: 'the logo from the site header' });
+      } catch { out.brand = null; }
+    }
     out.ok = !out.blocked && out.assets.length > 0;
     for (const a of out.assets) { const m = await probe(a.file).catch(() => null); if (m) { a.width = m.width; a.height = m.height; } }
   } catch (e) { out.error = String(e.message || e).slice(0, 200); }
@@ -186,7 +206,7 @@ export async function assetSheet(assets, outFile) {
   const imgs = assets.filter((a) => a.kind === 'image').slice(0, 10);
   if (!imgs.length) return null;
   const dir = outFile + '.cells'; fs.rmSync(dir, { recursive: true, force: true }); ensureDir(dir);
-  await Promise.all(imgs.map((a, i) => run('ffmpeg', ['-y', '-loglevel', 'error', '-i', a.path || a.file, '-frames:v', '1', '-vf', `scale=300:300:force_original_aspect_ratio=decrease,pad=300:300:(ow-iw)/2:(oh-ih)/2:color=0x202020,drawtext=text='${a.id}':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8:boxborderw=6`, '-q:v', '3', path.join(dir, String(i).padStart(2, '0') + '.jpg')])));
+  await Promise.all(imgs.map((a, i) => run('ffmpeg', ['-y', '-loglevel', 'error', '-i', a.path || a.file, '-frames:v', '1', '-vf', `scale=300:300:force_original_aspect_ratio=decrease,pad=300:300:(ow-iw)/2:(oh-ih)/2:color=0x202020,drawtext=text='${a.id}':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8:boxborderw=6,format=yuvj420p`, '-pix_fmt', 'yuvj420p', '-q:v', '3', path.join(dir, String(i).padStart(2, '0') + '.jpg')])));
   const cols = Math.min(5, imgs.length);
   await run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(dir, '%02d.jpg'), '-vf', `tile=${cols}x${Math.ceil(imgs.length / cols)}:padding=6:margin=6:color=0x101010`, '-frames:v', '1', '-q:v', '3', outFile]);
   fs.rmSync(dir, { recursive: true, force: true });
