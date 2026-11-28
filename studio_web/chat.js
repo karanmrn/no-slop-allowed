@@ -21,6 +21,21 @@
     if (Array.isArray(saved)) turns = saved.filter(turn => typeof turn?.text === "string");
     brief.value = sessionStorage.getItem(draftKey) ?? "";
   } catch {}
+  const picker = $("#brief-picker");
+  const presetControl = $("#preset-control");
+  let presets = [];
+  request("/api/hidden-briefs").then(rows => {
+    presets = rows;
+    rows.forEach((row, index) => picker.add(new Option(row.title + " · " + row.treatment, String(index))));
+    presetControl.hidden = !!turns.length || !rows.length;
+  }).catch(() => {});
+  picker.onchange = () => {
+    if (picker.value !== "") {
+      brief.value = presets[Number(picker.value)].brief;
+      brief.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    brief.focus();
+  };
   const initialPlaceholder = brief.placeholder;
   resizeBrief();
 
@@ -53,6 +68,7 @@
 
   function setTranscript(visible, turn) {
     transcript = visible;
+    presetControl.hidden = !!turns.length || !presets.length;
     thread.hidden = !visible || !turns.length;
     workspaceBrief.hidden = !thread.hidden;
     if (visible && turns.length) desk.classList.remove("composing");
@@ -135,7 +151,7 @@
             const options = queued || {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...turn.settings, brief: context(index + 1) }),
+              body: JSON.stringify({ treatment: turn.treatment, ...turn.settings, brief: context(index + 1) }),
             };
             const accepted = await request("/api/jobs", options);
             if (!jobPath.test(accepted.status)) throw new Error("The studio returned an invalid job.");
@@ -182,6 +198,9 @@
       return;
     }
     const settings = creativeSettings();
+    const treatment = turns[0]?.settings?.treatment || turns[0]?.treatment ||
+      (picker.value !== "" && !turns.length ? presets[Number(picker.value)]?.treatment : undefined);
+    if (treatment) settings.treatment = treatment;
     const hasAssets = ["documents", "audio", "footage", "evidence"].some(id => document.getElementById(id).files.length);
     const turn = { text, status: busy ? "Queued for the next version." : "Starting your video…", settings, hasAssets };
     try {
