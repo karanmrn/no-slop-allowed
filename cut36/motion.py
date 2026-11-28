@@ -10,6 +10,8 @@ from tempfile import TemporaryDirectory
 import time
 from urllib.parse import urlsplit
 
+from .fal_queue import queue_json
+
 
 MODEL = "fal-ai/wan/v2.2-a14b/image-to-video/turbo"
 OPTIONS = {"resolution": "480p", "aspect_ratio": "9:16", "acceleration": "regular",
@@ -33,15 +35,12 @@ def _run(command, deadline, stage, stdin=None):
     return proc.stdout
 
 
-def _transfer(url, path, deadline, limit, payload=None, key=None):
+def _transfer(url, path, deadline, limit):
     # Keep credentials and signed result URLs out of process argument lists.
     config = f'url = {json.dumps(url)}\n'
     args = ["curl", "--disable", "--silent", "--fail", "--globoff", "--proto", "=https",
             "--max-filesize", str(limit), "--output", str(path), "--config", "-"]
-    if payload:
-        config += f'header = "Authorization: Key {key}"\n'
-        args += ["--header", "Content-Type: application/json", "--data-binary", f"@{payload}"]
-    _run(args, deadline, "fal hero inference" if payload else "fal hero download", config.encode())
+    _run(args, deadline, "fal hero download", config.encode())
     if not path.is_file() or not 0 < path.stat().st_size <= limit:
         raise RuntimeError("fal returned an empty or oversized hero response.")
 
@@ -51,7 +50,7 @@ def animate(image: Path, prompt: str, destination: Path) -> dict:
     key = os.environ.get("FAL_KEY", "").strip()
     if not key or any(c in key for c in '\r\n"\\'):
         raise RuntimeError("Set a valid FAL_KEY to animate a hero shot.")
-    if not prompt.strip() or destination.suffix.lower() != ".mp4":
+    if not prompt.strip() or key in prompt or destination.suffix.lower() != ".mp4":
         raise ValueError("Hero motion needs a prompt and an MP4 destination.")
     if not 0 < image.stat().st_size <= 8_000_000:
         raise ValueError("Hero still must fit within 8 MB.")
@@ -65,13 +64,13 @@ def animate(image: Path, prompt: str, destination: Path) -> dict:
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as tmp:
         work = Path(tmp)
-        payload, result, clip = work / "input.json", work / "receipt.json", work / "hero.mp4"
+        clip = work / "hero.mp4"
         arguments = {**OPTIONS, "prompt": prompt}
         encoded = base64.b64encode(raw).decode("ascii")
-        payload.write_text(json.dumps({**arguments, "image_url": f"data:{mime};base64,{encoded}"}))
-        _transfer(f"https://fal.run/{MODEL}", result, deadline, 1_000_000, payload, key)
+        result = queue_json(MODEL, {**arguments, "image_url": f"data:{mime};base64,{encoded}"},
+                            timeout=_remaining(deadline))
         try:
-            url = json.loads(result.read_bytes())["video"]["url"]
+            url = result["video"]["url"]
             parsed = urlsplit(url)
             if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
                 raise ValueError
@@ -97,7 +96,7 @@ def animate(image: Path, prompt: str, destination: Path) -> dict:
               "-map", "0:v:0", "-f", "null", "-"], deadline, "Hero frame decode")
         digest = hashlib.sha256(clip.read_bytes()).hexdigest()
         clip.replace(destination)
-    return {"model": MODEL, "tool": "fal.run", "arguments": {
+    return {"model": MODEL, "tool": "queue.fal.run", "arguments": {
                 **arguments, "source": image.name, "source_sha256": hashlib.sha256(raw).hexdigest()},
             "result": {"filename": destination.name, "sha256": digest,
                        "width": width, "height": height, "duration_seconds": duration}}

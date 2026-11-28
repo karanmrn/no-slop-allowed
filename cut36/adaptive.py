@@ -7,9 +7,8 @@ Model identifier: https://openrouter.ai/openai/gpt-4o-mini
 import json
 import os
 import re
-from urllib.request import Request
 
-from .provider import _fetch
+from .fal_queue import queue_json
 
 
 ENDPOINT = "openrouter/router"
@@ -109,12 +108,8 @@ def choose(brief: str, seed: int) -> tuple[dict, dict]:
     args = {'model': MODEL, 'system_prompt': SYSTEM_PROMPT,
             'prompt': json.dumps({'brief': brief, 'variation': seed}, ensure_ascii=False),
             'reasoning': False, 'temperature': 0.8, 'max_tokens': 1600}
-    request = Request(f'https://fal.run/{ENDPOINT}', data=json.dumps(args).encode(),
-                      headers={'Content-Type': 'application/json', 'Accept': 'application/json'})
-    request.add_unredirected_header('Authorization', f'Key {key}')
-    body = _fetch(request, 128 * 1024, 50, 'fal creative direction')
+    envelope = queue_json(ENDPOINT, args, timeout=50, limit=128 * 1024)
     try:
-        envelope = json.loads(body)
         if not isinstance(envelope, dict) or envelope.get('partial'):
             raise ValueError
         text = envelope['output']
