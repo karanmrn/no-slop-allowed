@@ -202,7 +202,6 @@ private enum StudioFailure: LocalizedError {
 }
 
 private final class HomeState: ObservableObject {
-    @Published var workspace = false
     @Published var credentials = false
     @Published var key = ""
     @Published var keyError = ""
@@ -215,10 +214,8 @@ struct FilmHome: View {
 
     var body: some View {
         Group {
-            if state.workspace {
-                Workspace(studio: studio)
-            } else if service.connected {
-                StudioBrowser(url: FilmService.address)
+            if service.connected {
+                StudioBrowser(url: FilmService.address.appendingPathComponent("chat"))
             } else {
                 VStack(spacing: 14) {
                     if service.busy || service.status.isEmpty { ProgressView() }
@@ -231,7 +228,7 @@ struct FilmHome: View {
             }
         }
         .toolbar {
-            if service.connected && !state.workspace {
+            if service.connected {
                 Button {
                     state.keyError = ""
                     state.credentials = true
@@ -249,7 +246,7 @@ struct FilmHome: View {
                     }.padding(18).frame(width: 300)
                 }
             }
-            Button(state.workspace ? "Film studio" : "Offline workspace") { state.workspace.toggle() }
+            PhonePairingButton(studio: studio)
         }
         .task { await service.connect() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in service.stopOwnedService() }
