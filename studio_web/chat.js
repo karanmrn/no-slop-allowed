@@ -289,6 +289,16 @@
   async function restore() {
     turns.forEach(addTurn);
     setTranscript(true);
+    for (const turn of turns) {
+      if (!turn.done || turn.movie || turn.failedPreview || !jobPath.test(turn.job)) continue;
+      request(turn.job).then(job => {
+        const preview = storyboardPreviewUrl(turn.job, job.preview);
+        if (job.state !== "failed" || !preview || !views.has(turn)) return;
+        turn.failedPreview = preview;
+        updateTurn(turn);
+        save();
+      }).catch(() => {});
+    }
     const lastReady = turns.findLast(turn => turn.movie && jobPath.test(turn.job));
     const previousView = viewVersion;
     const previousSelection = selection;
