@@ -1,0 +1,20 @@
+// probe: fonts, blur filter, composite ops available in this canvas build
+import { createCanvas, registerFonts } from '../../engine/core.mjs';
+import { GlobalFonts } from '@napi-rs/canvas';
+import fs from 'node:fs';
+registerFonts();
+const fams = GlobalFonts.families.map((f) => f.family);
+console.log('families', fams.length, fams.filter((f) => /CJK JP|Serif Display|^Noto Serif$/.test(f)));
+const c = createCanvas(1600, 900), x = c.getContext('2d');
+x.fillStyle = '#EDE7CF'; x.fillRect(0, 0, 1600, 900);
+x.fillStyle = '#222';
+x.font = '900 200px "Noto Serif CJK JP"'; x.fillText('走風勝利', 40, 220);
+x.font = '900 200px "Noto Sans CJK JP"'; x.fillText('走風勝利', 40, 440);
+x.font = '700 200px "Noto Serif CJK JP"'; x.fillText('走風勝', 880, 220);
+x.font = '500 60px "Noto Serif Display"'; x.fillText('R U N   W I N D   VICTORY', 40, 540);
+x.font = '600 60px "Noto Serif"'; x.fillText('JUST DO IT.  THE VICTORY GATE', 40, 620);
+x.font = '900 120px "Noto Sans CJK JP"'; x.fillText('ナイキ 凱旋門', 880, 440);
+x.filter = 'blur(8px)'; x.fillStyle = '#b22'; x.beginPath(); x.arc(200, 760, 60, 0, 7); x.fill(); x.filter = 'none';
+x.beginPath(); x.arc(400, 760, 60, 0, 7); x.fill();
+console.log('filter after set:', (x.filter = 'blur(3px)', x.filter));
+fs.writeFileSync(process.argv[2], await c.encode('jpeg', 90));

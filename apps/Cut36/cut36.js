@@ -11,6 +11,9 @@
 //             --fast                                (one review pass; for a tight deadline)
 //             --surprise | --style <name> | --playbook <name>   (studio direction; see docs/running.md)
 //             --no-voice                            (music-driven, no script or voiceover)
+//             --crew                                (the handmade route: a crew of agents draws and animates the film in code,
+//                                                    scores it and reviews it against the reference; slow, no generation spend.
+//                                                    --ref may be a reference video path or post URL; --crew-dry prints the plan)
 //
 // Runs the whole crew unattended: research the product, identify the reference format, pitch,
 // write the shot map, render each shot in the right tool, assemble, critique, revise, pick the stronger cut.
@@ -30,6 +33,24 @@ const valueFlags = new Set(['out', 'seconds', 'type', 'ref', 'asset', 'style', '
 const all = (k) => argv.flatMap((a, i) => (a === '--' + k ? [argv[i + 1]] : []));
 const inputs = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && valueFlags.has(argv[i - 1].replace(/^--/, ''))));
 if (!inputs.length) { console.error('usage: node cut36.js <brief.md | "brief text"> [more briefs…] [--out outputs] [--seconds 15] [--type ugc|launch|motion]'); process.exit(2); }
+// ---- the handmade route: no generation, so no FAL key is needed
+if (argv.includes('--crew') || argv.includes('--crew-dry')) {
+  const { runCrew } = await import('./server/crew.js');
+  const stampC = () => new Date().toISOString().slice(11, 19);
+  let okAll = true;
+  for (const input of inputs) {
+    const isFile = fs.existsSync(input) && fs.statSync(input).isFile();
+    const text = isFile ? fs.readFileSync(input, 'utf8') : input;
+    const name = isFile ? path.basename(input).replace(/\.[^.]+$/, '') : slug(text.slice(0, 40));
+    console.log(`\n[${stampC()}] ━━ ${name} ━━  handmade crew`);
+    const r = await runCrew({ brief: text, name, seconds: opt('seconds') ? Number(opt('seconds')) : null, type: opt('type'), ref: opt('ref'), dryRun: argv.includes('--crew-dry'), onLine: (l) => console.log(`[${stampC()}] ${l}`) });
+    if (r.dryRun) { console.log(`${r.command} ${r.args.map((a) => (/[\s"']/.test(a) ? JSON.stringify(a) : a)).join(' ')}`); continue; }
+    if (!r.ok) { okAll = false; console.log(`[${stampC()}] ✗ ${name}: ${r.error}`); continue; }
+    const failed = (r.checks?.checks || []).filter((c) => !c.ok);
+    console.log(`[${stampC()}] ✓ ${name}: ${path.relative(process.cwd(), r.video)}  (${Math.round(r.seconds / 60)} min${failed.length ? `; checks failing: ${failed.map((c) => c.name).join(', ')}` : '; mechanical checks pass'})`);
+  }
+  process.exit(okAll ? 0 : 1);
+}
 if (!process.env.FAL_KEY) { console.error('FAL_KEY is not set. Put FAL_KEY=… in .env or the environment.'); process.exit(2); }
 const outRoot = path.resolve(opt('out', 'outputs'));
 const stamp = () => new Date().toISOString().slice(11, 19);
